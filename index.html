@@ -51,7 +51,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
           /* T9: safety poller — theme-ready ka intezaar karein, fixed timer nahi.
              Har 300ms check: theme-ready aa gaya to ruk jao; 10s guzar jayein aur
              theme-ready na aaye to khud dikha do (kharab page hamesha chhupa na rahe). */
-          (function){ var __t9t0 = Date.now();
+          (function(){ var __t9t0 = Date.now();
             function __t9c(){ try {
               if (document.body.classList.contains("theme-ready")) return;
                                if (Date.now() - __t9t0 >= 10000) { document.body.classList.add("theme-ready"); return; }
