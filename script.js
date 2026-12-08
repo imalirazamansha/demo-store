@@ -173,6 +173,16 @@ const DEFAULT_SETTINGS = {
   whatsapp_number: "",
   delivery_fee_flat: null, /* [FLAT-FEE] null = unset (per-product-once fallback); number, 0 = FREE, = flat fee per order */
   free_delivery_min: null, /* [FREE-DELIVERY] null = no threshold; number = subtotal >= this => delivery FREE */
+   /* [LIVE-COUNTER] Live counter panel (2026-12-08): sold/viewing/stock display controls. */
+   live_show: true,
+   live_sold_min: 8,
+   live_sold_max: 45,
+   live_view_min: 3,
+   live_view_max: 25,
+   live_step: 2,
+   live_interval_sec: 5,
+   live_stock_show: true,
+   live_stock_limit: 5,
   /* --- V3.6 Playful Pop layout: Instagram reels + blog (Content tab se) --- */ instaHandle: "", instaReels: [], blogPosts: [], showReels: true, showBlog: true, /* --- V3.9 Fashion options + editable section/PDP text --- */ showSizes: true, showColors: true, showDisclaimer: true, sectionText: {}, pdpText: { details: "", related: "", delivery: "" }, /* --- V3.10 Luxury theme content (Festive tiles, Collection tabs, Editorial banner) --- */ luxuryTiles: [], luxuryTabs: [], luxuryBanner: { img: "", eyebrow: "", title: "", button: "", cat: "" }, /* --- V3.11 Luxury: Ready To Wear tabs + Editorial slider --- */ luxuryRtwTabs: [], luxuryBanners: [], collectionPages: [], /* --- V5 Phase 4: custom pages (har theme, menu + SEO) --- */ customPages: [], /* --- V5 Phase 5: Meta (Pixel + CAPI) + custom code (har theme) --- */ meta: { pixelId: "", capiEnabled: false, testEventCode: "", hasCapiToken: false, capiTokenLast4: "" }, customCode: { head: "", body: "" }, /* --- V2 keys (Part A admin contract) --- */
   font_family: { name: "", stack: "", google: "" },
   theme_color: "",
@@ -263,6 +273,32 @@ function flatDeliveryFee(){ const f = SETTINGS && SETTINGS.delivery_fee_flat; re
 /* [FREE-DELIVERY] Free-delivery threshold (SETTINGS.free_delivery_min):
    set (number) => subtotal >= threshold => delivery FREE (0), overriding flat fee. */
 function freeDeliveryMin(){ const f = SETTINGS && SETTINGS.free_delivery_min; return (typeof f === "number" && isFinite(f) && f >= 0) ? Math.floor(f) : null; }
+/* [LIVE-COUNTER] Live counter config (SETTINGS.live_*): defaults + clamps; max<min => max=min. */
+function liveCfg(){
+     var s = (typeof SETTINGS !== "undefined" && SETTINGS) || {};
+   function num(v, def, lo, hi){ var n = (typeof v === "number" && isFinite(v)) ? Math.floor(v) : def; return Math.max(lo, Math.min(hi, n)); }
+   function bool(v, def){ return (typeof v === "boolean") ? v : def; }
+   var sMin = num(s.live_sold_min, 8, 0, 10000);
+   var sMax = num(s.live_sold_max, 45, 0, 10000); if (sMax < sMin) sMax = sMin;
+   var vMin = num(s.live_view_min, 3, 0, 1000);
+   var vMax = num(s.live_view_max, 25, 0, 1000); if (vMax < vMin) vMax = vMin;
+   return {
+        show: bool(s.live_show, true),
+        soldMin: sMin, soldMax: sMax,
+        viewMin: vMin, viewMax: vMax,
+        step: num(s.live_step, 2, 1, 5),
+        intervalSec: num(s.live_interval_sec, 5, 2, 60),
+        stockShow: bool(s.live_stock_show, true),
+        stockLimit: num(s.live_stock_limit, 5, 1, 100)
+   };
+}
+/* Deterministic per-product number in [min,max] — same product always gets the same value. */
+function liveSeeded(id, min, max, salt){
+     if (max <= min) return min;
+     var n = Math.abs(Math.floor(Number(id) || 0)) + (salt || 0);
+     var h = (n * 2654435761) % 4294967296;
+     return min + (h % (max - min + 1));
+}
 function feeOf(p){ return Math.max(0, Number(p && p.delivery_fee) || 0); }
 function deliveryTotal(entries){
   if (!entries.length) return 0;
@@ -422,6 +458,16 @@ function mergeSettings(raw){
   if (typeof raw.delivery_fee_flat === "number" && isFinite(raw.delivery_fee_flat)) out.delivery_fee_flat = Math.max(0, Math.floor(raw.delivery_fee_flat));
   /* [FREE-DELIVERY] Free-delivery threshold: plain non-negative integer, else unset. */
   if (typeof raw.free_delivery_min === "number" && isFinite(raw.free_delivery_min)) out.free_delivery_min = Math.max(0, Math.floor(raw.free_delivery_min));
+   /* [LIVE-COUNTER] Live counter settings: booleans as-is; numbers clamped. */
+   if (typeof raw.live_show === "boolean") out.live_show = raw.live_show;
+   if (typeof raw.live_sold_min === "number" && isFinite(raw.live_sold_min)) out.live_sold_min = Math.max(0, Math.min(10000, Math.floor(raw.live_sold_min)));
+   if (typeof raw.live_sold_max === "number" && isFinite(raw.live_sold_max)) out.live_sold_max = Math.max(0, Math.min(10000, Math.floor(raw.live_sold_max)));
+   if (typeof raw.live_view_min === "number" && isFinite(raw.live_view_min)) out.live_view_min = Math.max(0, Math.min(1000, Math.floor(raw.live_view_min)));
+   if (typeof raw.live_view_max === "number" && isFinite(raw.live_view_max)) out.live_view_max = Math.max(0, Math.min(1000, Math.floor(raw.live_view_max)));
+   if (typeof raw.live_step === "number" && isFinite(raw.live_step)) out.live_step = Math.max(1, Math.min(5, Math.floor(raw.live_step)));
+   if (typeof raw.live_interval_sec === "number" && isFinite(raw.live_interval_sec)) out.live_interval_sec = Math.max(2, Math.min(60, Math.floor(raw.live_interval_sec)));
+   if (typeof raw.live_stock_show === "boolean") out.live_stock_show = raw.live_stock_show;
+   if (typeof raw.live_stock_limit === "number" && isFinite(raw.live_stock_limit)) out.live_stock_limit = Math.max(1, Math.min(100, Math.floor(raw.live_stock_limit)));
   /* Deep merge: sections toggles */
   if (raw.sections && typeof raw.sections === "object")
     Object.keys(out.sections).forEach(k => { if (typeof raw.sections[k] === "boolean") out.sections[k] = raw.sections[k]; });
@@ -1482,11 +1528,29 @@ function openProduct(id){
   const pdpAddBtn = $("#pdpAdd"), pdpOrderBtn = $("#pdpOrder");
   pdpAddBtn.disabled = isOut; pdpAddBtn.textContent = isOut ? "OUT OF STOCK" : "ADD TO CART";
   pdpOrderBtn.disabled = isOut; pdpOrderBtn.innerHTML = isOut ? "OUT OF STOCK" : `${icon("lock", "ic-inline")} ORDER NOW`;
-  /* Tapkart Bug 3 fix (2026-12-08): live counters — sold + viewing now (per-product seeded values, V3.12 se pehle jaisi). */
-  liveSold = (Number(p.id) * 137) % 900 + 120;
-  liveVisiting = Math.min(240, Math.max(12, (Number(p.id) * 53) % 40 + 8));
-  countUpNum($("#pdpSold"), liveSold);
-  countUpNum($("#pdpVisiting"), liveVisiting);
+  /* [LIVE-COUNTER] (2026-12-08): live counters + stock line — admin-controlled (SETTINGS.live_*). */
+   var _lc = liveCfg();
+   var _ll = "#pdpLiveLine", _sl = "#pdpStockLine";
+   if (!_lc.show){
+        if (_ll) _ll.hidden = true;
+      if (_sl) _sl.hidden = true;
+   } else {
+        if (_ll) _ll.hidden = false;
+      liveSold = liveSeeded(p.id, _lc.soldMin, _lc.soldMax, 0);
+      liveVisiting = liveSeeded(p.id, _lc.viewMin, _lc.viewMax, 101);
+      countUpNum($"#pdpSold"), liveSold);
+      countUpNum($"#pdpVisiting"), liveVisiting);
+      /* Stock line: product model mein numeric stock quantity nahi hai (p.stock sirf "in"/"out" hai) — is liye seeded display number [1, stockLimit] (sold/viewing jaisa), sirf in-stock products par. */
+      if (_sl){
+           if (_lc.stockShow && p.stock !== "out"){
+                var _leftEl = "#pdpStockLeft";
+              if (_leftEl) _leftEl.textContent = liveSeeded(p.id, 1, _lc.stockLimit, 202);
+              _sl.hidden = false;
+           } else {
+                _sl.hidden = true;
+           }
+      }
+   }
   $("#pdpFee").innerHTML = `${delivText(p)} <span class="pdp-fee-days">• 3–5 working days</span>`;
   /* Stock indicator (products.stock field se). */
   const stockEl = $("#pdpStock");
@@ -1549,24 +1613,27 @@ function countUpNum(el, target){
     if (k < 1) requestAnimationFrame(step);
   }
   requestAnimationFrame(step);
-}
-function startLiveTicker(){
-  stopLiveTicker();
-  liveTimer = setInterval(() => {
-    const visEl = $("#pdpVisiting");
-    const soldEl = $("#pdpSold");
-    if (!visEl || !soldEl || $("#productPage").hidden){ stopLiveTicker(); return; }
-    let dv = Math.floor(Math.random() * 9) - 4;
-    if (dv === 0) dv = Math.random() < 0.5 ? -1 : 1;
-    liveVisiting = Math.min(240, Math.max(12, liveVisiting + dv));
-    visEl.textContent = liveVisiting;
-    flashNum(visEl);
-    if (Math.random() < 0.25){
-      liveSold += 1;
-      soldEl.textContent = liveSold.toLocaleString("en-PK");
-      flashNum(soldEl);
-    }
-  }, 2500);
+/* [LIVE-COUNTER] (2026-12-08): ticker uses admin config — sold sirf upar jata hai (1..step per tick, soldMax par cap); viewing -step..+step random-walk, [viewMin, viewMax] mein. */
+   function startLiveTicker(){
+        stopLiveTicker();
+      var cfg = liveCfg();
+      if (!cfg.show) return;
+      liveTimer = setInterval(() => {
+           const visEl = "#pdpVisiting");
+         const soldEl = "#pdpSold");
+         if (!visEl || !soldEl || "#productPage").hidden){ stopLiveTicker(); return; }
+      var step = cfg.step;
+      var dv = Math.floor(Math.random() * (2 * step + 1)) - step;
+      if (dv === 0) dv = Math.random() < 0.5 ? -1 : 1;
+      liveVisiting = Math.min(cfg.viewMax, Math.max(cfg.viewMin, liveVisiting + dv));
+      visEl.textContent = liveVisiting;
+      flashNum(visEl);
+      if (Math.random() < 0.25){
+           liveSold = Math.min(cfg.soldMax, liveSold + 1 + Math.floor(Math.random() * step));
+         soldEl.textContent = liveSold.toLocaleString("en-PK");
+         flashNum(soldEl);
+      }
+   }, cfg.intervalSec * 1000);
 }
 function stopLiveTicker(){
   if (liveTimer){ clearInterval(liveTimer); liveTimer = null; }
