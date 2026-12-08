@@ -238,6 +238,9 @@ let heroIndex = 0;
 let heroTimer = null;
 let liveTimer = null;
 let liveSold = 0;
+/* [PDP-REDESIGN] (2026-12-08): PDP gallery + Mega Sale countdown state. */
+let pdpGalTimer = null, pdpGalIdx = 0, pdpGalImgs = [];
+let pdpMegaTimer = null, pdpMegaEnd = null, pdpMegaFixed = false;
 let liveVisiting = 0;
 
 function stars(r){
@@ -1515,14 +1518,12 @@ function openProduct(id, push){
   const p = findP(id); if (!p) return;
   pdpId = id; pdpQty = 1;
   $("#pdpImg").src = imgSrc(p.img || ""); $("#pdpImg").alt = p.name;
-  $("#pdpThumb").src = imgSrc(p.img || ""); $("#pdpThumb").alt = p.name;
-  /* V3.12: PDP thumbnails products.gallery se. TAMAM thumbnails (pehli #pdpThumb bhi) click par MAIN image badalti hain — lightbox sirf main image (#pdpImg) ke click par khulta hai. */
-  const galImgs = [String(p.img || "").trim(), ...galleryOf(p)].filter(Boolean);
-  const thumbsBox = document.querySelector(".pdp-thumbs");
-  const setPdpMain = (u, el) => { const m = $("#pdpImg"); if (m) m.src = safeUrl(u); if (thumbsBox) thumbsBox.querySelectorAll("img").forEach(x => x.classList.toggle("on", x === el)); };
-  const firstThumb = $("#pdpThumb");
-  if (firstThumb){ firstThumb.classList.add("on"); firstThumb.onclick = () => setPdpMain(galImgs[0], firstThumb); }
-  if (thumbsBox){ thumbsBox.querySelectorAll("[data-gal-thumb]").forEach(x => x.remove()); galImgs.slice(1).forEach(u => { const im = document.createElement("img"); im.src = safeUrl(u); im.alt = ""; im.dataset.galThumb = "1"; im.onclick = () => setPdpMain(u, im); thumbsBox.appendChild(im); }); }
+   /* [PDP-REDESIGN] (2026-12-08): PDP gallery — dots + finger swipe + auto-slide (card-gallery V3.6 pattern). Thumbnail strip hata di — user: dots hone chahiye, thumbnail nahi. */
+   const galImgs = [String(p.img || "").trim(), ...galleryOf(p)].filter(Boolean);
+   pdpGalImgs = galImgs; pdpGalIdx = 0;
+   const dotsBox = $("#pdpDots");
+   if (dotsBox){ dotsBox.querySelectorAll("[data-pdp-dot]").forEach(x => x.remove()); galImgs.forEach((u, i) => { const b = document.createElement("button"); b.type = "button"; b.dataset.pdpDot = String(i); b.className = i === 0 ? "on" : ""; b.setAttribute("aria-label", "Image " + (i + 1)); b.onclick = () => { pdpGalShow(i); pdpGalStart(); }; dotsBox.appendChild(b); }); dotsBox.hidden = galImgs.length < 2; }
+   pdpGalShow(0); pdpGalStart();
   $("#pdpCrumbCat").textContent = p.cat;
   $("#pdpCrumbName").textContent = p.name;
   $("#pdpTitle").textContent = p.name;
@@ -1534,6 +1535,9 @@ function openProduct(id, push){
   else if (pct) pill = `<span class="save-pill">-${pct}% OFF</span>`;
   const isOut = p.stock === "out";
   $("#pdpPrice").innerHTML = `<strong>${fmt(p.price)}</strong>${save ? `<del>${fmt(p.old)}</del>` : ""}${pill}${isOut ? `<span class="save-pill oos-pill">OUT OF STOCK</span>` : ""}`;
+   /* [PDP-REDESIGN] (2026-12-08): image corner badges — BEST SELLER jab product featured ho (admin ka "Featured (Best Sellers mein pehle)" flag); % OFF jab effectivePct > 0. */
+   const _bsBadge = $("#pdpBadgeBest"); if (_bsBadge) _bsBadge.hidden = !p.featured;
+   const _offBadge = $("#pdpBadgeOff"); if (_offBadge){ if (pct > 0){ _offBadge.textContent = "-" + pct + "%"; _offBadge.hidden = false; } else _offBadge.hidden = true; }
   const pdpAddBtn = $("#pdpAdd"), pdpOrderBtn = $("#pdpOrder");
   pdpAddBtn.disabled = isOut; pdpAddBtn.textContent = isOut ? "OUT OF STOCK" : "ADD TO CART";
   pdpOrderBtn.disabled = isOut; pdpOrderBtn.innerHTML = isOut ? "OUT OF STOCK" : `${icon("lock", "ic-inline")} ORDER NOW`;
@@ -1603,6 +1607,7 @@ function openProduct(id, push){
   metaViewContent(p); /* V5 Phase 5: Meta ViewContent. */
   watchReveals();
   startLiveTicker();
+   pdpMegaStart();
 }
 /* Tapkart Bug 3 fix (2026-12-08): live counters wapas (V3.12 mein delete hue thay — Asim Jofa ke liye hataye gaye thay; Tapkart par user ne wapas mangaye). Sold + viewing now, per-product seeded values, modern animation ke saath. */
 function flashNum(el){
@@ -1650,6 +1655,53 @@ function countUpNum(el, target){
 function stopLiveTicker(){
   if (liveTimer){ clearInterval(liveTimer); liveTimer = null; }
 }
+/* [PDP-REDESIGN] (2026-12-08): PDP gallery — dots + finger swipe + auto-slide (card-gallery V3.6 pattern, 30px swipe threshold, 4s auto-slide). */
+function pdpGalShow(i){
+   if (!pdpGalImgs.length) return;
+   const n = (i + pdpGalImgs.length) % pdpGalImgs.length;
+   pdpGalIdx = n;
+   const m = $("#pdpImg"); if (m) m.src = safeUrl(pdpGalImgs[n]);
+   const dotsBox = $("#pdpDots");
+   if (dotsBox) dotsBox.querySelectorAll("[data-pdp-dot]").forEach((d, j) => d.classList.toggle("on", j === n));
+}
+function pdpGalStart(){
+   pdpGalStop();
+   if (pdpGalImgs.length < 2) return;
+   pdpGalTimer = setInterval(() => {
+      if (document.hidden || SETTINGS.animations === false || REDUCED_MOTION) return;
+      if ($("#productPage").hidden){ pdpGalStop(); return; }
+      pdpGalShow(pdpGalIdx + 1);
+   }, 4000);
+}
+function pdpGalStop(){ if (pdpGalTimer){ clearInterval(pdpGalTimer); pdpGalTimer = null; } }
+/* [PDP-REDESIGN] (2026-12-08): Mega Sale countdown — target: SETTINGS.mega_sale_end (ISO date) ho to wohi; warna aaj raat 23:59:59 (rolling "ends tonight"). Admin end-time setting + RPC whitelist follow-up mein aayega; koi fake date nahi. */
+function pdpMegaStart(){
+   pdpMegaStop();
+   const bar = $("#pdpMegaBar"), tEl = $("#pdpMegaTimer");
+   if (!bar ||!tEl) return;
+   let end = null, fixed = false;
+   try { const raw = (typeof SETTINGS!== "undefined" && SETTINGS)? SETTINGS.mega_sale_end: null; const d = raw? new Date(raw): null; if (d && isFinite(d.getTime())){ end = d; fixed = true;}} catch (e) {}
+   if (!end){ end = new Date(); end.setHours(23, 59, 59, 999);}
+   pdpMegaEnd = end; pdpMegaFixed = fixed;
+   bar.hidden = false;
+   const tick = () => {
+      if ($("#productPage").hidden){ pdpMegaStop(); return;}
+      let ms = pdpMegaEnd.getTime() - Date.now();
+      if (ms <= 0){
+         if (pdpMegaFixed){ bar.hidden = true; pdpMegaStop(); return;}
+         const nx = new Date(); nx.setHours(23, 59, 59, 999); pdpMegaEnd = nx; ms = pdpMegaEnd.getTime() - Date.now();
+      }
+      const s = Math.floor(ms / 1000);
+      const hh = String(Math.floor(s / 3600)).padStart(2, "0");
+      const mm = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+      const ss = String(s % 60).padStart(2, "0");
+      tEl.textContent = hh + ":" + mm + ":" + ss;
+   };
+   tick();
+   if (!bar.hidden) pdpMegaTimer = setInterval(tick, 1000);
+}
+function pdpMegaStop(){ if (pdpMegaTimer){ clearInterval(pdpMegaTimer); pdpMegaTimer = null;}}
+
 /* product_fields (admin-defined) — product record mein `custom` object ho to
    usi se values; storage na ho to section chhupa rehta hai (koi error nahi). */
 function renderPdpCustomFields(p){
@@ -1677,14 +1729,26 @@ function renderPdpCustomFields(p){
     img.classList.add("zooming");
   });
   wrap.addEventListener("mouseleave", () => img.classList.remove("zooming"));
+   /* [PDP-REDESIGN] (2026-12-08): PDP image finger swipe — card-gallery jaisa 30px threshold; swipe ke baad auto-slide dobara chalu; swipe ke foran baad click (lightbox) ignore hota hai. */
+   let pdpSwipedAt = 0;
+   let pdpSwipeX = null;
+   wrap.addEventListener("touchstart", e => { pdpSwipeX = e.touches[0].clientX;}, { passive: true});
+   wrap.addEventListener("touchend", e => {
+      if (pdpSwipeX === null) return;
+      const dx = e.changedTouches[0].clientX - pdpSwipeX;
+      if (Math.abs(dx) > 30){ pdpSwipedAt = Date.now(); pdpGalShow(pdpGalIdx + (dx < 0? 1: -1)); pdpGalStart();}
+      pdpSwipeX = null;
+   }, { passive: true});
+   
   const openLb = () => {
     const lb = $("#pdpLightbox"), li = $("#pdpLightboxImg");
     if (!lb || !li || !img.src) return;
+     if (Date.now() - pdpSwipedAt < 350) return;
     li.src = img.src; li.alt = img.alt || "";
     lb.hidden = false;
   };
   img.addEventListener("click", openLb);
-  /* #pdpThumb lightbox NAHI kholta — tamam thumbnails sirf main image badalti hain (openProduct mein bandha hai); lightbox sirf main image (#pdpImg) ke click par khulta hai. */
+  /* Dots/swipe sirf main image badalte hain (openProduct mein bandha hai); lightbox sirf main image (#pdpImg) ke click par khulta hai — swipe ke foran baad click ignore hota hai. */
   const closeLb = () => { const lb = $("#pdpLightbox"); if (lb) lb.hidden = true; };
   const lbEl = $("#pdpLightbox");
   if (lbEl) lbEl.addEventListener("click", closeLb);
