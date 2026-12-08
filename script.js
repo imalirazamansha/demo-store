@@ -751,6 +751,8 @@ function applyTheme(){
     ["--theme-primary","--theme-accent","--theme-header","--theme-footer","--theme-price","--theme-badge","--green","--mint","--green-dark","--accent"].forEach(function(v){ var val = root.style.getPropertyValue(v); if (val) _vars[v] = val; });
     localStorage.setItem("sn_theme_" + (STORE_SLUG || "default"), JSON.stringify({ key: t ? t.key : "general", classes: _cls, vars: _vars }));
   } catch (e) {}
+     /* T8 (2026-12-09): theme lag gaya — page dikha dein (head wali hiding khatam). */
+     try { document.body.classList.add("theme-ready"); } catch (e) {}
 }
 function setFontLink(id, google){
   var link = document.getElementById(id);
