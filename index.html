@@ -33,7 +33,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 /* T8 (2026-12-09): theme flash fix — NO hard-coded theme. Sirf cached theme
    (localStorage) pehle se lagayen; cache na ho to page chhupa rahe jab tak
          applyTheme() (script.js) asal theme laga kar theme-ready na kar de.
-         Safety: 2.5s baad khud hi dikha dein taa ke page kabhi hamesha chhupa na rahe. */
+         Safety (T9): 2.5s timer ghalat tha — RPC 1.5-2.2s ki wajah se applyTheme der se chalta hai. Ab poller 10s ke baad dikhata hai. */
      (function(){ try {
   var slug = "shopnest";
   try {
@@ -48,8 +48,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     if (data.vars) { var r = document.documentElement; for (var k in data.vars) r.style.setProperty(k, data.vars[k]); }
        document.body.classList.add("theme-ready");
   }
-          setTimeout(function(){ try { document.body.classList.add("theme-ready"); } catch (e) {} }, 2500);
-     } catch (e) { try { document.body.classList.add("theme-ready"); } catch (e2) {} } })();
+          /* T9: safety poller — theme-ready ka intezaar karein, fixed timer nahi.
+             Har 300ms check: theme-ready aa gaya to ruk jao; 10s guzar jayein aur
+             theme-ready na aaye to khud dikha do (kharab page hamesha chhupa na rahe). */
+          (function){ var __t9t0 = Date.now();
+            function __t9c(){ try {
+              if (document.body.classList.contains("theme-ready")) return;
+                               if (Date.now() - __t9t0 >= 10000) { document.body.classList.add("theme-ready"); return; }
+                               setTimeout(__t9c, 300);
+            } catch (e) { try { document.body.classList.add("theme-ready"); } catch (e2) {} } }
+                                 setTimeout(__t9c, 300);
+                    })();
+                    } catch (e) { try { document.body.classList.add("theme-ready"); } catch (e2) {} } })();
 </script>
 <!-- FE-P5: JavaScript band ho to saaf message (khali page nahi). -->
 <noscript><div class="noscript-msg"><strong>JavaScript on karein</strong> — is store ko dekhne aur order karne ke liye browser mein JavaScript on karna zaroori hai.</div></noscript>
