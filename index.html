@@ -26,6 +26,26 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<script>
+/* Tapkart Bug 1 fix (2026-12-08): cached theme pehle se lagayen — refresh par General theme ka flash na ho. applyTheme() (script.js) har load par theme ko localStorage mein save karta hai; ye script body paint hone se pehle usay wapas lagata hai. */
+(function(){ try {
+  var slug = "shopnest";
+  try {
+    var q = new URLSearchParams(location.search).get("store");
+    if (q) slug = q.trim().toLowerCase();
+    else { var s = sessionStorage.getItem("sn_store_slug"); if (s) slug = s; else if (/^(www\.)?tapkart\.store$/.test(location.hostname)) slug = "shopnest"; }
+  } catch (e) {}
+  var data = null;
+  try { var raw = localStorage.getItem("sn_theme_" + slug); if (raw) data = JSON.parse(raw); } catch (e) { data = null; }
+  if (!data && (slug === "shopnest" || /^(www\.)?tapkart\.store$/.test(location.hostname))) {
+    data = { key: "food", classes: ["theme-food","hero-banner","cards-soft","cats-tiles","layout-hero-banner","layout-header-standard","layout-grid-dense","layout-card-compact","layout-cats-bar","layout-deals-grid","layout-footer-warm","layout-button-rounded","layout-heading-bold-rounded"], vars: {"--theme-primary":"#C2410C","--theme-accent":"#F59E0B","--theme-header":"#7C2D12","--theme-footer":"#431407","--theme-price":"#C2410C","--theme-badge":"#F59E0B","--green":"#22c55e","--mint":"#64d68e","--green-dark":"#188a42","--accent":"#22c55e"} };
+  }
+  if (data && data.classes) {
+    for (var i = 0; i < data.classes.length; i++) document.body.classList.add(data.classes[i]);
+    if (data.vars) { var r = document.documentElement; for (var k in data.vars) r.style.setProperty(k, data.vars[k]); }
+  }
+} catch (e) {} })();
+</script>
 <!-- FE-P5: JavaScript band ho to saaf message (khali page nahi). -->
 <noscript><div class="noscript-msg"><strong>JavaScript on karein</strong> — is store ko dekhne aur order karne ke liye browser mein JavaScript on karna zaroori hai.</div></noscript>
 <!-- FE-P4: supabase-js CDN + local copy dono fail hon to ye banner dikhta hai (script.js guard + fallback script se). -->
@@ -288,6 +308,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
       <h1 id="pdpTitle">Product</h1>
       <p class="pdp-rating" id="pdpRating"></p>
       <div class="pdp-price" id="pdpPrice"></div>
+      <p class="live-line" id="pdpLiveLine"><span class="live-dot"></span><span class="live-badge">LIVE</span> <strong id="pdpSold">0</strong> sold in the last 24 hours <span class="live-sep">•</span> <svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg> <strong id="pdpVisiting">0</strong> people viewing now</p>
       <p class="pdp-fee" id="pdpFee"></p>
       <p class="pdp-stock" id="pdpStock"></p>
       <div class="qty-row"><span>Quantity</span><button class="qty-btn" id="pdpMinus" type="button">−</button><strong id="pdpQty">1</strong><button class="qty-btn" id="pdpPlus" type="button">+</button></div>
