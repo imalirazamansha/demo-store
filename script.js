@@ -1530,7 +1530,7 @@ function openProduct(id){
   pdpOrderBtn.disabled = isOut; pdpOrderBtn.innerHTML = isOut ? "OUT OF STOCK" : `${icon("lock", "ic-inline")} ORDER NOW`;
   /* [LIVE-COUNTER] (2026-12-08): live counters + stock line — admin-controlled (SETTINGS.live_*). */
    var _lc = liveCfg();
-   var _ll = "#pdpLiveLine", _sl = "#pdpStockLine";
+  var _ll = $("#pdpLiveLine"), _sl = $("#pdpStockLine");
    if (!_lc.show){
         if (_ll) _ll.hidden = true;
       if (_sl) _sl.hidden = true;
@@ -1538,12 +1538,12 @@ function openProduct(id){
         if (_ll) _ll.hidden = false;
       liveSold = liveSeeded(p.id, _lc.soldMin, _lc.soldMax, 0);
       liveVisiting = liveSeeded(p.id, _lc.viewMin, _lc.viewMax, 101);
-      countUpNum($"#pdpSold"), liveSold);
-      countUpNum($"#pdpVisiting"), liveVisiting);
+    countUpNum($("#pdpSold"), liveSold);
+    countUpNum($("#pdpVisiting"), liveVisiting);
       /* Stock line: product model mein numeric stock quantity nahi hai (p.stock sirf "in"/"out" hai) — is liye seeded display number [1, stockLimit] (sold/viewing jaisa), sirf in-stock products par. */
       if (_sl){
            if (_lc.stockShow && p.stock !== "out"){
-                var _leftEl = "#pdpStockLeft";
+        var _leftEl = $("#pdpStockLeft");
               if (_leftEl) _leftEl.textContent = liveSeeded(p.id, 1, _lc.stockLimit, 202);
               _sl.hidden = false;
            } else {
@@ -1613,15 +1613,16 @@ function countUpNum(el, target){
     if (k < 1) requestAnimationFrame(step);
   }
   requestAnimationFrame(step);
+}
 /* [LIVE-COUNTER] (2026-12-08): ticker uses admin config — sold sirf upar jata hai (1..step per tick, soldMax par cap); viewing -step..+step random-walk, [viewMin, viewMax] mein. */
    function startLiveTicker(){
         stopLiveTicker();
       var cfg = liveCfg();
       if (!cfg.show) return;
       liveTimer = setInterval(() => {
-           const visEl = "#pdpVisiting");
-         const soldEl = "#pdpSold");
-         if (!visEl || !soldEl || "#productPage").hidden){ stopLiveTicker(); return; }
+    const visEl = $("#pdpVisiting");
+    const soldEl = $("#pdpSold");
+    if (!visEl || !soldEl || $("#productPage").hidden){ stopLiveTicker(); return; }
       var step = cfg.step;
       var dv = Math.floor(Math.random() * (2 * step + 1)) - step;
       if (dv === 0) dv = Math.random() < 0.5 ? -1 : 1;
