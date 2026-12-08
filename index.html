@@ -17,9 +17,13 @@
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{border-radius:6px}
 /* FE-P5: noscript + FE-P4: CDN-error banners. */
 .noscript-msg,.cdn-error{max-width:720px;margin:14px auto;padding:14px 18px;border-radius:12px;text-align:center;font-size:15px;line-height:1.6}
+     /* 
 .noscript-msg{background:#fef3c7;color:#92400e;border:1px solid #fcd34d}
 .cdn-error{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}
+     /* T8 (2026-12-09): theme flash fix — page tab tak chhupa rahe jab tak sahi theme na lag jaye (koi hard-coded theme nahi). */
+     body:not(.theme-ready){visibility:hidden}
 </style>
+     <noscript><style>body{visibility:visible !important}</style></noscript>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
@@ -27,8 +31,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 </head>
 <body>
 <script>
-/* Tapkart Bug 1 fix (2026-12-08): cached theme pehle se lagayen — refresh par General theme ka flash na ho. applyTheme() (script.js) har load par theme ko localStorage mein save karta hai; ye script body paint hone se pehle usay wapas lagata hai. */
-(function(){ try {
+/* T8 (2026-12-09): theme flash fix — NO hard-coded theme. Sirf cached theme
+   (localStorage) pehle se lagayen; cache na ho to page chhupa rahe jab tak
+         applyTheme() (script.js) asal theme laga kar theme-ready na kar de.
+         Safety: 2.5s baad khud hi dikha dein taa ke page kabhi hamesha chhupa na rahe. */
+     (function(){ try {
   var slug = "shopnest";
   try {
     var q = new URLSearchParams(location.search).get("store");
@@ -37,14 +44,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   } catch (e) {}
   var data = null;
   try { var raw = localStorage.getItem("sn_theme_" + slug); if (raw) data = JSON.parse(raw); } catch (e) { data = null; }
-  if (!data && (slug === "shopnest" || /^(www\.)?tapkart\.store$/.test(location.hostname))) {
-    data = { key: "food", classes: ["theme-food","hero-banner","cards-soft","cats-tiles","layout-hero-banner","layout-header-standard","layout-grid-dense","layout-card-compact","layout-cats-bar","layout-deals-grid","layout-footer-warm","layout-button-rounded","layout-heading-bold-rounded"], vars: {"--theme-primary":"#C2410C","--theme-accent":"#F59E0B","--theme-header":"#7C2D12","--theme-footer":"#431407","--theme-price":"#C2410C","--theme-badge":"#F59E0B","--green":"#22c55e","--mint":"#64d68e","--green-dark":"#188a42","--accent":"#22c55e"} };
-  }
   if (data && data.classes) {
     for (var i = 0; i < data.classes.length; i++) document.body.classList.add(data.classes[i]);
     if (data.vars) { var r = document.documentElement; for (var k in data.vars) r.style.setProperty(k, data.vars[k]); }
+       document.body.classList.add("theme-ready");
   }
-} catch (e) {} })();
+          setTimeout(function(){ try { document.body.classList.add("theme-ready"); } catch (e) {} }, 2500);
+     } catch (e) { try { document.body.classList.add("theme-ready"); } catch (e2) {} } })();
 </script>
 <!-- FE-P5: JavaScript band ho to saaf message (khali page nahi). -->
 <noscript><div class="noscript-msg"><strong>JavaScript on karein</strong> — is store ko dekhne aur order karne ke liye browser mein JavaScript on karna zaroori hai.</div></noscript>
