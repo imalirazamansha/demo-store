@@ -1540,11 +1540,11 @@ function openProduct(id){
       liveVisiting = liveSeeded(p.id, _lc.viewMin, _lc.viewMax, 101);
     countUpNum($("#pdpSold"), liveSold);
     countUpNum($("#pdpVisiting"), liveVisiting);
-      /* Stock line: product model mein numeric stock quantity nahi hai (p.stock sirf "in"/"out" hai) — is liye seeded display number [1, stockLimit] (sold/viewing jaisa), sirf in-stock products par. */
+      /* Stock line: per-product items_left (products.options.items_left, 1-100) likha ho to wahi dikhega; warna seeded display number [1, stockLimit] (sold/viewing jaisa). Product model mein asli stock quantity nahi hai (p.stock sirf "in"/"out" hai) — sirf in-stock products par. */
       if (_sl){
            if (_lc.stockShow && p.stock !== "out"){
         var _leftEl = $("#pdpStockLeft");
-              if (_leftEl) _leftEl.textContent = liveSeeded(p.id, 1, _lc.stockLimit, 202);
+              if (_leftEl) _leftEl.textContent = (p.options && typeof p.options.items_left === "number" && isFinite(p.options.items_left)) ? Math.max(1, Math.min(100, Math.floor(p.options.items_left))) : liveSeeded(p.id, 1, _lc.stockLimit, 202);
               _sl.hidden = false;
            } else {
                 _sl.hidden = true;
