@@ -494,7 +494,21 @@
       <label>Store name</label><input id="setStoreName" placeholder="ShopNest">
       <label>WhatsApp number (optional — khaali ho to floating WhatsApp button hide rahega; country code ke saath, e.g. 923001234567)</label><input id="setWhatsapp" placeholder="923XXXXXXXXX">
       <label>Flat delivery fee (Rs) — khaali ho to har product ki fee aik dafa; 0 = FREE delivery</label><input id="setDeliveryFeeFlat" type="number" min="0" step="1" placeholder="e.g. 200">
-      <label>Free delivery above (Rs) — khaali ho to band; order is raqam ya zyada ho to delivery FREE</label><input id="setFreeDeliveryMin" type="number" min="0" step="1" placeholder="e.g. 2000">
+      <label>      <label>Free delivery above (Rs) — khaali ho to band; order is raqam ya zyada ho to delivery FREE</label><input id="setFreeDeliveryMin" type="number" min="0" step="1" placeholder="e.g. 2000">
+    </div>
+
+    <div class="settings-box" style="margin-top:14px">
+      <h4>Live Counter — Sold / Viewing / Stock (product page)</h4>
+      <label class="checkline"><input type="checkbox" id="setLiveShow" checked> Sold / viewing counter dikhaye?</label>
+      <label>Sold — kam se kam (Min)</label><input id="setLiveSoldMin" type="number" min="0" step="1" placeholder="e.g. 8">
+      <label>Sold — zyada se zyada (Max)</label><input id="setLiveSoldMax" type="number" min="0" step="1" placeholder="e.g. 45">
+      <label>Viewing — kam se kam (Min)</label><input id="setLiveViewMin" type="number" min="0" step="1" placeholder="e.g. 3">
+      <label>Viewing — zyada se zyada (Max)</label><input id="setLiveViewMax" type="number" min="0" step="1" placeholder="e.g. 25">
+      <label>Aik dafa kitne add hon (1–3)</label><input id="setLiveStep" type="number" min="1" max="5" step="1" placeholder="e.g. 2">
+      <label>Kitne second baad update ho</label><input id="setLiveIntervalSec" type="number" min="2" max="60" step="1" placeholder="e.g. 5">
+      <label class="checkline"><input type="checkbox" id="setLiveStockShow" checked> Items-left line dikhaye? (stock kam ho to)</label>
+      <label>Kam stock ki limit (itne ya kam par dikhaye)</label><input id="setLiveStockLimit" type="number" min="1" step="1" placeholder="e.g. 5">
+      <p style="color:var(--muted);font-size:13px;margin-top:10px">Sold number sirf upar jata hai, viewing upar-neeche hota hai. Items-left line display number dikhati hai (sold/viewing jaisi) — product mein asli stock quantity nahi hai.</p>
     </div>
 
     <div class="settings-box" style="margin-top:14px">
