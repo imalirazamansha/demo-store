@@ -303,13 +303,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   <button class="back-btn" id="pdpBack" type="button">← Back to Shop</button>
   <nav class="breadcrumbs" aria-label="Breadcrumb"><button type="button" id="crumbHome">Home</button><span>›</span><button type="button" id="pdpCrumbCat">Category</button><span>›</span><strong id="pdpCrumbName">Product</strong></nav>
   <div class="pdp-grid">
-    <div class="pdp-media"><div class="pdp-imgwrap"><img id="pdpImg" alt=""></div><div class="pdp-thumbs"><img id="pdpThumb" alt=""></div></div>
+    <div class="pdp-media"><div class="pdp-imgwrap"><span class="pdp-img-badge bs" id="pdpBadgeBest" hidden>BEST SELLER</span<span class="pdp-img-badge off" id="pdpBadgeOff" hidden></span>img id="pdpImg" alt=""></div><div class="pdp-dots" id="pdpDots" hidden></div></div>
     <div class="pdp-info">
       <h1 id="pdpTitle">Product</h1>
       <p class="pdp-rating" id="pdpRating"></p>
       <div class="pdp-price" id="pdpPrice"></div>
       <p class="live-line" id="pdpLiveLine"><span class="live-dot"></span><span class="live-badge">LIVE</span> <strong id="pdpSold">0</strong> sold in the last 24 hours <span class="live-sep">•</span> <svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg> <strong id="pdpVisiting">0</strong> people viewing now</p>
      <p class="stock-line" id="pdpStockLine" hidden><span class="stock-warn">!</span> Hurry! Only <strong id="pdpStockLeft">0</strong> left</p>
+               <div class="mega-sale-bar" id="pdpMegaBar" hidden><span class="mega-sale-label">MEGA SALE IS LIVE</span<span class="mega-sale-timer" id="pdpMegaTimer">00:00:00</span</div>
       <p class="pdp-fee" id="pdpFee"></p>
       <p class="pdp-stock" id="pdpStock"></p>
       <div class="qty-row"><span>Quantity</span><button class="qty-btn" id="pdpMinus" type="button">−</button><strong id="pdpQty">1</strong><button class="qty-btn" id="pdpPlus" type="button">+</button></div>
