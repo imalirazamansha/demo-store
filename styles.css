@@ -45,8 +45,8 @@ body.store-closed>*:not(.store-notice):not(.staging-banner){display:none!importa
 .store-notice-card h1{color:var(--navy);font-size:30px;text-transform:uppercase;margin-bottom:10px}
 .store-notice-card p{color:var(--muted);line-height:1.65}
 /* Header logo image (Settings se set hoti hai) — image ke saath store name bhi rehta hai */
-.logo-img{height:36px;width:auto;max-width:170px;object-fit:contain;border-radius:8px}
-.logo.has-logo .logo-bag{display:none}
+.logo-img{height:40px;width:auto;max-width:180px;object-fit:contain;border-radius:8px}
+.logo.has-logo .logo-bag{display:none}.logo.has-logo #logoName{display:none}
 .footer-logo-img{height:30px;width:auto;max-width:150px;object-fit:contain;border-radius:7px;background:rgba(255,255,255,.92);padding:2px 5px}
 /* Out of stock */
 .oos-badge{position:absolute;top:10px;right:10px;background:#475569;color:#fff;font-size:11.5px;font-weight:900;padding:5px 9px;border-radius:999px;letter-spacing:.03em}
