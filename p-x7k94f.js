@@ -1434,6 +1434,8 @@ function prodCard(p){
       <div><label>📦 Stock</label><select data-f="stock"><option value="in" ${!out?"selected":""}>In Stock</option><option value="out" ${out?"selected":""}>Out of Stock</option></select></div>
       <div><label>⭐ Featured (Best Sellers mein pehle)</label><label class="checkline" style="margin-top:2px"><input data-f="featured" type="checkbox" ${p.featured?"checked":""}> Featured product hai</label></div>
     </div>
+    <div><label>📦 Kitne reh gaye? (items left — khaali = auto)</label><input data-f="items_left" type="number" min="1" max="100" step="1" value="${(p.options && typeof p.options.items_left === "number" && isFinite(p.options.items_left)) ? Math.max(1, Math.min(100, Math.floor(p.options.items_left))) : ""}" placeholder="khaali = auto"></div>
+   <p class="hint">Number likhein to product page par wahi dikhega; khaali chor dein to auto number (1 se limit tak) aayega.</p>
     <div class="row2">
       <div><label>⭐ Rating (0 – 5)</label><input data-f="rating" type="number" step="0.1" min="0" max="5" value="${p.rating ?? 4.5}"></div>
       <div><label>Reviews (number)</label><input data-f="reviews" type="number" min="0" value="${p.reviews||0}"></div>
@@ -1549,6 +1551,8 @@ function validateProductForm(card, get){
   else if (discRaw !== "" && (parseInt(discRaw) < 0 || parseInt(discRaw) > 100)) errs.push("Discount % 0–100 ke beech hona chahiye.");
   const stock = get("stock");
   if (stock !== "in" && stock !== "out") errs.push("Stock 'In Stock' ya 'Out of Stock' hona chahiye.");
+   const ilRaw = get("items_left").trim();
+   if (ilRaw !== "" && (!/^\d+$/.test(ilRaw) || parseInt(ilRaw) < 1 || parseInt(ilRaw) > 100)) errs.push("Items left poora number (1–100) hona chahiye.");
   return errs;
 }
 /* F-17: discount_pct likha ho lekin price us hisaab se kam na hua ho to
@@ -1646,6 +1650,9 @@ function bindProdCards(wrap){
     }
     const discountRaw = get("discount_pct").trim();
     const discountNum = discountRaw === "" ? 0 : parseInt(discountRaw);
+     const ilRaw = get("items_left").trim();
+     const ilN = parseInt(ilRaw, 10);
+     const ilNum = (ilRaw === "" || !Number.isFinite(ilN)) ? null : Math.max(1, Math.min(100, ilN));
     const payload = {
       name: get("name").trim(),
       price: parseInt(get("price")) || 0,
@@ -1659,7 +1666,7 @@ function bindProdCards(wrap){
       discount_pct: (!discountNum || discountNum <= 0) ? null : Math.min(90, Math.round(discountNum)),
       active: get("active") === "true",
       img: imageUrl, gallery: Array.from(card.querySelectorAll('[data-gallery-wrap] input')).map(el => el.value.trim()).filter(Boolean),
-      desc: get("desc").trim(), fabric: get("fabric").trim() || null, options: { sizes: parseSizes(get("sizes")), colors: parseColors(get("colors")) },
+      desc: get("desc").trim(), fabric: get("fabric").trim() || null, options: { sizes: parseSizes(get("sizes")), colors: parseColors(get("colors")), items_left: ilNum },
     };
     const { error } = await sb.from("products").update(payload).eq("id", +b.dataset.save).eq("store_id", STORE_ID);
     if (error) {
