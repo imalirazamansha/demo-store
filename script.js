@@ -1019,6 +1019,8 @@ if (!cachedProducts){
   pruneCart();
   renderCats(); renderHero(); applySections(); renderProductSections(); renderGrid(); renderLuxFooter(); renderCart();
   startSocialProof();
+   /* [PDP-ROUTING] (2026-12-08): refresh / shared link — URL mein #product/<id> ho to wahi product kholo; history stack bhi set karo taa ke back homepage par jaye. PDP pehle se khula ho to dobara na kholo. */
+   (function(){ var pp = document.getElementById("productPage"); if (pp && !pp.hidden) return; var id = pdpHashId(); if (id === null) return; var p = null; try { p = findP(id); } catch (e) {} if (!p) return; pdpSetupLoadStack(id); openProduct(id, false); })();
 }
 function renderCats(){
   renderNav();
@@ -1486,6 +1488,13 @@ function initMetaTracking(){
     metaPageView();
   } catch (e){}
 }
+/* [PDP-ROUTING] (2026-12-08): product page URL-addressable — mobile back button homepage par jaye (browser band na ho), refresh par product page hi rahe. Hash use hota hai (#product/<id>) taa ke store routing (?store= / custom domain) aur Cloudflare Pages ko kuch nahi hota; hash se page reload bhi nahi hota. */
+function pdpHashId(){ var m = /^#product\/(\d+)$/.exec(location.hash || ""); return m ? +m[1] : null; }
+function pdpCleanHash(){ try { if (pdpHashId() !== null) history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+function pdpPushState(id){ try { if (pdpHashId() === id) return; history.pushState({ pdp: id }, "", "#product/" + id); } catch (e) {} }
+function pdpSetupLoadStack(id){ try { history.replaceState({ pdpHome: true }, "", location.pathname + location.search); history.pushState({ pdp: id }, "", "#product/" + id); } catch (e) {} }
+function pdpBackToShop(){ showHome(); pdpCleanHash(); }
+window.addEventListener("popstate", function(){ var id = pdpHashId(); if (id !== null) { var p = null; try { p = findP(id); } catch (e) {} if (p) { openProduct(id, false); return; } } var home = document.getElementById("homeView"); if (home && home.hidden) showHome(); });
 function showPage(id){
   if (id !== "productPage") stopLiveTicker();
   PAGE_IDS.forEach(pid => { document.getElementById(pid).hidden = pid !== id; }); /* V3.12 FIX F5: PDP par transparent header ke peeche koi hero nahi — white-on-white. lux-pdp class se header ko solid white + dark text milta hai (CSS). Collection page par bhi koi hero nahi, is liye wahi class wahan bhi lagti hai. */ document.body.classList.toggle("lux-pdp", id === "productPage" || id === "collectionPage" || id === "customPage" || id === "cartPage" || id === "checkoutPage" || id === "successPage");
@@ -1502,7 +1511,7 @@ function dateText(days){
   const d = new Date(); d.setDate(d.getDate() + days);
   return d.toLocaleDateString("en-PK", { weekday: "short", day: "numeric", month: "short" });
 }
-function openProduct(id){
+function openProduct(id, push){
   const p = findP(id); if (!p) return;
   pdpId = id; pdpQty = 1;
   $("#pdpImg").src = imgSrc(p.img || ""); $("#pdpImg").alt = p.name;
@@ -1589,6 +1598,8 @@ function openProduct(id){
   /* V3.12: Luxury PDP par Disclaimer + delivery lines + badges dikhayein (admin toggle showDisclaimer, default ON). */
   if (isLuxury()){ const showDisc = SETTINGS.showDisclaimer !== false; document.body.classList.toggle("lux-no-disclaimer", !showDisc); ["pdpDisclaimer", "pdpDeliveryLines", "pdpBadges"].forEach(id => { const el = document.getElementById(id); if (el) el.hidden = !showDisc; }); }
   showPage("productPage"); updateLuxNav();
+   /* [PDP-ROUTING] (2026-12-08): product kholne par history entry — back button homepage par jaye. Restore (popstate / load) se khole to push=false, dobara entry na bane. */
+   if (push !== false) pdpPushState(id);
   metaViewContent(p); /* V5 Phase 5: Meta ViewContent. */
   watchReveals();
   startLiveTicker();
@@ -1693,9 +1704,9 @@ function updatePdpSticky(){
 }
 window.addEventListener("scroll", updatePdpSticky, { passive: true });
 
-$("#pdpBack").onclick = showHome;
-$("#crumbHome").onclick = showHome;
-$("#pdpCrumbCat").onclick = () => { const p = findP(pdpId); if (p) setFilter({ cat: p.cat, maxPrice: null }); };
+$("#pdpBack").onclick = pdpBackToShop;
+$("#crumbHome").onclick = pdpBackToShop;
+$("#pdpCrumbCat").onclick = () => { const p = findP(pdpId); if (p) setFilter({ cat: p.cat, maxPrice: null }); pdpCleanHash(); };
 /* F-4: PDP qty 1–99 clamp (stepper buttons bhi usi hisaab se disable). */
 function syncPdpQty(){
   pdpQty = Math.max(1, Math.min(99, Number(pdpQty) || 1));
