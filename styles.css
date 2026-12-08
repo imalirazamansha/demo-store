@@ -143,7 +143,13 @@ body.store-closed>*:not(.store-notice):not(.staging-banner){display:none!importa
 .live-badge{background:#16a34a;color:#fff;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:900;letter-spacing:.08em}
 .live-line strong{color:#14532d;font-weight:900}
 .live-sep{color:#86efac}
-.live-line .ic{width:16px;height:16px;color:#16a34a}.pdp-fee{color:var(--green-dark);font-weight:900;margin-top:10px}
+.live-line .ic{width:16px;height:16px;color:#16a34a} 
+/* [LIVE-COUNTER] (2026-12-08): stock line — red/amber pill, green live-line se alag. */
+.live-line[hidden]{display:none}
+.stock-line{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;background:#fef2f2;border:1px solid #fecaca;border-radius:999px;padding:8px 14px;color:#991b1b;font-size:14px;font-weight:700;box-shadow:0 2px 10px rgba(220,38,38,.10);margin-top:8px}
+.stock-line[hidden]{display:none}
+.stock-line strong{color:#991b1b;font-weight:900}
+.stock-warn{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#dc2626;color:#fff;font-size:12px;font-weight:900;flex:none}.pdp-fee{color:var(--green-dark);font-weight:900;margin-top:10px}
 .qty-row{display:flex;align-items:center;gap:13px;margin:20px 0 8px;font-weight:900;color:var(--navy)}.qty-btn{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font-size:19px;font-weight:900;color:var(--navy)}
 .delivery-widget{border:1px solid #bbf7d0;background:#f0fdf4;border-radius:17px;padding:17px;margin-top:20px}.delivery-widget p{display:flex;justify-content:space-between;gap:10px;color:var(--navy)}.delivery-widget p span{color:var(--muted);font-size:13px}.delivery-track{height:7px;background:#d1fae5;border-radius:99px;display:flex;overflow:hidden;margin:17px 0 10px}.delivery-track i{flex:1}.delivery-track i.done{background:var(--green)}.delivery-dates{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;line-height:1.45}.delivery-dates strong{color:var(--navy)}
 .pdp-trust{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:15px}.pdp-trust div{background:#ecfdf5;border:1px solid #bbf7d0;border-radius:14px;text-align:center;padding:13px 5px;font-size:20px}.pdp-trust strong{display:block;color:var(--navy);font-size:11px;letter-spacing:.05em;margin-top:4px}.pdp-trust span{display:block;color:var(--muted);font-size:11px;margin-top:2px}
