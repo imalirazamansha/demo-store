@@ -226,6 +226,9 @@ let pdpId = null;
 let pdpQty = 1;
 let heroIndex = 0;
 let heroTimer = null;
+let liveTimer = null;
+let liveSold = 0;
+let liveVisiting = 0;
 
 function stars(r){
   const f = Math.max(0, Math.min(5, Math.round(Number(r) || 0)));
@@ -690,6 +693,15 @@ function applyTheme(){
   } else {
     ["--green", "--mint", "--green-dark", "--accent"].forEach(function(v){ root.style.removeProperty(v); });
   }
+  /* Tapkart Bug 1 fix (2026-12-08): theme cache — agli load par theme pehle se lag jaye (General flash na ho). */
+  try {
+    var _cls = [];
+    var _cl = document.body.classList;
+    for (var _i = 0; _i < _cl.length; _i++){ var _c = _cl[_i]; if (/^(theme-|hero-|cards-|cats-|layout-)/.test(_c)) _cls.push(_c); }
+    var _vars = {};
+    ["--theme-primary","--theme-accent","--theme-header","--theme-footer","--theme-price","--theme-badge","--green","--mint","--green-dark","--accent"].forEach(function(v){ var val = root.style.getPropertyValue(v); if (val) _vars[v] = val; });
+    localStorage.setItem("sn_theme_" + (STORE_SLUG || "default"), JSON.stringify({ key: t ? t.key : "general", classes: _cls, vars: _vars }));
+  } catch (e) {}
 }
 function setFontLink(id, google){
   var link = document.getElementById(id);
@@ -1429,9 +1441,11 @@ function initMetaTracking(){
   } catch (e){}
 }
 function showPage(id){
+  if (id !== "productPage") stopLiveTicker();
   PAGE_IDS.forEach(pid => { document.getElementById(pid).hidden = pid !== id; }); /* V3.12 FIX F5: PDP par transparent header ke peeche koi hero nahi — white-on-white. lux-pdp class se header ko solid white + dark text milta hai (CSS). Collection page par bhi koi hero nahi, is liye wahi class wahan bhi lagti hai. */ document.body.classList.toggle("lux-pdp", id === "productPage" || id === "collectionPage" || id === "customPage" || id === "cartPage" || id === "checkoutPage" || id === "successPage");
   if (id !== "homeView") window.scrollTo({ top: 0 });
   if (typeof updatePdpSticky === "function") updatePdpSticky();
+  if (typeof updateBackTop === "function") updateBackTop();
   if (PAGE_TRACK[id]) trackPage(PAGE_TRACK[id]);
   metaPageView(); /* V5 Phase 5: Meta PageView (har view par). */
 }
@@ -1468,6 +1482,11 @@ function openProduct(id){
   const pdpAddBtn = $("#pdpAdd"), pdpOrderBtn = $("#pdpOrder");
   pdpAddBtn.disabled = isOut; pdpAddBtn.textContent = isOut ? "OUT OF STOCK" : "ADD TO CART";
   pdpOrderBtn.disabled = isOut; pdpOrderBtn.innerHTML = isOut ? "OUT OF STOCK" : `${icon("lock", "ic-inline")} ORDER NOW`;
+  /* Tapkart Bug 3 fix (2026-12-08): live counters — sold + viewing now (per-product seeded values, V3.12 se pehle jaisi). */
+  liveSold = (Number(p.id) * 137) % 900 + 120;
+  liveVisiting = Math.min(240, Math.max(12, (Number(p.id) * 53) % 40 + 8));
+  countUpNum($("#pdpSold"), liveSold);
+  countUpNum($("#pdpVisiting"), liveVisiting);
   $("#pdpFee").innerHTML = `${delivText(p)} <span class="pdp-fee-days">• 3–5 working days</span>`;
   /* Stock indicator (products.stock field se). */
   const stockEl = $("#pdpStock");
@@ -1508,8 +1527,50 @@ function openProduct(id){
   showPage("productPage"); updateLuxNav();
   metaViewContent(p); /* V5 Phase 5: Meta ViewContent. */
   watchReveals();
+  startLiveTicker();
 }
-/* V3.12: fabricated live counters (liveSold/liveVisiting) DELETE — Asim Jofa par koi live counter nahi. */
+/* Tapkart Bug 3 fix (2026-12-08): live counters wapas (V3.12 mein delete hue thay — Asim Jofa ke liye hataye gaye thay; Tapkart par user ne wapas mangaye). Sold + viewing now, per-product seeded values, modern animation ke saath. */
+function flashNum(el){
+  if (!el) return;
+  el.classList.remove("tick");
+  void el.offsetWidth;
+  el.classList.add("tick");
+}
+function countUpNum(el, target){
+  if (!el) return;
+  target = Number(target) || 0;
+  if (document.body.classList.contains("no-anim") || (typeof REDUCED_MOTION !== "undefined" && REDUCED_MOTION)){ el.textContent = target.toLocaleString("en-PK"); return; }
+  var start = null, dur = 700, from = 0;
+  function step(ts){
+    if (!start) start = ts;
+    var k = Math.min(1, (ts - start) / dur);
+    var eased = 1 - Math.pow(1 - k, 3);
+    el.textContent = Math.round(from + (target - from) * eased).toLocaleString("en-PK");
+    if (k < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+function startLiveTicker(){
+  stopLiveTicker();
+  liveTimer = setInterval(() => {
+    const visEl = $("#pdpVisiting");
+    const soldEl = $("#pdpSold");
+    if (!visEl || !soldEl || $("#productPage").hidden){ stopLiveTicker(); return; }
+    let dv = Math.floor(Math.random() * 9) - 4;
+    if (dv === 0) dv = Math.random() < 0.5 ? -1 : 1;
+    liveVisiting = Math.min(240, Math.max(12, liveVisiting + dv));
+    visEl.textContent = liveVisiting;
+    flashNum(visEl);
+    if (Math.random() < 0.25){
+      liveSold += 1;
+      soldEl.textContent = liveSold.toLocaleString("en-PK");
+      flashNum(soldEl);
+    }
+  }, 2500);
+}
+function stopLiveTicker(){
+  if (liveTimer){ clearInterval(liveTimer); liveTimer = null; }
+}
 /* product_fields (admin-defined) — product record mein `custom` object ho to
    usi se values; storage na ho to section chhupa rehta hai (koi error nahi). */
 function renderPdpCustomFields(p){
@@ -2161,7 +2222,13 @@ $("#policyModal").addEventListener("click", e => { if (e.target.id === "policyMo
 document.addEventListener("keydown", e => { if (e.key === "Escape") $("#policyModal").classList.remove("open"); });
 /* V3.10: newsletter ab asal mein save hoti hai (newsletter_subscribers table). Duplicate email (unique store+email) ho to bhi success jaisa jawab — dobara email nahi mangta. Table na ho to saaf error. */ document.getElementById("subForm").onsubmit = async e => { e.preventDefault(); const email = String(document.getElementById("subEmail").value || "").trim(); const msg = document.getElementById("subMsg"); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ msg.textContent = "Sahi email likhein."; return; } msg.textContent = "Subscribe ho raha hai…"; try { const { data, error } = await sb.rpc("subscribe_newsletter", { p_store_id: STORE_ID, p_email: email }); if (error) throw error; if (data === false) throw new Error("subscribe failed"); msg.innerHTML = icon("check", "ic-inline") + " Shukriya! Aap subscribe ho gaye hain."; e.target.reset(); } catch (err) { msg.textContent = "Subscribe nahi ho saka — dobara koshish karein."; } };
 $("#backTop").onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
-window.addEventListener("scroll", () => { $("#backTop").classList.toggle("show", window.scrollY >= 500); }, { passive: true });
+/* Tapkart Bug 4 fix (2026-12-08): back-to-top arrow product page par nahi — sirf home par. PDP khula ho to arrow chhupa rahe (warna sticky Buy Now ke upar aa jata hai). */
+function updateBackTop(){
+  var b = $("#backTop"); if (!b) return;
+  var onPdp = !$("#productPage").hidden;
+  b.classList.toggle("show", !onPdp && window.scrollY >= 500);
+}
+window.addEventListener("scroll", updateBackTop, { passive: true });
 
 let toastTimer;
 function toast(text){
