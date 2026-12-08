@@ -176,6 +176,16 @@ const ADMIN_DEFAULT_SETTINGS = {
   whatsapp_number: "",
   delivery_fee_flat: null, /* [FLAT-FEE] null = unset (per-product-once fallback); number, 0 = FREE, = flat fee per order */
   free_delivery_min: null, /* [FREE-DELIVERY] null = no threshold; number = subtotal >= this => delivery FREE */
+  /* [LIVE-COUNTER] Live counter panel (2026-12-08). */
+  live_show: true,
+  live_sold_min: 8,
+  live_sold_max: 45,
+  live_view_min: 3,
+  live_view_max: 25,
+  live_step: 2,
+  live_interval_sec: 5,
+  live_stock_show: true,
+  live_stock_limit: 5,
   /* V3.6: Instagram reels + blog */ instaHandle: "", instaReels: [], blogPosts: [], showReels: true, showBlog: true, /* V3.9: fashion options + editable section/PDP text */ showSizes: true, showColors: true, showDisclaimer: true, sectionText: {}, pdpText: { details: "", related: "", delivery: "" }, /* V3.10: Luxury theme content (Festive tiles, Collection tabs, Editorial banner) */ luxuryTiles: [], luxuryTabs: [], luxuryBanner: { img: "", eyebrow: "", title: "", button: "", cat: "" }, /* V3.11: Ready To Wear tabs + Editorial slider banners */ luxuryRtwTabs: [], luxuryBanners: [], collectionPages: [], /* --- V5 Phase 4: custom pages --- */ customPages: [], /* --- V5 Phase 5: Meta + custom code (har theme) --- */ meta: { pixelId: "", capiEnabled: false, testEventCode: "", hasCapiToken: false, capiTokenLast4: "" }, customCode: { head: "", body: "" }, sections: { best: true, hot: true, arrivals: true, deals: true, budget: true, about: true, howto: true, faq: true, reviews: true, promos: true },
   policies: { shipping: "", refund: "", privacy: "", terms: "", contact: "" },
   profile: { logo_url: "", email: "", phone: "", address: "" },
@@ -2247,6 +2257,16 @@ function mergeAdminSettings(raw){
   if (typeof raw.delivery_fee_flat === "number" && isFinite(raw.delivery_fee_flat)) out.delivery_fee_flat = Math.max(0, Math.floor(raw.delivery_fee_flat));
   /* [FREE-DELIVERY] Free-delivery threshold: plain non-negative integer, else unset. */
   if (typeof raw.free_delivery_min === "number" && isFinite(raw.free_delivery_min)) out.free_delivery_min = Math.max(0, Math.floor(raw.free_delivery_min));
+  /* [LIVE-COUNTER] Live counter settings: booleans as-is; numbers clamped. */
+  if (typeof raw.live_show === "boolean") out.live_show = raw.live_show;
+  if (typeof raw.live_sold_min === "number" && isFinite(raw.live_sold_min)) out.live_sold_min = Math.max(0, Math.min(10000, Math.floor(raw.live_sold_min)));
+  if (typeof raw.live_sold_max === "number" && isFinite(raw.live_sold_max)) out.live_sold_max = Math.max(0, Math.min(10000, Math.floor(raw.live_sold_max)));
+  if (typeof raw.live_view_min === "number" && isFinite(raw.live_view_min)) out.live_view_min = Math.max(0, Math.min(1000, Math.floor(raw.live_view_min)));
+  if (typeof raw.live_view_max === "number" && isFinite(raw.live_view_max)) out.live_view_max = Math.max(0, Math.min(1000, Math.floor(raw.live_view_max)));
+  if (typeof raw.live_step === "number" && isFinite(raw.live_step)) out.live_step = Math.max(1, Math.min(5, Math.floor(raw.live_step)));
+  if (typeof raw.live_interval_sec === "number" && isFinite(raw.live_interval_sec)) out.live_interval_sec = Math.max(2, Math.min(60, Math.floor(raw.live_interval_sec)));
+  if (typeof raw.live_stock_show === "boolean") out.live_stock_show = raw.live_stock_show;
+  if (typeof raw.live_stock_limit === "number" && isFinite(raw.live_stock_limit)) out.live_stock_limit = Math.max(1, Math.min(100, Math.floor(raw.live_stock_limit)));
   /* V3 Part B: SEO fields */
   if (typeof raw.seo_title === "string") out.seo_title = raw.seo_title;
   if (typeof raw.seo_description === "string") out.seo_description = raw.seo_description;
@@ -2583,6 +2603,18 @@ function fillSettings(s){
   $("#setWhatsapp").value = s.whatsapp_number;
   const dff = $("#setDeliveryFeeFlat"); if (dff) dff.value = (s.delivery_fee_flat === null || s.delivery_fee_flat === undefined) ? "" : String(s.delivery_fee_flat);
   const fdm = $("#setFreeDeliveryMin"); if (fdm) fdm.value = (s.free_delivery_min === null || s.free_delivery_min === undefined) ? "" : String(s.free_delivery_min);
+  /* [LIVE-COUNTER] Live counter inputs — numbers String, khaali jab null/undefined; checkboxes checked jab value !== false. */
+  const _lv = (id, v) => { const el = $(id); if (el) el.value = (v === null || v === undefined) ? "" : String(v); };
+  const _lc = (id, v) => { const el = $(id); if (el) el.checked = (v !== false); };
+  _lc("#setLiveShow", s.live_show);
+  _lv("#setLiveSoldMin", s.live_sold_min);
+  _lv("#setLiveSoldMax", s.live_sold_max);
+  _lv("#setLiveViewMin", s.live_view_min);
+  _lv("#setLiveViewMax", s.live_view_max);
+  _lv("#setLiveStep", s.live_step);
+  _lv("#setLiveIntervalSec", s.live_interval_sec);
+  _lc("#setLiveStockShow", s.live_stock_show);
+  _lv("#setLiveStockLimit", s.live_stock_limit);
   /* V3 Part B: SEO */
   if ($("#setSeoTitle")) $("#setSeoTitle").value = s.seo_title || "";
   if ($("#setSeoDesc")) $("#setSeoDesc").value = s.seo_description || "";
@@ -3509,6 +3541,17 @@ async function persistAllSettings(){
     const fdmRaw = $("#setFreeDeliveryMin") ? $("#setFreeDeliveryMin").value.trim() : "";
     const fdmNum = parseInt(fdmRaw, 10);
     data.free_delivery_min = (fdmRaw === "" || !Number.isFinite(fdmNum)) ? null : Math.max(0, fdmNum);
+    /* [LIVE-COUNTER] Live counter: khaali/invalid = default value (8/45/3/25/2/5/5); checkboxes = checked state; numbers clamped. */
+    const _ln = (id, def, lo, hi) => { const el = $(id); const raw = el ? el.value.trim() : ""; const n = parseInt(raw, 10); return (raw === "" || !Number.isFinite(n)) ? def : Math.max(lo, Math.min(hi, n)); };
+    data.live_show = $("#setLiveShow") ? $("#setLiveShow").checked : true;
+    data.live_sold_min = _ln("#setLiveSoldMin", 8, 0, 10000);
+    data.live_sold_max = _ln("#setLiveSoldMax", 45, 0, 10000);
+    data.live_view_min = _ln("#setLiveViewMin", 3, 0, 1000);
+    data.live_view_max = _ln("#setLiveViewMax", 25, 0, 1000);
+    data.live_step = _ln("#setLiveStep", 2, 1, 5);
+    data.live_interval_sec = _ln("#setLiveIntervalSec", 5, 2, 60);
+    data.live_stock_show = $("#setLiveStockShow") ? $("#setLiveStockShow").checked : true;
+    data.live_stock_limit = _ln("#setLiveStockLimit", 5, 1, 100);
     /* V3 Part B: SEO */
     data.seo_title = $("#setSeoTitle") ? $("#setSeoTitle").value.trim() : "";
     data.seo_description = $("#setSeoDesc") ? $("#setSeoDesc").value.trim() : "";
