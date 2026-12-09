@@ -317,7 +317,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 <section id="collectionPage" class="page wrap" hidden> <button class="back-btn" id="collBack" type="button">← Back to Shop</button> <img id="collImg" class="coll-img" hidden alt=""> <h1 class="section-title" id="collTitle">Collection</h1> <p class="section-sub" id="collSub"></p> <div class="coll-toolbar" id="collToolbar"> <select id="collSort" aria-label="Sort products"> <option value="newest">Newest</option> <option value="price-low">Price: Low to High</option> <option value="price-high">Price: High to Low</option> <option value="popular">Most Popular</option> </select> <button class="btn outline" id="collFilterBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg> Filter</button> </div> <div class="grid" id="collectionGrid"></div> </section> <section id="customPage" class="page wrap" hidden> <button class="back-btn" id="customPageBack" type="button">← Back to Shop</button> <h1 class="section-title" id="customPageTitle">Page</h1> <div class="custom-page-body" id="customPageBody"></div> </section> <!-- PRODUCT PAGE -->
 <section id="productPage" class="page wrap" hidden>
-  <button class="back-btn" id="pdpBack" type="button">← Back to Shop</button>
   <nav class="breadcrumbs" aria-label="Breadcrumb"><button type="button" id="crumbHome">Home</button><span>›</span><button type="button" id="pdpCrumbCat">Category</button><span>›</span><strong id="pdpCrumbName">Product</strong></nav>
   <div class="pdp-grid">
         <div class="pdp-media"><div class="pdp-imgwrap"><span class="pdp-img-badge bs" id="pdpBadgeBest" hidden>BEST SELLER</span><span class="pdp-img-badge off" id="pdpBadgeOff" hidden></span><img id="pdpImg" alt=""></div><div class="pdp-dots" id="pdpDots" hidden></div></div>
@@ -384,6 +383,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 <!-- CHECKOUT PAGE -->
 <section id="checkoutPage" class="page wrap" hidden>
+       <button class="back-btn" id="backToShop" type="button">← Shopping jaari rakhein</button>
   <h1 class="page-title">CHECKOUT</h1>
   <p class="page-intro">Apni details dein — hum call karke order confirm karein ge. Payment Cash on Delivery hai: pehle product, phir payment.</p>
   <div class="co-steps" aria-hidden="true">
