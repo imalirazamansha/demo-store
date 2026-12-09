@@ -2664,9 +2664,9 @@ async function boot(){
      }
      /* mode "ok": cart is store ke slug se load karein. */
      CART_KEY = "shopnest_cart_" + STORE_SLUG;
-     try { cart = JSON.parse(localStorage.getItem(CART_KEY || "{}") || {}; } catch (e) { cart = {}; }
-     if (!cart || typeof cart!== "object" || ArrayisArray(cart)) cart = {};
-     trackPage("home"); /* pehla pageview — showPage init par nahi chalta */
+  try { cart = JSON.parse(localStorage.getItem(CART_KEY) || "{}") || {}; } catch (e) { cart = {}; }
+  if (!cart || typeof cart !== "object" || Array.isArray(cart)) cart = {};
+   trackPage("home"); /* pehla pageview — showPage init par nahi chalta */
      loadSettings();
      loadProducts().then(hideStoreLoader, hideStoreLoader);
      setTimeout(hideStoreLoader, 5000);
