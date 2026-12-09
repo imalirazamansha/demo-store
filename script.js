@@ -2634,10 +2634,23 @@ function hideStoreLoader(){
             if (el){ el.classList.add("done"); setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 500); }
             document.querySelectorAll("#grid .sk-card").forEach(n => n.remove());
      };
-     const elapsed = Date.now() - __loaderT0;
-     if (elapsed < 1000) setTimeout(go, 1000 - elapsed); else go();
+     /* Kam az kam 1s dikhayein (logo nazar aaye). */
+     const finish = () => {
+       const e2 = Date.now() - __loaderT0;
+       if (e2 < 1000) setTimeout(go, 1000 - e2); else go();
+     };
+     /* LOADER-OPT3 FIX (2026-12-09): logo image abhi download ho raha ho to us ka intezaar karein (max 1.5s) taa ke loader mein logo nazar aaye. */
+     const logo = document.getElementById("loaderLogoImg");
+     if (logo && logo.getAttribute("src") && !logo.complete){
+       let done = false;
+       const doneOnce = () => { if (done) return; done = true; finish(); };
+       logo.addEventListener("load", doneOnce, { once: true });
+       logo.addEventListener("error", doneOnce, { once: true });
+       setTimeout(doneOnce, 1500);
+     } else {
+       finish();
+     }
 }
-function showSkeletons(n){
      const g = document.getElementById("grid");
      if (!g) return;
      const one = '<article class="card sk-card" aria-hidden="true"><div class="sk-img"></div><div class="sk-body"><div class="sk-line sk-title"></div><div class="sk-line sk-price"></div><div class="sk-line sk-btn"></div></div></article>';
@@ -2667,7 +2680,7 @@ async function boot(){
   try { cart = JSON.parse(localStorage.getItem(CART_KEY) || "{}") || {}; } catch (e) { cart = {}; }
   if (!cart || typeof cart !== "object" || Array.isArray(cart)) cart = {};
      trackPage("home"); /* pehla pageview — showPage init par nahi chalta */
-     loadSettings();
+     loadSettings().then(hideStoreLoader, hideStoreLoader);
      loadProducts().then(hideStoreLoader, hideStoreLoader);
      setTimeout(hideStoreLoader, 5000);
 }
