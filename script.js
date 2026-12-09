@@ -2651,6 +2651,7 @@ function hideStoreLoader(){
        finish();
      }
 }
+function showSkeletons(n){
      const g = document.getElementById("grid");
      if (!g) return;
      const one = '<article class="card sk-card" aria-hidden="true"><div class="sk-img"></div><div class="sk-body"><div class="sk-line sk-title"></div><div class="sk-line sk-price"></div><div class="sk-line sk-btn"></div></div></article>';
