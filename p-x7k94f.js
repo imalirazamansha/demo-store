@@ -2629,7 +2629,7 @@ function fillSettings(s){
   _lc("#setLiveStockShow", s.live_stock_show);
   _lv("#setLiveStockLimit", s.live_stock_limit);
   /* [MEGA-SALE] End date input — stored ISO (UTC) ko local datetime-local value mein badlein; khaali/null = rolling. */
-  const _msEl = ($"#setMegaSaleEnd");
+  const _msEl = $("#setMegaSaleEnd");
   if (_msEl){
     const _msRaw = s.mega_sale_end;
     if (typeof _msRaw === "string" && _msRaw.trim()){
