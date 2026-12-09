@@ -29,6 +29,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+     <div id="storeLoader" class="store-loader" aria-hidden="true"><div class="loader-inner"><img id="loaderLogoImg" class="loader-logo" alt="" hidden><div class="loader-spinner" aria-hidden="true"></div><div class="loader-text">Loading&hellip;</div></div></div>
+     <script>setTimeout(function(){var l=document.getElementById("storeLoader");if(l&&!l.classList.contains("done")){l.classList.add("done");setTimeout(function(){if(l.parentNode)l.parentNode.removeChild(l);},600);}},6000);</script>
 <script>
 /* T8 (2026-12-09): theme flash fix — NO hard-coded theme. Sirf cached theme
    (localStorage) pehle se lagayen; cache na ho to page chhupa rahe jab tak
