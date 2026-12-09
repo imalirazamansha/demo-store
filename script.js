@@ -173,6 +173,8 @@ const DEFAULT_SETTINGS = {
   whatsapp_number: "",
   delivery_fee_flat: null, /* [FLAT-FEE] null = unset (per-product-once fallback); number, 0 = FREE, = flat fee per order */
   free_delivery_min: null, /* [FREE-DELIVERY] null = no threshold; number = subtotal >= this => delivery FREE */
+   /* [MEGA-SALE] Sale end date (2026-12-10): ISO date string ya null; null = rolling (har raat 23:59:59 reset). */
+   mega_sale_end: null,
    /* [LIVE-COUNTER] Live counter panel (2026-12-08): sold/viewing/stock display controls. */
    live_show: true,
    live_sold_min: 8,
@@ -461,6 +463,8 @@ function mergeSettings(raw){
   if (typeof raw.delivery_fee_flat === "number" && isFinite(raw.delivery_fee_flat)) out.delivery_fee_flat = Math.max(0, Math.floor(raw.delivery_fee_flat));
   /* [FREE-DELIVERY] Free-delivery threshold: plain non-negative integer, else unset. */
   if (typeof raw.free_delivery_min === "number" && isFinite(raw.free_delivery_min)) out.free_delivery_min = Math.max(0, Math.floor(raw.free_delivery_min));
+   /* [MEGA-SALE] Sale end date: sirf valid ISO date string qabool; khaali/ghalat = null (rolling). */
+   if (typeof raw.mega_sale_end === "string" && raw.mega_sale_end.trim()){ const _md = new Date(raw.mega_sale_end.trim()); if (isFinite(_md.getTime())) out.mega_sale_end = raw.mega_sale_end.trim(); }
    /* [LIVE-COUNTER] Live counter settings: booleans as-is; numbers clamped. */
    if (typeof raw.live_show === "boolean") out.live_show = raw.live_show;
    if (typeof raw.live_sold_min === "number" && isFinite(raw.live_sold_min)) out.live_sold_min = Math.max(0, Math.min(10000, Math.floor(raw.live_sold_min)));
@@ -1695,7 +1699,7 @@ function pdpGalStart(){
    }, 4000);
 }
 function pdpGalStop(){ if (pdpGalTimer){ clearInterval(pdpGalTimer); pdpGalTimer = null; } }
-/* [PDP-REDESIGN] (2026-12-08): Mega Sale countdown — target: SETTINGS.mega_sale_end (ISO date) ho to wohi; warna aaj raat 23:59:59 (rolling "ends tonight"). Admin end-time setting + RPC whitelist follow-up mein aayega; koi fake date nahi. */
+/* [MEGA-SALE] (2026-12-10): Mega Sale countdown — target: SETTINGS.mega_sale_end (ISO date, admin Settings se set) ho to wohi; warna aaj raat 23:59:59 (rolling "ends tonight"). Fixed date guzar jaye to bar chhup jata hai; rolling har raat reset hota hai. % OFF / Save badge PDP ke discount rules (effectivePct, 90 cap) se banta hai — koi fake discount nahi. */
 function pdpMegaStart(){
    pdpMegaStop();
    const bar = $("#pdpMegaBar"), tEl = $("#pdpMegaTimer");
@@ -1705,6 +1709,21 @@ function pdpMegaStart(){
    if (!end){ end = new Date(); end.setHours(23, 59, 59, 999);}
    pdpMegaEnd = end; pdpMegaFixed = fixed;
    bar.hidden = false;
+   /* [MEGA-SALE] (2026-12-10): Zeebay-style % OFF / Save badge — PDP ke discount rules se (effectivePct, 90 cap; Save = old - price). Koi discount na ho to badge chhupa rehta hai. */
+   var _off = $("#pdpMegaOff"), _offPct = $("#pdpMegaOffPct"), _offSave = $("#pdpMegaOffSave");
+   if (_off){
+      var _mp = null;
+      try { _mp = (typeof pdpId !== "undefined" && pdpId != null) ? findP(pdpId) : null; } catch (e) {}
+      var _pct = _mp ? effectivePct(_mp) : 0;
+      var _save = (_mp && Number(_mp.old) > Number(_mp.price)) ? (Number(_mp.old) - Number(_mp.price)) : 0;
+      if (_pct > 0){
+         if (_offPct) _offPct.textContent = _pct + "% OFF";
+         if (_offSave){ if (_save > 0){ _offSave.textContent = "Save " + fmt(_save); _offSave.hidden = false; } else { _offSave.hidden = true; } }
+         _off.hidden = false;
+      } else {
+         _off.hidden = true;
+      }
+   }
    const tick = () => {
       if ($("#productPage").hidden){ pdpMegaStop(); return;}
       let ms = pdpMegaEnd.getTime() - Date.now();
