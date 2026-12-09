@@ -1789,7 +1789,6 @@ function updatePdpSticky(){
 }
 window.addEventListener("scroll", updatePdpSticky, { passive: true });
 
-$("#pdpBack").onclick = pdpBackToShop;
 $("#crumbHome").onclick = pdpBackToShop;
 $("#pdpCrumbCat").onclick = () => { const p = findP(pdpId); if (p) setFilter({ cat: p.cat, maxPrice: null }); pdpCleanHash(); };
 /* F-4: PDP qty 1–99 clamp (stepper buttons bhi usi hisaab se disable). */
@@ -1976,6 +1975,7 @@ function buyNow(id, qty, variant){
   checkoutState = { source: "buynow", entries: [[cartKey(id, variant), qty]] };
   showCheckoutPage();
 }
+var _bs = "$(#backToShop"); if (_bs) _bs.onclick = showHome;
 $("#continueBtn").onclick = showHome;
 /* F-22: Retry — stale idempotency key clear karke nayi key se dobara submit. */
 const _idemRetryBtn = $("#idemRetryBtn");
