@@ -176,6 +176,8 @@ const ADMIN_DEFAULT_SETTINGS = {
   whatsapp_number: "",
   delivery_fee_flat: null, /* [FLAT-FEE] null = unset (per-product-once fallback); number, 0 = FREE, = flat fee per order */
   free_delivery_min: null, /* [FREE-DELIVERY] null = no threshold; number = subtotal >= this => delivery FREE */
+  /* [MEGA-SALE] Sale end date (2026-12-10): ISO date string ya null; null = rolling (har raat 23:59:59 reset). */
+  mega_sale_end: null,
   /* [LIVE-COUNTER] Live counter panel (2026-12-08). */
   live_show: true,
   live_sold_min: 8,
@@ -2264,6 +2266,8 @@ function mergeAdminSettings(raw){
   if (typeof raw.delivery_fee_flat === "number" && isFinite(raw.delivery_fee_flat)) out.delivery_fee_flat = Math.max(0, Math.floor(raw.delivery_fee_flat));
   /* [FREE-DELIVERY] Free-delivery threshold: plain non-negative integer, else unset. */
   if (typeof raw.free_delivery_min === "number" && isFinite(raw.free_delivery_min)) out.free_delivery_min = Math.max(0, Math.floor(raw.free_delivery_min));
+  /* [MEGA-SALE] Sale end date: sirf valid ISO date string qabool; khaali/ghalat = null (rolling). */
+  if (typeof raw.mega_sale_end === "string" && raw.mega_sale_end.trim()){ const _md = new Date(raw.mega_sale_end.trim()); if (isFinite(_md.getTime())) out.mega_sale_end = raw.mega_sale_end.trim(); }
   /* [LIVE-COUNTER] Live counter settings: booleans as-is; numbers clamped. */
   if (typeof raw.live_show === "boolean") out.live_show = raw.live_show;
   if (typeof raw.live_sold_min === "number" && isFinite(raw.live_sold_min)) out.live_sold_min = Math.max(0, Math.min(10000, Math.floor(raw.live_sold_min)));
@@ -2417,6 +2421,8 @@ async function collectHeroSlides(){
   heroState.push({ pill: "", title: "", subtitle: "", button: "SHOP NOW", image: "", visible: true });
   renderHeroEditor();
 };
+/* [MEGA-SALE] (2026-12-10): end-date clear button — input khaali karein (Save par rolling). */
+const _mseClearBtn = $("#clearMegaSaleEndBtn"); if (_mseClearBtn) _mseClearBtn.onclick = () => { const _i = $("#setMegaSaleEnd"); if (_i) _i.value = ""; };
 /* ---------- V5 Phase 2a: "Sections" tab — sab section editing aik jagah ----------
    Har section (SECTION_DEFS, 21 keys) ka aik card: style controls
    (settings.sectionStyles) + heading eyebrow/title (settings.sectionText).
@@ -2622,6 +2628,18 @@ function fillSettings(s){
   _lv("#setLiveIntervalSec", s.live_interval_sec);
   _lc("#setLiveStockShow", s.live_stock_show);
   _lv("#setLiveStockLimit", s.live_stock_limit);
+  /* [MEGA-SALE] End date input — stored ISO (UTC) ko local datetime-local value mein badlein; khaali/null = rolling. */
+  const _msEl = ($"#setMegaSaleEnd");
+  if (_msEl){
+    const _msRaw = s.mega_sale_end;
+    if (typeof _msRaw === "string" && _msRaw.trim()){
+      const _msD = new Date(_msRaw.trim());
+      if (isFinite(_msD.getTime())){
+        const _p = n => String(n).padStart(2, "0");
+        _msEl.value = _msD.getFullYear() + "-" + _p(_msD.getMonth() + 1) + "-" + _p(_msD.getDate()) + "T" + _p(_msD.getHours()) + ":" + _p(_msD.getMinutes());
+      } else { _msEl.value = ""; }
+    } else { _msEl.value = ""; }
+  }
   /* V3 Part B: SEO */
   if ($("#setSeoTitle")) $("#setSeoTitle").value = s.seo_title || "";
   if ($("#setSeoDesc")) $("#setSeoDesc").value = s.seo_description || "";
@@ -3559,6 +3577,14 @@ async function persistAllSettings(){
     data.live_interval_sec = _ln("#setLiveIntervalSec", 5, 2, 60);
     data.live_stock_show = $("#setLiveStockShow") ? $("#setLiveStockShow").checked : true;
     data.live_stock_limit = _ln("#setLiveStockLimit", 5, 1, 100);
+    /* [MEGA-SALE] Sale end date: datetime-local (local time) ko ISO string mein badlein; khaali/invalid = null (rolling — har raat 23:59:59 reset). */
+    const _msRaw2 = $("#setMegaSaleEnd") ? $("#setMegaSaleEnd").value.trim() : "";
+    if (_msRaw2 === ""){
+      data.mega_sale_end = null;
+    } else {
+      const _msD2 = new Date(_msRaw2);
+      data.mega_sale_end = isFinite(_msD2.getTime()) ? _msD2.toISOString() : null;
+    }
     /* V3 Part B: SEO */
     data.seo_title = $("#setSeoTitle") ? $("#setSeoTitle").value.trim() : "";
     data.seo_description = $("#setSeoDesc") ? $("#setSeoDesc").value.trim() : "";
