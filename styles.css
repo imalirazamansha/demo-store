@@ -64,7 +64,7 @@ body.store-closed>*:not(.store-notice):not(.staging-banner){display:none!importa
 
 /* Announcement marquee — jaan boojh kar NON-sticky: scroll par page ke saath upar chala jata hai.
    Sticky sirf .site-header hai (mobile par bhi sirf header chipka rehta hai). */
-.marquee{background:var(--marquee-bg,var(--navy));color:#fff;overflow:hidden;padding:8px 0;position:relative;z-index:40}
+.marquee{background:var(--marquee-bg,var(--navy));color:#fff;overflow:hidden;padding:8px 0;position:fixed;top:0;left:0;right:0;z-index:46}
 .marquee-track{display:flex;width:max-content;animation:marquee 26s linear infinite}
 .marquee-group{display:flex;white-space:nowrap}.marquee-group span{font-size:12.5px;font-weight:800;letter-spacing:.07em;padding:0 34px}
 @keyframes marquee{to{transform:translateX(-50%)}}
@@ -74,7 +74,11 @@ body.store-closed>*:not(.store-notice):not(.staging-banner){display:none!importa
    browser quirks) — is liye header ab FIXED hai; body padding JS se header
    ki asal height ke barabar set hoti hai (syncHeaderOffset), taake content
    header ke neechay se shuru ho aur koi cheez chhupay nahi. */
-.site-header{position:fixed;top:0;left:0;right:0;z-index:45;background:var(--header-bg,#ffffff);padding:10px 12px 8px;box-shadow:0 5px 22px rgba(10,43,78,.08)}
+.site-header{position:fixed;top:var(--announce-h,0px);left:0;right:0;z-index:45;background:var(--header-bg,#ffffff);padding:10px 12px 8px;box-shadow:0 5px 22px rgba(10,43,78,.08);transition:transform .3s ease}
+/* [SLUG-HEADER S2/S3] (2026-12-09): body padding = marquee + header (JS-measured CSS vars --announce-h/--header-h); header chhupne par sirf marquee reh jata hai. */
+body{padding-top:calc(var(--announce-h,0px) + var(--header-h,0px));transition:padding-top .3s ease}
+body.header-hidden{padding-top:var(--announce-h,0px)}
+body.header-hidden:not(.theme-playful):not(.theme-luxury) .site-header{transform:translateY(calc(-110% - var(--announce-h,0px)))}
 .header-pill{max-width:1180px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 10px;box-shadow:0 5px 18px rgba(10,43,78,.07)}
 .logo{font-size:clamp(21px,3vw,28px);font-weight:700;color:var(--navy);text-decoration:none;text-transform:uppercase;white-space:nowrap;display:flex;align-items:center;gap:8px}.logo-bag{display:inline-flex}.logo-bag .ic{width:.95em;height:.95em}.header-actions{display:flex;gap:8px}
 .icon-btn{position:relative;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--navy);font-size:20px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
@@ -108,6 +112,9 @@ body.store-closed>*:not(.store-notice):not(.staging-banner){display:none!importa
 .card:hover .card-imgwrap img{transform:scale(1.06)}
 .discount-badge,.new-badge{position:absolute;top:10px;left:10px;color:#fff;font-size:11.5px;font-weight:900;padding:5px 9px;border-radius:999px;letter-spacing:.03em}.discount-badge{background:var(--green)}.new-badge{background:var(--navy)}
 .card-body{padding:14px;display:flex;flex-direction:column;gap:7px;flex:1}.card-title{color:var(--card-title,var(--navy));font-size:16px;line-height:1.28;cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:41px}.card-title:hover{color:var(--green-dark)}
+/* [PDP-SLUG] (2026-12-09): card image/title ab real <a> links hain - anchor ko div/h3 jaisa dikhayein. */
+a.card-imgwrap{display:block;text-decoration:none}
+a.card-title{font-family:var(--font-head,'Oswald','Archivo',Arial,sans-serif);text-decoration:none}
 .stars{color:var(--gold);font-size:14px;letter-spacing:.5px;min-height:20px;white-space:nowrap;overflow:hidden}.stars small{color:var(--muted);letter-spacing:0;font-family:'Archivo'}
 .price{margin-top:auto;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-height:24px}.price strong{font-size:19px;color:var(--card-price,var(--navy))}.price del{color:#94a3b8;font-size:13.5px}
 .deliv{font-size:12.5px;font-weight:800;color:var(--green-dark);min-height:17px}.deliv.paid{color:var(--muted)}
