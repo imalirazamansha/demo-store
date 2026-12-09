@@ -2681,8 +2681,9 @@ async function boot(){
   try { cart = JSON.parse(localStorage.getItem(CART_KEY) || "{}") || {}; } catch (e) { cart = {}; }
   if (!cart || typeof cart !== "object" || Array.isArray(cart)) cart = {};
      trackPage("home"); /* pehla pageview — showPage init par nahi chalta */
+  /* LOADER-OPT3 FIX L7 (2026-12-09):  loader sirf settings ready hone par hate — products render par nahi, warna logo set hone se pehle hi loader hat jata hai aur skeleton bhi kabhi nazar nahi aata. */
      loadSettings().then(hideStoreLoader, hideStoreLoader);
-     loadProducts().then(hideStoreLoader, hideStoreLoader);
+     loadProducts().catch(function(){});
      setTimeout(hideStoreLoader, 5000);
 }
 
