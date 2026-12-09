@@ -1975,7 +1975,7 @@ function buyNow(id, qty, variant){
   checkoutState = { source: "buynow", entries: [[cartKey(id, variant), qty]] };
   showCheckoutPage();
 }
-var _bs = "$(#backToShop"); if (_bs) _bs.onclick = showHome;
+var _bs = $("#backToShop"); if (_bs) _bs.onclick = showHome;
 $("#continueBtn").onclick = showHome;
 /* F-22: Retry — stale idempotency key clear karke nayi key se dobara submit. */
 const _idemRetryBtn = $("#idemRetryBtn");
