@@ -686,7 +686,9 @@ function resolveActiveTheme(){
   return ACTIVE_THEME;
 }
 function applyTheme(){
-  var root = document.documentElement;
+  /* T10 (2026-12-09): settings/store abhi load nahi huye (boot baaqi) to theme ko haath na lagayen — cached theme (early script) rehne dein. General fallback sirf tab jab settings load ho kar confirm ho. */
+     if (!SETTINGS.theme && !STORE) return;
+   var root = document.documentElement;
   var t = resolveActiveTheme();
   /* Body classes: pichli theme ki classes saaf, nayi lagayen. */
   ["general", "fashion", "beauty", "electronics", "food", "playful", "luxury"].forEach(function(k){ document.body.classList.remove("theme-" + k); });
