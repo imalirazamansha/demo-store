@@ -598,6 +598,12 @@ function applySettings(){
     if (logoUrl){ logoImg.src = safeUrl(logoUrl); logoImg.alt = name; logoImg.hidden = false; $("#logoHome").classList.add("has-logo"); $("#logoName").hidden = true; }
     else { logoImg.hidden = true; logoImg.removeAttribute("src"); $("#logoHome").classList.remove("has-logo"); $("#logoName").hidden = false; }
   }
+     /* LOADER-OPT3 (2026-12-09): loader mein bhi store logo (header logo wali URL). */
+     const loaderLogo = $("#loaderLogoImg");
+     if (loaderLogo){
+            if (logoUrl){ loaderLogo.src = safeUrl(logoUrl); loaderLogo.alt = name; loaderLogo.hidden = false; }
+            else { loaderLogo.hidden = true; loaderLogo.removeAttribute("src"); }
+     }
   const footLogoImg = $("#footerLogoImg");
   if (footLogoImg){
     if (logoUrl){ footLogoImg.src = safeUrl(logoUrl); footLogoImg.alt = name; footLogoImg.hidden = false; }
@@ -2618,28 +2624,52 @@ async function retryBoot(){
   STORE_ID = null;
   await boot();
 }
+/* LOADER-OPT3 (2026-12-09): Option 3 — loader hide + skeleton. Loader kam az kam 1s dikhayein (logo nazar aaye), phir fade-out; skeleton saaf karein. Idempotent — dobara call safe hai. */
+let __loaderT0 = Date.now();
+let __loaderHidden = false;
+function hideStoreLoader(){
+     if (__loaderHidden) return; __loaderHidden = true;
+     const go = () => {
+            const el = document.getElementById("storeLoader");
+            if (el){ el.classList.add("done"); setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 500); }
+            document.querySelectorAll("#grid .sk-card").forEach(n => n.remove());
+     };
+     const elapsed = Date.now() - __loaderT0;
+     if (elapsed < 1000) setTimeout(go, 1000 - elapsed); else go();
+}
+function showSkeletons(n){
+     const g = document.getElementById("grid");
+     if (!g) return;
+     const one = '<article class="card sk-card" aria-hidden="true"><div class="sk-img"></div><div class="sk-body"><div class="sk-line sk-title"></div><div class="sk-line sk-price"></div><div class="sk-line sk-btn"></div></div></article>';
+     g.innerHTML = one.repeat(n || 8);
+}
 async function boot(){
-  const mode = await resolveStore();
-  if (mode === "suspended"){
-    showStoreNotice("Store band hai", "Ye store filhal band hai — jald wapis aayega.", true);
-    return;
-  }
-  if (mode === "notfound"){
-    showStoreNotice("Store nahi mila", "Ye store nahi mila — link check karke dobara try karein.", false);
-    return;
-  }
-  if (mode === "fallback"){
-    /* Module 4: fail-closed — lookup fail ho to kuch load na karein. */
-    showStoreError();
-    return;
-  }
-  /* mode "ok": cart is store ke slug se load karein. */
-  CART_KEY = "shopnest_cart_" + STORE_SLUG;
-  try { cart = JSON.parse(localStorage.getItem(CART_KEY) || "{}") || {}; } catch (e) { cart = {}; }
-  if (!cart || typeof cart !== "object" || Array.isArray(cart)) cart = {};
-  trackPage("home"); /* pehla pageview — showPage init par nahi chalta */
-  loadSettings();
-  loadProducts();
+     showSkeletons(8);
+     const mode = await resolveStore();
+     if (mode === "suspended"){
+            showStoreNotice("Store band hai", "Ye store filhal band hai — jald wapis aayega.", true);
+            hideStoreLoader();
+            return;
+     }
+     if (mode === "notfound"){
+            showStoreNotice("Store nahi mila", "Ye store nahi mila — link check karke dobara try karein.", false);
+            hideStoreLoader();
+            return;
+     }
+     if (mode === "fallback"){
+            /* Module 4: fail-closed — lookup fail ho to kuch load na karein. */
+            showStoreError();
+            hideStoreLoader();
+            return;
+     }
+     /* mode "ok": cart is store ke slug se load karein. */
+     CART_KEY = "shopnest_cart_" + STORE_SLUG;
+     try { cart = JSON.parse(localStorage.getItem(CART_KEY || "{}") || {}; } catch (e) { cart = {}; }
+     if (!cart || typeof cart!== "object" || ArrayisArray(cart)) cart = {};
+     trackPage("home"); /* pehla pageview — showPage init par nahi chalta */
+     loadSettings();
+     loadProducts().then(hideStoreLoader, hideStoreLoader);
+     setTimeout(hideStoreLoader, 5000);
 }
 
 /* Footer ki default "Help & Policies" column ka HTML — footer_links (V2) set
