@@ -2376,18 +2376,15 @@ function syncHeaderOffset(){
      height shamil karein. Resize par dobara measure hota hai (banner wrap). */
   const b = document.querySelector(".staging-banner");
   const bh = b ? b.offsetHeight : 0;
-  /* [SLUG-HEADER S2] (2026-12-09): announcement marquee ab fixed top par hai - us ki measured height (+ staging banner, sirf staging) CSS var --announce-h mein, taa ke header us ke neeche baithe. Header ki height --header-h mein (fixed-header themes ke liye); Playful/Luxury mein 0 (header fixed nahi). Body padding CSS se in vars se banta hai - inline top/padding yahan set nahi hota. */
+  /* [HEADER-STEP2] (2026-12-10): announcement marquee ab bhi fixed top par hai - us ki measured height (+ staging banner, sirf staging) CSS var --announce-h mein; body padding sirf --announce-h se banta hai. Header ab in-flow hai (kisi theme mein fixed nahi), is liye --header-h hamesha 0 — CSS ab is var ko use nahi karta. */
    var mq = document.querySelector(".marquee");
    var mqH = mq ? mq.offsetHeight : 0;
    document.documentElement.style.setProperty("--announce-h", (mqH + bh) + "px");
-   var fixedHeader = !(document.body.classList.contains("theme-playful") || document.body.classList.contains("theme-luxury"));
-   document.documentElement.style.setProperty("--header-h", fixedHeader ? h.offsetHeight + "px" : "0px");
-  /* V3.6: Playful Pop ka header sticky NAHI hai (FunBug ki tarah upar scroll ho jata hai), is liye body par header jitni padding nahi chahiye. */
-  /* (Body padding ab CSS vars --announce-h/--header-h se banta hai - inline paddingTop yahan set nahi hota.) */
+   document.documentElement.style.setProperty("--header-h", "0px");
+   /* (Body padding ab sirf --announce-h se banta hai - inline paddingTop yahan set nahi hota.) */
 }
 window.addEventListener("resize", syncHeaderOffset);
-/* [SLUG-HEADER S3] (2026-12-09): scroll down par header (+ categories) chhupayein, scroll up par wapas dikhayein; announcement marquee kabhi nahi chhupti. Header slide + body padding CSS se (body.header-hidden). requestAnimationFrame + passive listener; chhoti jitter (<=4px) ignore. */
-(function(){ var lastY = window.scrollY || 0; var ticking = false; function onScroll(){ ticking = false; var y = window.scrollY || 0; var dy = y - lastY; if (Math.abs(dy) <= 4){ lastY = y; return; } if (y <= 0){ document.body.classList.remove("header-hidden"); } else if (dy > 0 && y > 120){ document.body.classList.add("header-hidden"); } else if (dy < 0){ document.body.classList.remove("header-hidden"); } lastY = y; } window.addEventListener("scroll", function(){ if (!ticking){ ticking = true; requestAnimationFrame(onScroll); } }, { passive: true }); })();
+/* [HEADER-STEP2] (2026-12-10): S3 hide/show scroll handler HATA DIYA — header ab in-flow hai (position:static), is liye scroll par header khud content ke saath upar/neeche jata hai; koi JS hide/show, koi 0.3s slide, koi lag nahi. Announcement marquee waise hi fixed top par rehti hai. (Back-to-top aur PDP sticky buy bar ke apne alag scroll listeners hain — woh waisi ki waisi hain.) */
 $("#searchBtn").onclick = () => { showPage("homeView"); renderGrid(); requestAnimationFrame(() => scrollToId("shop")); };
 /* FE-Q1: search debounce (~200 ms) — har keystroke par grid re-render nahi. */
 let searchDebounce = null;
