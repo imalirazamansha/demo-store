@@ -1568,7 +1568,7 @@ function showHomeRestore(){
   /* Ek rAF baad dobara lagayein — render/layout shift ho to position na bigde. */
   try { requestAnimationFrame(function(){ try { var hv = document.getElementById("homeView"); if (hv && !hv.hidden) window.scrollTo({ top: y }); } catch (e2) {} }); } catch (e3) {}
   /* URL abhi bhi kisi slug par ho (unknown-slug fallback) to home URL par le aao. Normal back case mein URL pehle se "/" hai — replaceState nahi chalta aur scroll state bachta hai. */
-  try { if (String(location.pathname || "/").replace(/^\/+|\/+$/g, "" ) !== "") pdpCleanHash(); } catch (e4) {}
+  try { if (String(location.pathname || "/").replace(/^\/+|\/+$/g, "") !== "") pdpCleanHash(); } catch (e4) {}
 }
 function __pushViewState(st){
   /* Cart/checkout ki apni history entry — URL NA badlein (Design B): aaj bhi cart/checkout par URL wahi rehta hai (product slug / home), aur refresh ka behaviour bilkul waisa hi rehta hai jaisa aaj hai. Sirf state se view pehchana jata hai. */
