@@ -1020,13 +1020,31 @@ body.theme-luxury .lux-sheet-row label{color:#5F594D}
 }
 .view-all-tile{flex:0 0 auto;min-width:220px;max-width:220px}
 /* LOADER-OPT3 (2026-12-09): Option 3 — full-screen branded loader + skeleton cards. */
-.store-loader{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#fff;transition:opacity .45s ease;visibility:visible}
+/* LOADER-OPT5 (2026-12-10): Option 5 Tap Tap — preview (tapkart-loading-animation-preview) se verbatim. Navy gradient bg; orange bag + white hand tap (1.1s cycle, 42-56% contact); orange tap-point pulse; TAPKART letters ek ek kar ke orange (delays .05-.95s). Store ka apna logo loader mein NAHI — preview wala bag icon hi use hota hai. */
+.store-loader{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 50% 0%,#122B4D 0%,#0B1F3A 55%);color:#fff;transition:opacity .45s ease;visibility:visible;text-align:center;padding:24px}
 .store-loader.done{opacity:0;pointer-events:none}
-.loader-inner{display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px;text-align:center}
-.loader-logo{max-width:180px;max-height:64px;object-fit:contain}
-.loader-spinner{width:46px;height:46px;border-radius:50%;border:4px solid rgba(11,31,58,.12);border-top-color:#ff6a00;animation:loaderSpin .8s linear infinite}
-@keyframes loaderSpin{to{transform:rotate(360deg)}}
-.loader-text{font-size:14px;color:#64748b;letter-spacing:.05em}
+.tap-stage{position:relative;width:120px;height:120px;display:grid;place-items:center}
+.tap-bag{width:66px;height:66px;animation:bagTap 1.1s ease-in-out infinite}
+@keyframes bagTap{0%,100%{transform:translateY(0) scale(1)}42%,56%{transform:translateY(1px) scale(.93)}}
+.tap-hand{position:absolute;right:8px;bottom:4px;width:56px;height:56px;z-index:4;transform-origin:50% 16%;filter:drop-shadow(0 7px 9px rgba(0,0,0,.38));animation:tapHand 1.1s ease-in-out infinite}
+.tap-hand svg{width:100%;height:100%;display:block}
+@keyframes tapHand{0%,100%{transform:translate(7px,-3px) rotate(7deg)}42%,56%{transform:translate(0,4px) rotate(0deg) scale(.95)}}
+.tap-point{position:absolute;right:40px;bottom:54px;width:13px;height:13px;border-radius:50%;background:#fff;border:3.5px solid #FF6A00;z-index:3;animation:tapPoint 1.1s ease-in-out infinite}
+@keyframes tapPoint{0%,100%{transform:scale(.55);opacity:.3}42%,56%{transform:scale(1.2);opacity:1}}
+.tap-ripple{position:absolute;left:23px;top:23px;width:74px;height:74px;border-radius:50%;border:2px solid rgba(255,106,0,.75);animation:ripple 1.1s ease-out infinite}
+.tap-ripple.r2{animation-delay:.55s}
+@keyframes ripple{0%{transform:scale(.55);opacity:1}100%{transform:scale(1.25);opacity:0}}
+.tap-word{display:flex;gap:2px;margin-top:20px;font-size:28px;font-weight:900;letter-spacing:.06em}
+.tap-word span{opacity:.12;animation:letterOn .3s ease forwards}
+.tap-word span:nth-child(1){animation-delay:.05s}
+.tap-word span:nth-child(2){animation-delay:.20s}
+.tap-word span:nth-child(3){animation-delay:.35s}
+.tap-word span:nth-child(4){animation-delay:.50s}
+.tap-word span:nth-child(5){animation-delay:.65s}
+.tap-word span:nth-child(6){animation-delay:.80s}
+.tap-word span:nth-child(7){animation-delay:.95s}
+@keyframes letterOn{to{opacity:1;color:#FF6A00}}
+.tap-sub{font-size:13.5px;color:#B9C9DE;margin-top:8px}
 .sk-card{pointer-events:none}
 .sk-img{aspect-ratio:1/1;background:#e8edf2;animation:skPulse 1.2s ease-in-out infinite}
 .sk-body{padding:12px;display:flex;flex-direction:column;gap:9px}
@@ -1035,4 +1053,4 @@ body.theme-luxury .lux-sheet-row label{color:#5F594D}
 .sk-price{width:48%}
 .sk-btn{height:34px;border-radius:8px;margin-top:4px}
 @keyframes skPulse{0%,100%{opacity:1}50%{opacity:.45}}
-@media (prefers-reduced-motion:reduce){.loader-spinner,.sk-img,.sk-line{animation:none}}
+@media (prefers-reduced-motion:reduce){.tap-bag,.tap-hand,.tap-point,.tap-ripple,.tap-word span,.sk-img,.sk-line{animation:none}}
