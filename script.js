@@ -1512,7 +1512,7 @@ function findBySlug(slug){ var id = ID_BY_SLUG[slug]; if (id === undefined || id
 function pdpSlugPath(){ var seg = String(location.pathname || "/").replace(/^\/+|\/+$/g, ""); if (!seg || seg.indexOf("/") !== -1) return null; if (/\.[a-z0-9]+$/i.test(seg)) return null; if (SLUG_RESERVED.indexOf(seg) !== -1) return null; return seg; }
 function pdpProductUrl(p){ return "/" + productSlug(p) + (location.search || ""); }
 function pdpHomeUrl(){ return "/" + (location.search || ""); }
-function pdpHashId(){ var m = /^#product\/(\d+)$/.exec(location.hash || ""); return m ? +m[1] : null; }
+function pdpHashId(){ var m = /^#product\/([^\/]+)$/.exec(location.hash || ""); if (!m) return null; if (/^\d+$/.test(m[1])) return +m[1]; var sp = null; try { sp = findBySlug(m[1]); } catch (e) {} return sp ? sp.id : null; }
 function pdpCleanHash(){ try { history.replaceState(null, "", pdpHomeUrl()); } catch (e) {} }
 function pdpPushState(id){ try { var p = findP(id); if (!p) return; var url = pdpProductUrl(p); if ((location.pathname + location.search) === url) return; history.pushState({ pdp: id, view: "product" }, "", url); } catch (e) {} }
 function pdpSetupLoadStack(id){ try { var p = findP(id); if (!p) return; history.replaceState({ pdpHome: true, view: "home", scroll: 0 }, "", pdpHomeUrl()); history.pushState({ pdp: id, view: "product" }, "", pdpProductUrl(p)); } catch (e) {} }
