@@ -89,6 +89,8 @@ body{padding-top:var(--announce-h,0px)}
 .catnav{max-width:1180px;margin:8px auto 0;display:flex;gap:5px;overflow-x:auto;padding:2px 4px;scrollbar-width:none}.catnav::-webkit-scrollbar{display:none}
 .catnav button{border:0;background:transparent;color:var(--navy);padding:7px 11px;font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;border-radius:999px}.catnav button.active{background:var(--soft-blue);color:var(--green-dark)}
 .catnav a{color:var(--navy);padding:7px 11px;font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;border-radius:999px;text-decoration:none;display:inline-flex;align-items:center}.catnav a:hover{background:var(--soft-blue);color:var(--green-dark)}
+/* [CATEGORY-STEP3] (2026-12-10): category menu bar sirf home + cart par — product + checkout par chhupa dein (body.no-catnav, showPage() se lagta hai). Hide-only rule: Luxury ka .catnav{display:none} waisa hi rehta hai. */
+body.no-catnav #catNav{display:none}
 
 /* Hero slider */
 .hero-slider{position:relative;overflow:hidden;background:var(--navy)}
