@@ -183,7 +183,7 @@ a.card-title{font-family:var(--font-head,'Oswald','Archivo',Arial,sans-serif);te
 .summary-card,.co-box{background:#fff;border:1px solid var(--line);border-radius:19px;padding:23px;box-shadow:0 8px 24px rgba(10,43,78,.05)}.summary-card{position:sticky;top:var(--announce-h,32px)}.summary-card h2,.co-box h2{color:var(--navy);font-size:20px;margin-bottom:16px}.summary-row,.co-row{display:flex;justify-content:space-between;gap:14px;padding:9px 0;color:#475569}.summary-row.total,.co-row.total{border-top:1px dashed var(--line);font-size:19px;color:var(--navy);margin-top:7px;padding-top:14px}.summary-note{color:var(--muted);font-size:13px;line-height:1.5;text-align:center;margin-top:12px}
 
 /* Checkout/success */
-.co-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:19px;align-items:start}.summary-panel{background:var(--soft-blue);border-color:#cfe5ef}
+.co-grid{display:grid;grid-template-columns:1fr;gap:19px;align-items:start}.summary-panel{background:var(--soft-blue);border-color:#cfe5ef} /* [CHECKOUT-STEP4] (2026-12-10): checkout ab single column — summary UPAR, form NEECHE; 2-col desktop layout khatam, dono widths par ek hi order. */
 #checkoutForm{display:flex;flex-direction:column;gap:13px}#checkoutForm label{font-size:14px;font-weight:800;color:var(--navy);display:flex;flex-direction:column;gap:6px}#checkoutForm input,#checkoutForm textarea,#checkoutForm select{border:1.5px solid var(--line);border-radius:11px;padding:12px;font-weight:500;color:var(--ink);background:#fff}
 .payment-box{border:1.5px solid var(--line);border-radius:14px;padding:14px}.payment-box legend{font-weight:900;color:var(--navy);padding:0 6px}.radio-row{flex-direction:row!important;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:9px;background:#fff}.radio-row input{margin-top:3px}.radio-row span{display:flex;flex-direction:column;gap:2px}.radio-row small{color:var(--muted);font-weight:500}.radio-row.disabled{opacity:.58}
 .co-item{display:flex;gap:12px;align-items:center;border-bottom:1px solid #dbeafe;padding:10px 0}.co-item img{width:54px;height:54px;object-fit:cover;border-radius:9px}.co-item-info{flex:1;min-width:0}.co-item-info h4{font-size:14px;color:var(--navy)}.co-item-info p{color:var(--muted);font-size:13px;margin-top:2px}.co-note{font-size:13.5px;color:var(--green-dark);background:#ecfdf5;border-radius:11px;padding:11px 12px;margin-top:15px;line-height:1.55}.form-error{color:var(--red);font-size:14px;min-height:18px;text-align:center}.muted{color:var(--muted);font-size:14px;line-height:1.55}.center{text-align:center}
@@ -330,7 +330,7 @@ body.anim .reveal.in{opacity:1;transform:none}
 .co-step.active span{border-color:var(--navy);background:var(--navy);color:#fff}
 .co-line{flex:1;height:2px;background:var(--line);border-radius:99px;min-width:22px}
 .co-line.done{background:var(--green)}
-.summary-panel{position:sticky;top:var(--announce-h,32px)}
+.co-grid .summary-panel{order:-1} /* [CHECKOUT-STEP4] (2026-12-10): summary form se pehle dikhe — DOM mein form pehle hai, visual order CSS se (tab order form-first hi rehta hai). */ .summary-panel{position:static} /* [CHECKOUT-STEP4] (2026-12-10): summary ab page ke TOP par hai — sticky nahi, warna form scroll karte waqt summary chipka rehta aur form dhak deta. Cart ka .summary-card apni sticky jagah par hi hai. */
 .co-custom-fields{display:flex;flex-direction:column;gap:13px}
 .req-star{color:var(--red)}
 .field-err{color:var(--red);font-size:12.5px;font-weight:700}
