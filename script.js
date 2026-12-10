@@ -602,12 +602,7 @@ function applySettings(){
     if (logoUrl){ logoImg.src = safeUrl(logoUrl); logoImg.alt = name; logoImg.hidden = false; $("#logoHome").classList.add("has-logo"); $("#logoName").hidden = true; }
     else { logoImg.hidden = true; logoImg.removeAttribute("src"); $("#logoHome").classList.remove("has-logo"); $("#logoName").hidden = false; }
   }
-     /* LOADER-OPT3 (2026-12-09): loader mein bhi store logo (header logo wali URL). */
-     const loaderLogo = $("#loaderLogoImg");
-     if (loaderLogo){
-            if (logoUrl){ loaderLogo.src = safeUrl(logoUrl); loaderLogo.alt = name; loaderLogo.hidden = false; }
-            else { loaderLogo.hidden = true; loaderLogo.removeAttribute("src"); }
-     }
+     /* LOADER-OPT5 (2026-12-10): loader mein store logo NAHI — Option 5 mein preview wala bag icon use hota hai (index.html mein inline SVG), is liye loaderLogo block hata diya. */
   const footLogoImg = $("#footerLogoImg");
   if (footLogoImg){
     if (logoUrl){ footLogoImg.src = safeUrl(logoUrl); footLogoImg.alt = name; footLogoImg.hidden = false; }
@@ -2660,39 +2655,19 @@ async function retryBoot(){
   STORE_ID = null;
   await boot();
 }
-/* LOADER-OPT3 (2026-12-09): Option 3 — loader hide + skeleton. Loader kam az kam 1s dikhayein (logo nazar aaye), phir fade-out; skeleton saaf karein. Idempotent — dobara call safe hai. */
+/* LOADER-OPT5 (2026-12-10): Option 5 Tap Tap — tap animation FIXED 2.6s, kabhi cut short nahi (chahe store jaldi load ho jaye). Phir fade-out; skeleton grid mein rehta hai (renderGrid products aate hi badal dega). Idempotent — dobara call safe hai. */
 let __loaderT0 = Date.now();
 let __loaderHidden = false;
 function hideStoreLoader(){
-        if (__loaderHidden) return; __loaderHidden = true;
-        const go = () => {
-                       const el = document.getElementById("storeLoader");
-                       if (el){ el.classList.add("done"); setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 500); }
-                       /* LOADER-OPT3 FIX L8a (2026-12-09): skeleton yahan remove NA karein — renderGrid products aate hi #grid badal dega. Yahan hatane se loader uthte hi skeleton ghayab ho jata tha. */
-        };
-        /* Kam az kam 1s dikhayein (logo nazar aaye). */
-        const finish = () => {
-                  const e2 = Date.now() - __loaderT0;
-                  if (e2 < 1000) setTimeout(go, 1000 - e2); else go();
-        };
-        /* LOADER-OPT3 FIX (2026-12-09): logo image abhi download ho raha ho to us ka intezaar karein (max 1.5s) taa ke loader mein logo nazar aaye. */
-        const logo = document.getElementById("loaderLogoImg");
-        if (logo && logo.getAttribute("src") && !logo.complete){
-                  let done = false;
-                  const doneOnce = () => {
-                              if (done) return; done = true;
-                              /* LOADER-OPT3 FIX L8b (2026-12-09): logo load ho gaya — 1s aur dikhayein taa ke brand nazar aaye, phir hatayein. */
-                              setTimeout(finish, 1000);
-                  };
-                  logo.addEventListener("load", doneOnce, { once: true });
-                  logo.addEventListener("error", doneOnce, { once: true });
-                  setTimeout(doneOnce, 1500);
-        } else if (logo && logo.getAttribute("src")){
-                  /* LOADER-OPT3 FIX L8b (2026-12-09): logo pehle se load hai (cached) — phir bhi 1s dikhayein taa ke nazar aaye. */
-                  setTimeout(finish, 1000);
-        } else {
-                  finish();
-        }
+  if (__loaderHidden) return; __loaderHidden = true;
+  const go = () => {
+    const el = document.getElementById("storeLoader");
+    if (el){ el.classList.add("done"); setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 500); }
+    /* Skeleton yahan remove NA karein — renderGrid products aate hi #grid badal dega (L8a). */
+  };
+  /* Tap-tap FIXED 2.6s: 2600ms se pehle kabhi na hatayein — sequence fixed hai (tap 2.6s -> skeleton -> store). */
+  const e = Date.now() - __loaderT0;
+  if (e < 2600) setTimeout(go, 2600 - e); else go();
 }
    function showSkeletons(n){
      const g = document.getElementById("grid");
@@ -2724,7 +2699,7 @@ async function boot(){
   try { cart = JSON.parse(localStorage.getItem(CART_KEY) || "{}") || {}; } catch (e) { cart = {}; }
   if (!cart || typeof cart !== "object" || Array.isArray(cart)) cart = {};
      trackPage("home"); /* pehla pageview — showPage init par nahi chalta */
-  /* LOADER-OPT3 FIX L7 (2026-12-09):  loader sirf settings ready hone par hate — products render par nahi, warna logo set hone se pehle hi loader hat jata hai aur skeleton bhi kabhi nazar nahi aata. */
+  /* LOADER-OPT5 (2026-12-10): loader settings ready hone par hate — products render par nahi. hideStoreLoader tap ko kam az kam 2.6s dikhata hai (fixed), phir skeleton nazar aata hai jab tak products render na hon. 5s safety timeout fallback hai. */
      loadSettings().then(hideStoreLoader, hideStoreLoader);
      loadProducts().catch(function(){});
      setTimeout(hideStoreLoader, 5000);
