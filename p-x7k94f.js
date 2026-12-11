@@ -2660,7 +2660,7 @@ function fillSettings(s){
   document.querySelectorAll("[data-sec]").forEach(cb => { cb.checked = s.sections[cb.dataset.sec] !== false; });
   document.querySelectorAll("[data-pol]").forEach(ta => { ta.value = s.policies[ta.dataset.pol] || ""; });
   $("#profLogo").value = s.profile.logo_url || "";
-     "#$("profFavicon").value = s.favicon_url || "";
+  $("#profFavicon").value = s.favicon_url || "";
   $("#profEmail").value = s.profile.email || "";
   $("#profPhone").value = s.profile.phone || "";
   $("#profAddress").value = s.profile.address || "";
@@ -3608,14 +3608,14 @@ async function persistAllSettings(){
       setUploadMsg($("#profLogoMsg"), "✅ Logo upload complete.", "ok");
     }
     /* Favicon (Settings tab) — file lagi ho to upload */
-    let profFavicon = "#$("profFavicon").value.trim();
-    const profFaviconFile = "#$("profFaviconFile").files[0];
+    let profFavicon = $("#profFavicon").value.trim();
+    const profFaviconFile = $("#profFaviconFile").files[0];
     if (profFaviconFile){
-      setUploadMsg("#$("profFaviconMsg"), "Favicon upload ho raha hai…");
+      setUploadMsg($("#profFaviconMsg"), "Favicon upload ho raha hai…");
       profFavicon = await uploadImage(profFaviconFile, "profile");
-      "#$("profFavicon").value = profFavicon;
-      "#$("profFaviconFile").value = "";
-      setUploadMsg("#$("profFaviconMsg"), "✅ Favicon upload complete.", "ok");
+      $("#profFavicon").value = profFavicon;
+      $("#profFaviconFile").value = "";
+      setUploadMsg($("#profFaviconMsg"), "✅ Favicon upload complete.", "ok");
     }
     data.favicon_url = profFavicon;
     data.profile = {
