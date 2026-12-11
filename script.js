@@ -1089,7 +1089,7 @@ function setupCatRail(){
    ke liye rukta hai, phir khud chal padta hai. */
 let catAutoTimer = null, catAutoUserAt = 0, catAutoHover = false;
 function catAutoTick(){
-   const vp = $("#catTiles");
+  const vp = $("#catTiles");
   const rail = vp && vp.querySelector(".cat-rail");
   if (!vp || !rail || !vp.classList.contains("marquee-on")){ if (vp) vp.style.scrollSnapType = ""; stopCatAutoScroll(); return; }
   const idle = performance.now() - catAutoUserAt > 2500;
