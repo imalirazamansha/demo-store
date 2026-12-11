@@ -106,7 +106,7 @@ body.no-catnav #catNav{display:none}
 .trust-strip{background:var(--navy);color:#fff}.trust-grid{max-width:1180px;margin:0 auto;padding:18px 16px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.trust-grid div{text-align:center;border-right:1px solid rgba(255,255,255,.16);padding:3px 8px}.trust-grid div:last-child{border:0}.trust-grid strong{display:block;font-size:13px;letter-spacing:.06em}.trust-grid span{display:block;color:#bfdbfe;font-size:12.5px;margin-top:4px}
 
 /* Category tiles */
-.cat-track{display:flex;gap:20px;overflow-x:auto;padding:8px 4px 16px;scroll-snap-type:x proximity;scrollbar-width:none} /* [SHOPBYCAT-STEP6] (2026-12-11): swipe row — scrollbar chhupayein (Luxury grids jaisa); ungli se swipe hi is ka scroll hai. */ .cat-track::-webkit-scrollbar{display:none} /* [SHOPBYCAT-STEP6] (2026-12-11): Chrome/Safari par bhi scrollbar nahi. */.cat-tile{border:0;background:transparent;min-width:118px;text-align:center;color:var(--navy);scroll-snap-align:start}.cat-tile img{width:104px;height:104px;border-radius:50%;object-fit:cover;margin:0 auto 9px;border:4px solid #dcfce7;box-shadow:0 8px 20px rgba(10,43,78,.13)}.cat-tile span{font-size:13px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;overflow-wrap:break-word} /* [SHOPBYCAT-STEP6] (2026-12-11): lamba lafz kabhi tile se bahar na nikle — zaroorat par lafz toote (live naam pehle jaisi hi dikhenge). */.cat-tile.active img{border-color:var(--green)}
+.cat-track{display:flex;gap:20px;overflow-x:auto;padding:8px 4px 16px;scroll-snap-type:x proximity;scrollbar-width:none} /* [SHOPBYCAT-STEP6] (2026-12-11): swipe row — scrollbar chhupayein (Luxury grids jaisa); ungli se swipe hi is ka scroll hai. */ .cat-track::-webkit-scrollbar{display:none} /* [SHOPBYCAT-STEP6] (2026-12-11): Chrome/Safari par bhi scrollbar nahi. */.cat-tile{border:0;background:transparent;min-width:118px;text-align:center;color:var(--navy);scroll-snap-align:start}.cat-tile img{width:104px;height:104px;border-radius:50%;object-fit:cover;margin:0 auto 9px;border:4px solid #dcfce7;box-shadow:0 8px 20px rgba(10,43,78,.13)}.cat-tile span{font-size:13px;font-weight:900;text-transform:uppercase;letter-spacing:.04em}.cat-tile.active img{border-color:var(--green)}
 
 /* Product cards */
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}.card{background:var(--card-bg,#fff);border:1px solid var(--card-border,var(--line));border-radius:var(--card-radius,var(--radius));overflow:hidden;display:flex;flex-direction:column;transition:.18s;min-width:0;box-shadow:var(--card-shadow,none)}.card:hover{transform:translateY(-4px);box-shadow:var(--card-shadow,var(--shadow))}
@@ -282,7 +282,7 @@ body.anim .reveal.in{opacity:1;transform:none}
    container hai (overflow-x:auto): ungli/mouse se swipe hoti hai,
    auto-scroll JS (setupCatRail/startCatAutoScroll) scrollLeft chalata hai,
    mask hata diya — koi naam kinare par kata hua nahi dikhega. */
-.cat-rail{display:flex;gap:20px;width:max-content;padding-right:20px}
+.cat-rail{display:flex;gap:20px;width:max-content;padding-right:20px;flex-shrink:0} /* [SHOPBYCAT-STEP6-FIX] (2026-12-11): rail flex item hai — shrink 0, warna rail apni max-content chauraai se neeche dab jata hai aur pills squeeze ho jati hain. */
 .cat-track.marquee-on{overflow-x:auto;scroll-snap-type:x proximity} /* [SHOPBYCAT-STEP6] (2026-12-11): marquee ab scrollable — swipe + auto-scroll dono. */
 
 /* Custom homepage sections (admin builder se) */
