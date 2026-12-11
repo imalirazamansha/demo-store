@@ -1079,47 +1079,47 @@ function setupCatRail(){
   }
 }
 
-/* [SHOPBYCAT-STEP6] (2026-12-11): categories auto-scroll engine — rAF loop
-   scrollLeft aage badhata hai (55px/s, pehle wali CSS animation ki raftaar);
-   duplicate set ki wajah se aadhe par wapas jump seamless hai. Ungli se
-   swipe / hover par 2.5s ke liye rukta hai, phir khud chal padta hai. */
-let catAutoRaf = null, catAutoLast = 0, catAutoUserAt = 0, catAutoHover = false;
-function catAutoTick(now){
-  catAutoRaf = null;
+/* [SHOPBYCAT-STEP6-FIX] (2026-12-11): auto-scroll engine v2 — setInterval
+   (50ms tick, 2.75px = 55px/s) scrollLeft aage badhata hai. rAF loop
+   cloud browser par throttle ho jata tha, aur scroll-snap har chhoti
+   advance ko wapas kheench leta tha. Tick se pehle scrollSnapType="none"
+   (snap band), user interaction par "" (CSS snap wapas) — manual swipe
+   ko snap milta hai, auto-scroll ko nahi. Duplicate set ki wajah se
+   aadhe par wapas jump seamless hai. Ungli se swipe / hover par 2.5s
+   ke liye rukta hai, phir khud chal padta hai. */
+let catAutoTimer = null, catAutoUserAt = 0, catAutoHover = false;
+function catAutoTick(){
    const vp = $("#catTiles");
   const rail = vp && vp.querySelector(".cat-rail");
-  if (!vp || !rail || !vp.classList.contains("marquee-on")) return;
-  const dt = Math.min(100, now - (catAutoLast || now));
-  catAutoLast = now;
-  const idle = now - catAutoUserAt > 2500;
-  const r = vp.getBoundingClientRect();
+  if (!vp || !rail || !vp.classList.contains("marquee-on")){ if (vp) vp.style.scrollSnapType = ""; stopCatAutoScroll(); return; }
+  const idle = performance.now() - catAutoUserAt > 2500;
+ const r = vp.getBoundingClientRect();
   const inView = r.bottom > 0 && r.top < window.innerHeight;
   if (idle && !catAutoHover && !document.hidden && inView){
     const half = rail.scrollWidth / 2;
     if (half > 0){
-      let x = vp.scrollLeft + (55 * dt) / 1000;
+      vp.style.scrollSnapType = "none";
+      let x = vp.scrollLeft + 2.75;
       if (x >= half) x -= half;
       vp.scrollLeft = x;
     }
   }
-  catAutoRaf = requestAnimationFrame(catAutoTick);
 }
 function startCatAutoScroll(){
-   const vp = $("#catTiles");
-  if (!vp || catAutoRaf !== null) return;
+  const vp = $("#catTiles");
+  if (!vp || catAutoTimer !== null) return;
   if (vp.dataset.catAuto !== "1"){
     vp.dataset.catAuto = "1";
-    ["pointerdown", "touchstart", "wheel"].forEach(ev => vp.addEventListener(ev, () => { catAutoUserAt = performance.now(); }, { passive: true }));
-    vp.addEventListener("pointerup", () => { catAutoUserAt = performance.now(); }, { passive: true });
+    ["pointerdown", "touchstart", "wheel"].forEach(ev => vp.addEventListener(ev, () => { catAutoUserAt = performance.now(); vp.style.scrollSnapType = ""; }, { passive: true }));
+    vp.addEventListener("pointerup", () => { catAutoUserAt = performance.now(); vp.style.scrollSnapType = ""; }, { passive: true });
     vp.addEventListener("mouseenter", () => { catAutoHover = true; });
     vp.addEventListener("mouseleave", () => { catAutoHover = false; });
   }
   catAutoUserAt = 0;
-  catAutoLast = 0;
-  catAutoRaf = requestAnimationFrame(catAutoTick);
+  catAutoTimer = setInterval(catAutoTick, 50);
 }
 function stopCatAutoScroll(){
-  if (catAutoRaf !== null){ cancelAnimationFrame(catAutoRaf); catAutoRaf = null; }
+  if (catAutoTimer !== null){ clearInterval(catAutoTimer); catAutoTimer = null; }
 }
 /* ---------- Product cards & sections ---------- */
 function cardHTML(p, opts = {}){
