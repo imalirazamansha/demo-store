@@ -189,6 +189,7 @@ const DEFAULT_SETTINGS = {
   font_family: { name: "", stack: "", google: "" },
   theme_color: "",
   logo_url: "",
+  favicon_url: "",
   socials: { facebook: "", instagram: "", tiktok: "", youtube: "", x: "", whatsapp: "" },
   menu_links: [],
   footer_links: [],
@@ -491,6 +492,7 @@ function mergeSettings(raw){
     out.font_family = { ...STORE_FONTS[raw.font_family] };
   if (typeof raw.theme_color === "string") out.theme_color = raw.theme_color;
   if (typeof raw.logo_url === "string") out.logo_url = raw.logo_url;
+  if (typeof raw.favicon_url === "string") out.favicon_url = raw.favicon_url;
   if (raw.socials && typeof raw.socials === "object")
     Object.keys(out.socials).forEach(k => { if (typeof raw.socials[k] === "string") out.socials[k] = raw.socials[k]; });
   const cleanLinks = arr => Array.isArray(arr) ? arr.filter(l => l && typeof l === "object").map(l => ({ label: String(l.label || ""), url: String(l.url || "") })) : [];
@@ -584,10 +586,22 @@ async function loadSettings(){
   if (!__customPageOpened){ __customPageOpened = true; try { var pg = new URLSearchParams(location.search).get("page"); if (pg) openCustomPage(pg); } catch (e){} }
   initMetaTracking(); /* V5 Phase 5: Pixel + custom code init (settings load ke baad, ?page= ke baad — taa ke pehli view sahi ho). */
 }
+function applyFavicon(){
+  /* FAVICON (2026-12-11): admin ka favicon_url ho to browser tab icon lagayein;
+     khaali ho to sirf apna banaya hua link hatayein (id shopnestFavicon se pehchante hain).
+     document.title ko bilkul nahi chheerte. */
+  const u = safeUrl((SETTINGS.favicon_url || "").trim());
+  let link = document.getElementById("shopnestFavicon");
+  if (u){
+    if (!link){ link = document.createElement("link"); link.id = "shopnestFavicon"; link.rel = "icon"; link.type = "image/png"; document.head.appendChild(link); }
+    link.href = u;
+  } else if (link){ link.remove(); }
+}
 function applySettings(){
   const name = SETTINGS.store_name || DEFAULT_SETTINGS.store_name;
   /* V3 Part B SEO: admin ka seo_title ho to wohi title; warna default. */
   document.title = (SETTINGS.seo_title && SETTINGS.seo_title.trim()) ? SETTINGS.seo_title.trim() : name + " — Pakistan Ka Smart Store";
+  applyFavicon();
   let metaDesc = document.querySelector('meta[name="description"]');
   if (!metaDesc){ metaDesc = document.createElement("meta"); metaDesc.name = "description"; document.head.appendChild(metaDesc); }
   metaDesc.content = (SETTINGS.seo_description && SETTINGS.seo_description.trim()) ? SETTINGS.seo_description.trim() : (name + " — Pakistan ka smart online store. Cash on Delivery, fast delivery 3–5 days.");
