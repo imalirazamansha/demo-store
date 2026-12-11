@@ -1053,20 +1053,25 @@ function renderCats(){
   $("#footerCats").innerHTML = CAT_LIST.map(c => `<button type="button" data-footer-cat="${esc(c)}">${esc(c)}</button>`).join("");
   $$("[data-footer-cat]").forEach(b => b.onclick = () => setFilter({ cat: b.dataset.footerCat, maxPrice: null }));
 }
-/* Categories marquee: content viewport se bara ho AUR animations on hon to
-   auto-scroll; warna duplicate set hata kar purana manual-scroll behaviour.
-   prefers-reduced-motion par bhi auto-scroll nahi chalta. */
+/* Categories marquee — [SHOPBYCAT-STEP6] (2026-12-11): pehle CSS animation
+   (catScroll) + overflow:hidden tha — ungli se swipe NAHI hoti thi, aur
+   kinaron ka fade (mask) naam aadha kaat deta tha. Ab row asal scroll
+   container hai: ungli/mouse se swipe hoti hai, auto-scroll JS se
+   scrollLeft chalata hai (wahi 55px/s raftaar, duplicate set ki wajah se
+   seamless loop), aur mask hata diya. prefers-reduced-motion ya
+   animations-off par aaj ki tarah koi auto-scroll nahi — sirf manual swipe.
+   Playful Pop par aaj ki tarah hamesha auto-slide (1 se zyada category ho). */
 function setupCatRail(){
   const vp = $("#catTiles");
   const rail = vp && vp.querySelector(".cat-rail");
   if (!vp || !rail) return;
+  stopCatAutoScroll();
   vp.classList.remove("marquee-on");
-  rail.style.animationDuration = "";
-  const off = SETTINGS.animations === false || REDUCED_MOTION; /* V3.6: Playful Pop par categories hamesha auto-slide (chahe content viewport se bara ho ya na ho) — FunBug wali manual swipe nahi. */ if (!off && document.body.classList.contains("theme-playful") && CAT_LIST.length > 1){ vp.classList.add("marquee-on"); rail.style.animationDuration = Math.max(14, Math.round(rail.scrollWidth / 2 / 55)) + "s"; return; }
+  const off = SETTINGS.animations === false || REDUCED_MOTION; /* V3.6: Playful Pop par categories hamesha auto-slide (chahe content viewport se bara ho ya na ho) — FunBug wali manual swipe nahi. */ if (!off && document.body.classList.contains("theme-playful") && CAT_LIST.length > 1){ vp.classList.add("marquee-on"); startCatAutoScroll(); return; }
   const half = rail.scrollWidth / 2;
   if (!off && half > vp.clientWidth + 10){
     vp.classList.add("marquee-on");
-    rail.style.animationDuration = Math.max(14, Math.round(half / 55)) + "s";
+    startCatAutoScroll();
   } else {
     /* Marquee nahi — dusra (duplicate) set hata dein. */
     const tiles = rail.querySelectorAll(".cat-tile");
@@ -1074,6 +1079,48 @@ function setupCatRail(){
   }
 }
 
+/* [SHOPBYCAT-STEP6] (2026-12-11): categories auto-scroll engine — rAF loop
+   scrollLeft aage badhata hai (55px/s, pehle wali CSS animation ki raftaar);
+   duplicate set ki wajah se aadhe par wapas jump seamless hai. Ungli se
+   swipe / hover par 2.5s ke liye rukta hai, phir khud chal padta hai. */
+let catAutoRaf = null, catAutoLast = 0, catAutoUserAt = 0, catAutoHover = false;
+function catAutoTick(now){
+  catAutoRaf = null;
+   const vp = $("#catTiles");
+  const rail = vp && vp.querySelector(".cat-rail");
+  if (!vp || !rail || !vp.classList.contains("marquee-on")) return;
+  const dt = Math.min(100, now - (catAutoLast || now));
+  catAutoLast = now;
+  const idle = now - catAutoUserAt > 2500;
+  const r = vp.getBoundingClientRect();
+  const inView = r.bottom > 0 && r.top < window.innerHeight;
+  if (idle && !catAutoHover && !document.hidden && inView){
+    const half = rail.scrollWidth / 2;
+    if (half > 0){
+      let x = vp.scrollLeft + (55 * dt) / 1000;
+      if (x >= half) x -= half;
+      vp.scrollLeft = x;
+    }
+  }
+  catAutoRaf = requestAnimationFrame(catAutoTick);
+}
+function startCatAutoScroll(){
+   const vp = $("#catTiles");
+  if (!vp || catAutoRaf !== null) return;
+  if (vp.dataset.catAuto !== "1"){
+    vp.dataset.catAuto = "1";
+    ["pointerdown", "touchstart", "wheel"].forEach(ev => vp.addEventListener(ev, () => { catAutoUserAt = performance.now(); }, { passive: true }));
+    vp.addEventListener("pointerup", () => { catAutoUserAt = performance.now(); }, { passive: true });
+    vp.addEventListener("mouseenter", () => { catAutoHover = true; });
+    vp.addEventListener("mouseleave", () => { catAutoHover = false; });
+  }
+  catAutoUserAt = 0;
+  catAutoLast = 0;
+  catAutoRaf = requestAnimationFrame(catAutoTick);
+}
+function stopCatAutoScroll(){
+  if (catAutoRaf !== null){ cancelAnimationFrame(catAutoRaf); catAutoRaf = null; }
+}
 /* ---------- Product cards & sections ---------- */
 function cardHTML(p, opts = {}){
   const off = effectivePct(p);
