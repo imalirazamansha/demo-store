@@ -195,6 +195,7 @@ const ADMIN_DEFAULT_SETTINGS = {
   font_family: { name: "", stack: "", google: "" },
   theme_color: "",
   logo_url: "",
+  favicon_url: "",
   socials: { facebook: "", instagram: "", tiktok: "", youtube: "", x: "", whatsapp: "" },
   menu_links: [],
   footer_links: [],
@@ -2332,6 +2333,7 @@ function mergeAdminSettings(raw){
     }
   }
   if (typeof raw.logo_url === "string") out.logo_url = raw.logo_url;
+  if (typeof raw.favicon_url === "string") out.favicon_url = raw.favicon_url;
   if (raw.socials && typeof raw.socials === "object") Object.keys(out.socials).forEach(k => { if (typeof raw.socials[k] === "string") out.socials[k] = raw.socials[k]; });
   const cleanLinks = arr => Array.isArray(arr) ? arr.filter(l => l && typeof l === "object").map(l => ({ label: String(l.label || ""), url: String(l.url || "") })) : [];
   out.menu_links = cleanLinks(raw.menu_links);
@@ -2658,6 +2660,7 @@ function fillSettings(s){
   document.querySelectorAll("[data-sec]").forEach(cb => { cb.checked = s.sections[cb.dataset.sec] !== false; });
   document.querySelectorAll("[data-pol]").forEach(ta => { ta.value = s.policies[ta.dataset.pol] || ""; });
   $("#profLogo").value = s.profile.logo_url || "";
+     "#$("profFavicon").value = s.favicon_url || "";
   $("#profEmail").value = s.profile.email || "";
   $("#profPhone").value = s.profile.phone || "";
   $("#profAddress").value = s.profile.address || "";
@@ -3604,6 +3607,17 @@ async function persistAllSettings(){
       $("#profLogoFile").value = "";
       setUploadMsg($("#profLogoMsg"), "✅ Logo upload complete.", "ok");
     }
+    /* Favicon (Settings tab) — file lagi ho to upload */
+    let profFavicon = "#$("profFavicon").value.trim();
+    const profFaviconFile = "#$("profFaviconFile").files[0];
+    if (profFaviconFile){
+      setUploadMsg("#$("profFaviconMsg"), "Favicon upload ho raha hai…");
+      profFavicon = await uploadImage(profFaviconFile, "profile");
+      "#$("profFavicon").value = profFavicon;
+      "#$("profFaviconFile").value = "";
+      setUploadMsg("#$("profFaviconMsg"), "✅ Favicon upload complete.", "ok");
+    }
+    data.favicon_url = profFavicon;
     data.profile = {
       logo_url: profLogo,
       email: $("#profEmail").value.trim(),
