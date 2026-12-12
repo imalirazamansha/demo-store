@@ -1709,7 +1709,22 @@ window.addEventListener("popstate", function(e){
   if (PAGE_TRACK[id]) trackPage(PAGE_TRACK[id]);
   metaPageView(); /* V5 Phase 5: Meta PageView (har view par). */
 }
-function showHome(){ showPage("homeView"); window.scrollTo({ top: 0 }); updateLuxNav(); pdpCleanHash(); resetStoreTitle(); }
+/* [PILL-HIGHLIGHT-FIX] (2026-12-12): homepage par wapas aane par category
+   pill "All" par reset ho. Category page activeCat ko category par set
+   kar deta hai; back chain (category -> product -> back -> back) se
+   homepage aane par purani category highlighted reh jati thi, halanke
+   grid/title "All" thay. Sirf tab reset karein jab activeCat asal
+   category ho — homepage ke apne filter (budget / New Arrivals,
+   activeCat "All") ko bilkul na chheerein, taa ke back par wahi filter
+   aur scroll restore bacha rahe. showPage("homeView") ke BAAD chalta
+   hai: renderCats ka setupCatRail width measure karta hai, hidden
+   homepage par render karne se slider ke duplicate tiles ur jate. */
+function resetHomeCatPill(){
+  if (activeCat === "All") return;
+  activeCat = "All"; maxPrice = null; gridShown = 50;
+  renderCats(); renderGrid();
+}
+function showHome(){ showPage("homeView"); resetHomeCatPill(); window.scrollTo({ top: 0 }); updateLuxNav(); pdpCleanHash(); resetStoreTitle(); }
 
 /* [BACKFLOW-STEP1] (2026-12-10): back-navigation helpers — home scroll save/restore + cart/checkout history entries. showHome() waisa hi hai jaisa tha (in-app buttons ke liye top par); back button ke liye showHomeRestore() hai. */
 var __homeScrollY = 0;
@@ -1726,6 +1741,7 @@ function showHomeRestore(){
   var y = 0;
   try { var st = history.state; if (st && typeof st.scroll === "number" && isFinite(st.scroll)) y = Math.max(0, st.scroll); } catch (e) {}
   showPage("homeView");
+  resetHomeCatPill();
   window.scrollTo({ top: y });
   updateLuxNav();
   /* Ek rAF baad dobara lagayein — render/layout shift ho to position na bigde. */
@@ -2505,7 +2521,7 @@ function syncHeaderOffset(){
 }
 window.addEventListener("resize", syncHeaderOffset);
 /* [HEADER-STEP2] (2026-12-10): S3 hide/show scroll handler HATA DIYA — header ab in-flow hai (position:static), is liye scroll par header khud content ke saath upar/neeche jata hai; koi JS hide/show, koi 0.3s slide, koi lag nahi. Announcement marquee waise hi fixed top par rehti hai. (Back-to-top aur PDP sticky buy bar ke apne alag scroll listeners hain — woh waisi ki waisi hain.) */
-$("#searchBtn").onclick = () => { cleanCategoryUrl(); resetStoreTitle(); showPage("homeView"); renderGrid(); requestAnimationFrame(() => scrollToId("shop")); };
+$("#searchBtn").onclick = () => { cleanCategoryUrl(); resetStoreTitle(); showPage("homeView"); resetHomeCatPill(); renderGrid(); requestAnimationFrame(() => scrollToId("shop")); };
 /* FE-Q1: search debounce (~200 ms) — har keystroke par grid re-render nahi. */
 let searchDebounce = null;
 $("#searchInput").addEventListener("input", () => { clearTimeout(searchDebounce); searchDebounce = setTimeout(renderGrid, 200); });
