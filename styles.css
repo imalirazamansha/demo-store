@@ -388,10 +388,6 @@ body.cats-list .cat-tile span{font-size:14px}
 
 /* V3 Part B: honeypot field (bots ke liye jaal — insaan ko kabhi nazar nahi aata) */
 .hp-field{position:absolute !important;left:-9999px !important;top:auto !important;width:1px !important;height:1px !important;opacity:0 !important;overflow:hidden !important;pointer-events:none !important}
-/* V3 Part B: track order result card */
-.track-card{background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:12px;padding:14px;line-height:1.8}
-.track-card .pill{display:inline-block;background:#0A2B4E;color:#fff;border-radius:999px;padding:2px 12px;font-size:13px}
-.track-note{background:#fff;border:1px dashed #86efac;border-radius:8px;padding:8px 10px;margin-top:8px}
 
 /* ================= V3.1: Layout themes =================
    layout-* classes applyTheme() se lagti hain (themes.js -> layout).
