@@ -1155,6 +1155,70 @@ body:not(.theme-luxury) #collFilterBtn{display:none}
    collection/category page ke andar display wapas lata hai; homepage
    ki Festive subtitle waisi hi rehti hai. */
 #collectionPage .section-sub{display:block}
+/* [PDP-CONTRAST-FIX] (2026-12-12): readability fix — har theme, har surface.
+   Masla: PDP/cart/checkout/policy/category/custom/success pages (.page) ka
+   apna background nahi tha; woh body ke rang par nirbhar thay. Body dark ho
+   (screenshot: General PDP par #0A2B4E) to navy/grey text ghayab ho jata tha
+   (breadcrumb, title, price 1.0:1). Fix: .page ko theme ke halke tint ka
+   panel diya hai aur andar ka text theme ke dark rangon mein rakha hai, taa
+   ke body ka rang jo bhi ho, text hamesha parha jaye. Saath mein woh saari
+   jaghein theek ki hain jahan halka rang safed par kam contrast tha (purani
+   price, stars, badges, primary button, error text, Beauty footer logo,
+   Luxury gold eyebrow/copy). Design waisa hi hai, sirf rang gehre kiye hain
+   jahan parhna mushkil tha. Luxury apni pehchan rakhta hai. */
+/* Page panel: PDP, category, policy, custom, cart, checkout, success */
+body:not(.theme-luxury) .page{background:var(--sec-tint,#F4FAF7);border:1px solid var(--trust-divider,rgba(10,43,78,.14));border-radius:24px;width:calc(100% - 24px);margin-top:18px;margin-bottom:30px;color:var(--trust-text,#0A2B4E)}
+body.theme-luxury .page{background:#FFFFFF;border:1px solid #EAE2D2;border-radius:8px;width:calc(100% - 24px);margin-top:18px;margin-bottom:30px;color:#111111}
+/* Page ke andar ka text: breadcrumb, title, qty, steps, muted lines */
+body:not(.theme-luxury) .page .breadcrumbs{color:var(--trust-span,#475569)}
+body:not(.theme-luxury) .page .breadcrumbs button{color:var(--sec-title,#0A2B4E)}
+body:not(.theme-luxury) .page .breadcrumbs strong{color:var(--trust-text,#0A2B4E)}
+body:not(.theme-luxury) .pdp-info h1,body:not(.theme-luxury) .page-title,body:not(.theme-luxury) .qty-row{color:var(--sec-title,#0A2B4E)}
+body:not(.theme-luxury) .page-intro,body:not(.theme-luxury) #collectionPage .section-sub,body:not(.theme-luxury) .pdp-rating small,body:not(.theme-luxury) .pdp-fee-days,body:not(.theme-luxury) .opt-label,body:not(.theme-luxury) .share-label,body:not(.theme-luxury) .pdp-field-row span,body:not(.theme-luxury) .delivery-dates,body:not(.theme-luxury) .delivery-widget p span,body:not(.theme-luxury) .pdp-trust span,body:not(.theme-luxury) .co-step{color:var(--trust-span,#475569)}
+body:not(.theme-luxury) .opt-label strong,body:not(.theme-luxury) .pdp-field-row strong,body:not(.theme-luxury) .delivery-dates strong,body:not(.theme-luxury) .co-step.active{color:var(--sec-title,#0A2B4E)}
+body:not(.theme-luxury) .co-step.active span{border-color:var(--sec-title,#0A2B4E);background:var(--sec-title,#0A2B4E);color:#FFFFFF}
+body:not(.theme-luxury) .co-step.done{color:var(--sec-eyebrow,#15803D)}
+body:not(.theme-luxury) .co-step.done span{border-color:var(--sec-eyebrow,#15803D);background:var(--sec-eyebrow,#15803D);color:#FFFFFF}
+body:not(.theme-luxury) .verified-line span{color:var(--trust-span,#475569)}
+/* Accent-derived halka green/gold/pink text -> theme ka gehra eyebrow rang */
+body:not(.theme-luxury) .deliv,body:not(.theme-luxury) .verified,body:not(.theme-luxury) .verified-line,body:not(.theme-luxury) .pdp-fee,body:not(.theme-luxury) .pdp-stock.in,body:not(.theme-luxury) .live-line,body:not(.theme-luxury) .live-line strong,body:not(.theme-luxury) .live-line .ic,body:not(.theme-luxury) .co-note,body:not(.theme-luxury) .coupon-msg.ok,body:not(.theme-luxury) .coupon-applied,body:not(.theme-luxury) .co-row.discount,body:not(.theme-luxury) .sp-verified,body:not(.theme-luxury) .faq-q .faq-caret,body:not(.theme-luxury) .about-checks .ic,body:not(.theme-luxury) .pdp-trust .ic,body:not(.theme-luxury) .co-box h2 .ic,body:not(.theme-luxury) .store-notice-icon .ic,body:not(.theme-luxury) .success-icon .ic,body:not(.theme-luxury) .review-glyph{color:var(--sec-eyebrow,#15803D)}
+body:not(.theme-luxury) .live-line{border-color:var(--trust-divider,rgba(10,43,78,.14))}
+/* Purani price + stars: halka grey/gold safed par parha nahi jata tha */
+body:not(.theme-luxury) .price del,body:not(.theme-luxury) .pdp-price del{color:#5B6B7F}
+body.theme-luxury .price del,body.theme-luxury .pdp-price del{color:#666666}
+.stars,.pdp-rating{color:#B45309}
+.stars small{color:#5B6B7F}
+/* Badges/pills: safed text halke badge rang par -> gehra theme rang */
+body:not(.theme-luxury) .discount-badge{background:#B45309;color:#FFFFFF}
+body:not(.theme-luxury) .save-pill,body:not(.theme-luxury) .mega-sale-off,body:not(.theme-luxury) .pdp-img-badge.off,body:not(.theme-luxury) .cart-count,body:not(.theme-luxury) .live-badge,body:not(.theme-luxury) .mega-sale-live{background:var(--sec-eyebrow,#15803D);color:#FFFFFF}
+.mega-sale-mid{color:#FFFFFF}
+/* Primary button: halka gradient + safed text -> gehra theme gradient
+   (Style Editor ka --btn-primary-bg phir bhi jeet-ta hai) */
+body:not(.theme-playful):not(.theme-luxury) .btn.primary{background:var(--btn-primary-bg,linear-gradient(135deg,var(--sec-eyebrow,#15803D),var(--sec-title,#0A2B4E)));color:var(--btn-primary-color,#FFFFFF)}
+/* Hero/deals gradient ka halka sira gehra, text safed */
+body:not(.theme-luxury) .hero-slide{background:linear-gradient(120deg,var(--theme-header,#0A2B4E) 0%,var(--theme-primary,#0A2B4E) 58%,var(--sec-eyebrow,#15803D) 100%)}
+body:not(.theme-luxury) .hero-slide.alt{background:linear-gradient(120deg,var(--theme-header,#0A2B4E),var(--theme-primary,#0A2B4E) 48%,var(--sec-eyebrow,#15803D) 100%)}
+.hero-content p{color:#FFFFFF;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+body:not(.theme-luxury) .deals-section .eyebrow,body:not(.theme-luxury) .deals-section .eyebrow.light{color:#FFFFFF}
+/* Playful promo card 2 ka teal sira gehra (safed text 3.31 -> 6.42) */
+body.theme-playful{--promo-2:linear-gradient(130deg,#241A4D,#0B6B5C)}
+/* Error/stock laal gehra */
+.form-error,.coupon-msg.err,.empty.error{color:#B91C1C}
+.stock-line,.stock-line strong,.pdp-stock.out{color:#B91C1C}
+/* Header category pill active + Electronics search/active */
+body:not(.theme-luxury):not(.theme-electronics) .catnav button.active,body:not(.theme-luxury):not(.theme-electronics) .catnav a:hover{background:var(--trust-bg,#EEF6FA);color:var(--sec-eyebrow,#15803D)}
+body.theme-electronics .search-bar button,body.theme-electronics .catnav button.active{background:#0369A1;color:#FFFFFF}
+/* Footer: Beauty ka halka footer — logo/contact/sub-msg safed thay, ghayab */
+body.theme-beauty .footer-logo{color:#831843!important}
+body.theme-beauty .footer-contact a,body.theme-beauty .footer-contact .ic{color:#831843}
+body.theme-beauty .sub-msg{color:#831843!important}
+body:not(.theme-luxury) .soc-btn:hover{background:var(--sec-eyebrow,#15803D);border-color:var(--sec-eyebrow,#15803D);color:#FFFFFF}
+/* Floating buttons: safed icon halke green par */
+.float-btn.whatsapp{background:#0E7A3E;color:#FFFFFF}
+body:not(.theme-luxury) .float-btn.back-top{background:linear-gradient(135deg,var(--sec-eyebrow,#15803D),var(--sec-title,#0A2B4E));color:#FFFFFF}
+/* Luxury: gold eyebrow/budget label gehra gold, copy grey gehra */
+body.theme-luxury .eyebrow,body.theme-luxury .budget-tile span{color:#8A6D3B}
+body.theme-luxury .copy{color:#666666}
 
 
 
