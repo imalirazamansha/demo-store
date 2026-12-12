@@ -251,8 +251,10 @@ function stars(r){
   return "★".repeat(f) + "☆".repeat(5 - f);
 }
 function findP(id){ return PRODUCTS.find(x => x.id === +id); }
-function ratingOf(p){ return Number(p && p.rating) || 0; }
-function reviewsOf(p){ return Number(p && p.reviews) || 0; }
+/* [REVIEWS] Asal approved reviews hon to stars/count unhi se, warna admin
+   ka likha rating/reviews backup (koi achanak tabdeeli nahi). */
+function ratingOf(p){ if (p && Number(p._realReviews) > 0) return Number(p._realRating) || 0; return Number(p && p.rating) || 0; }
+function reviewsOf(p){ if (p && Number(p._realReviews) > 0) return Number(p._realReviews) || 0; return Number(p && p.reviews) || 0; }
 function discountOf(p){
   return p && Number(p.old) > Number(p.price) ? Math.round((1 - Number(p.price) / Number(p.old)) * 100) : 0;
 }
@@ -1170,6 +1172,7 @@ PRODUCTS = cachedProducts;
   CAT_LIST = visibleCats.length ? visibleCats : [...new Set(PRODUCTS.map(p => p.cat).filter(Boolean))];
   /* F-1: boot + har product load ke baad ghost cart prune (toast sirf tab jab kuch hata ho). */
   pruneCart();
+  await loadReviewAggregates(); /* [REVIEWS] asal stars hisaab, fail ho to backup */
   renderCats(); renderHero(); applySections(); renderProductSections(); renderGrid(); renderLuxFooter(); renderCart();
   startSocialProof();
    /* [PDP-SLUG] (2026-12-09): refresh / shared link - slug path /<slug> ya purana #product/<id> ho to wahi product kholo; history stack bhi set karo taa ke back homepage par jaye. PDP pehle se khula ho to dobara na kholo. */
@@ -1337,7 +1340,7 @@ function cardHTML(p, opts = {}){
     <a class="card-imgwrap" href="/${productSlug(p)}" data-view="${p.id}">${imgArea}${badge}${oosBadge}${out ? "" : `<button type="button" class="lux-plus" data-add="${p.id}" aria-label="Add to cart">+</button>`}</a>
     <div class="card-body">
       <p class="card-fabric${p.fabric ? " has-fabric" : ""}">${esc(p.fabric || "")}</p> <a class="card-title" href="/${productSlug(p)}" data-view="${p.id}">${esc(p.name)}</a>${spec}
-      <p class="stars">${stars(p.rating)} <small>${ratingOf(p).toFixed(1)} (${reviewsOf(p)})</small></p>
+      <p class="stars">${stars(ratingOf(p))} <small>${ratingOf(p).toFixed(1)} (${reviewsOf(p)})</small></p>
       <div class="price"><strong>${fmt(p.price)}</strong>${Number(p.old) > Number(p.price) ? `<del>${fmt(p.old)}</del>` : ""}${off > 0 ? `<span class="sale-off-badge">-${off}%</span>` : ""}</div>
       <p class="deliv ${feeOf(p) ? "paid" : ""}">${delivText(p)}</p>
       <div class="card-actions">${actions}</div>
@@ -1448,7 +1451,7 @@ function renderReviews(){
   </article>`;
   }).join("");
 }
-/* ---------- V3.6: Featured pick + Instagram reels + Blog ---------- */ function renderFeatured(){ const el = document.getElementById("featuredSection"); if (!el) return; if (!isPlayful()){ el.hidden = true; return; } const pool = PRODUCTS.filter(p => p.active !== false); const pick = pool.find(p => p.featured) || [...pool].sort((a, b) => reviewsOf(b) - reviewsOf(a))[0]; if (!pick){ el.hidden = true; return; } el.hidden = false; const bullets = String(pick.desc || "").split(String.fromCharCode(10)).map(s => s.trim()).filter(Boolean).slice(0, 4); document.getElementById("featuredBand").innerHTML = `<div class="fb-band"><div class="fb-media"><img src="${imgSrc(pick.img || "")}" alt="${esc(pick.name)}" loading="lazy" width="800" height="800"></div><div class="fb-body"><p class="eyebrow">FEATURED PICK</p><h3>${esc(pick.name)}</h3>${bullets.length ? `<ul>${bullets.map(b => `<li>✓ ${esc(b)}</li>`).join("")}</ul>` : ""}<p class="stars">${stars(pick.rating)} <small>${ratingOf(pick).toFixed(1)} (${reviewsOf(pick)})</small></p><div class="price"><strong>${fmt(pick.price)}</strong>${Number(pick.old) > Number(pick.price) ? `<del>${fmt(pick.old)}</del>` : ""}</div><p class="deliv">${delivText(pick)}</p><div class="fb-actions"><button class="btn primary" type="button" data-fb-add="${pick.id}">Add to Cart</button><button class="btn" type="button" data-fb-view="${pick.id}">See full details →</button></div></div></div>`; const add = document.querySelector("[data-fb-add]"); const view = document.querySelector("[data-fb-view]"); if (add) add.onclick = () => cardAddToCart(pick.id, 1); if (view) view.onclick = () => openProduct(pick.id); } function renderReels(){ const el = document.getElementById("reelsSection"); if (!el) return; const list = (SETTINGS && Array.isArray(SETTINGS.instaReels)) ? SETTINGS.instaReels : []; const show = (isPlayful() || isLuxury()) && SETTINGS.showReels !== false && list.length > 0; el.hidden = !show; if (!show) return; /* V3.12: Luxury par section "Spotted Wearing Asim Jofa" kehlata hai — left-aligned, no eyebrow. */ if (isLuxury()){ const ti = el.querySelector(".section-title"); if (ti){ ti.textContent = "Spotted Wearing Asim Jofa"; ti.classList.add("left"); } } const handle = String(SETTINGS.instaHandle || "").replace(/^@/, "").trim(); /* V3.11: Luxury mein Spotted IG-post card hota hai (neechay). */ if (isLuxury()){ renderReelsLuxury(list, handle); return;} document.getElementById("reelsFollow").innerHTML = handle ? `<a class="btn outline-light" href="https://instagram.com/${encodeURIComponent(handle)}" target="_blank" rel="noopener">Follow @${esc(handle)}</a>` : ""; document.getElementById("reelsRow").innerHTML = list.map(r => { const v = String(r.video || "").trim(); const media = /\.mp4(\?|$)/i.test(v) ? `<video src="${safeUrl(v)}" poster="${safeUrl(r.poster || "")}" muted loop playsinline preload="metadata"></video>` : `<a href="${safeUrl(v) || "#"}" target="_blank" rel="noopener"><img src="${imgSrc(r.poster || "")}" alt="${esc(r.title || "")}" loading="lazy" width="800" height="800"></a>`; return `<article class="reel-card">${media}<p>${esc(r.title || "")}</p></article>`; }).join(""); document.querySelectorAll("#reelsRow video").forEach(v => { try { const pr = v.play(); if (pr) pr.catch(() => {}); } catch (e) {} }); bindReelsDrag(); } function renderBlog(){ const el = document.getElementById("blogSection"); if (!el) return; const list = (SETTINGS && Array.isArray(SETTINGS.blogPosts)) ? SETTINGS.blogPosts : []; const show = isPlayful() && SETTINGS.showBlog !== false && list.length > 0; el.hidden = !show; if (!show) return; document.getElementById("blogGrid").innerHTML = list.map(b => `<article class="blog-card">${b.img ? `<img src="${safeUrl(b.img)}" alt="${esc(b.title)}">` : ""}<h3>${esc(b.title)}</h3><p>${esc(b.excerpt)}</p>${b.link ? `<a href="${safeUrl(b.link)}" target="_blank" rel="noopener">Read more →</a>` : ""}</article>`).join(""); } /* ---------- V3.12 helpers ---------- */
+/* ---------- V3.6: Featured pick + Instagram reels + Blog ---------- */ function renderFeatured(){ const el = document.getElementById("featuredSection"); if (!el) return; if (!isPlayful()){ el.hidden = true; return; } const pool = PRODUCTS.filter(p => p.active !== false); const pick = pool.find(p => p.featured) || [...pool].sort((a, b) => reviewsOf(b) - reviewsOf(a))[0]; if (!pick){ el.hidden = true; return; } el.hidden = false; const bullets = String(pick.desc || "").split(String.fromCharCode(10)).map(s => s.trim()).filter(Boolean).slice(0, 4); document.getElementById("featuredBand").innerHTML = `<div class="fb-band"><div class="fb-media"><img src="${imgSrc(pick.img || "")}" alt="${esc(pick.name)}" loading="lazy" width="800" height="800"></div><div class="fb-body"><p class="eyebrow">FEATURED PICK</p><h3>${esc(pick.name)}</h3>${bullets.length ? `<ul>${bullets.map(b => `<li>✓ ${esc(b)}</li>`).join("")}</ul>` : ""}<p class="stars">${stars(ratingOf(pick))} <small>${ratingOf(pick).toFixed(1)} (${reviewsOf(pick)})</small></p><div class="price"><strong>${fmt(pick.price)}</strong>${Number(pick.old) > Number(pick.price) ? `<del>${fmt(pick.old)}</del>` : ""}</div><p class="deliv">${delivText(pick)}</p><div class="fb-actions"><button class="btn primary" type="button" data-fb-add="${pick.id}">Add to Cart</button><button class="btn" type="button" data-fb-view="${pick.id}">See full details →</button></div></div></div>`; const add = document.querySelector("[data-fb-add]"); const view = document.querySelector("[data-fb-view]"); if (add) add.onclick = () => cardAddToCart(pick.id, 1); if (view) view.onclick = () => openProduct(pick.id); } function renderReels(){ const el = document.getElementById("reelsSection"); if (!el) return; const list = (SETTINGS && Array.isArray(SETTINGS.instaReels)) ? SETTINGS.instaReels : []; const show = (isPlayful() || isLuxury()) && SETTINGS.showReels !== false && list.length > 0; el.hidden = !show; if (!show) return; /* V3.12: Luxury par section "Spotted Wearing Asim Jofa" kehlata hai — left-aligned, no eyebrow. */ if (isLuxury()){ const ti = el.querySelector(".section-title"); if (ti){ ti.textContent = "Spotted Wearing Asim Jofa"; ti.classList.add("left"); } } const handle = String(SETTINGS.instaHandle || "").replace(/^@/, "").trim(); /* V3.11: Luxury mein Spotted IG-post card hota hai (neechay). */ if (isLuxury()){ renderReelsLuxury(list, handle); return;} document.getElementById("reelsFollow").innerHTML = handle ? `<a class="btn outline-light" href="https://instagram.com/${encodeURIComponent(handle)}" target="_blank" rel="noopener">Follow @${esc(handle)}</a>` : ""; document.getElementById("reelsRow").innerHTML = list.map(r => { const v = String(r.video || "").trim(); const media = /\.mp4(\?|$)/i.test(v) ? `<video src="${safeUrl(v)}" poster="${safeUrl(r.poster || "")}" muted loop playsinline preload="metadata"></video>` : `<a href="${safeUrl(v) || "#"}" target="_blank" rel="noopener"><img src="${imgSrc(r.poster || "")}" alt="${esc(r.title || "")}" loading="lazy" width="800" height="800"></a>`; return `<article class="reel-card">${media}<p>${esc(r.title || "")}</p></article>`; }).join(""); document.querySelectorAll("#reelsRow video").forEach(v => { try { const pr = v.play(); if (pr) pr.catch(() => {}); } catch (e) {} }); bindReelsDrag(); } function renderBlog(){ const el = document.getElementById("blogSection"); if (!el) return; const list = (SETTINGS && Array.isArray(SETTINGS.blogPosts)) ? SETTINGS.blogPosts : []; const show = isPlayful() && SETTINGS.showBlog !== false && list.length > 0; el.hidden = !show; if (!show) return; document.getElementById("blogGrid").innerHTML = list.map(b => `<article class="blog-card">${b.img ? `<img src="${safeUrl(b.img)}" alt="${esc(b.title)}">` : ""}<h3>${esc(b.title)}</h3><p>${esc(b.excerpt)}</p>${b.link ? `<a href="${safeUrl(b.link)}" target="_blank" rel="noopener">Read more →</a>` : ""}</article>`).join(""); } /* ---------- V3.12 helpers ---------- */
 function isNewP(p){ return [...PRODUCTS].sort((a, b) => b.id - a.id).slice(0, 20).some(x => x.id === p.id); }
 function pcsOf(p){ const t = String((p.name || "") + " " + (p.desc || "")).toLowerCase(); if (/3\s?pc/.test(t)) return "3pc"; if (/2\s?pc/.test(t)) return "2pc"; if (/1\s?pc/.test(t)) return "1pc"; return null; }
 function luxFabricOptions(){ const set = new Set(); PRODUCTS.forEach(p => { const f = String(p.fabric || "").trim(); if (f) set.add(f); }); return [...set]; }
@@ -2024,7 +2027,7 @@ function openProduct(id, push){
   $("#pdpCrumbCat").textContent = p.cat;
   $("#pdpCrumbName").textContent = p.name;
   $("#pdpTitle").textContent = p.name;
-  $("#pdpRating").innerHTML = `${stars(p.rating)} <small>${ratingOf(p).toFixed(1)} (${reviewsOf(p)}+ Reviews)</small>`;
+  $("#pdpRating").innerHTML = `${stars(ratingOf(p))} <small>${ratingOf(p).toFixed(1)} (${reviewsOf(p)}+ Reviews)</small>`;
   const pct = effectivePct(p);
   const save = Number(p.old) > Number(p.price) ? Number(p.old) - Number(p.price) : 0;
   let pill = "";
@@ -2092,6 +2095,7 @@ function openProduct(id, push){
   $("#pdpD2").textContent = dateText(1);
   $("#pdpD3").textContent = `${dateText(3)} – ${dateText(5)}`;
   $("#pdpDesc").innerHTML = descHtml(p.desc);
+  renderPdpReviews(p); /* [REVIEWS] */
   const related = PRODUCTS.filter(x => x.cat === p.cat && x.id !== p.id).slice(0, 4);
   const wrap = $("#relatedWrap");
   wrap.innerHTML = related.map(x => cardHTML(x, { buyOnly: true })).join("");
@@ -2806,6 +2810,111 @@ function acMarkRecovered(phone, orderId){
   ["name", "phone", "city"].forEach(function(field){
     var el = form.elements[field];
     if (el) el.addEventListener("input", acScheduleSave);
+  });
+})();
+/* [REVIEWS] (2026-12-12): asal customer reviews + admin approval.
+   Aggregates alag RPC se aate hain (get_public_storefront nahi chhua);
+   fail/timeout ho to admin wala rating/reviews backup chalta rehta hai.
+   Review submit pending jata hai, admin approve kare to dikhta hai.
+   Phone kabhi public nahi dikhta, sirf Verified Buyer badge ke liye hai. */
+var _rvStarPick = 5;
+async function loadReviewAggregates(){
+  try {
+    if (!STORE_ID || !PRODUCTS.length) return;
+    var res = await Promise.race([
+      sb.rpc("get_store_review_aggregates", { p_store_id: STORE_ID }),
+      new Promise(function(resolve){ setTimeout(function(){ resolve({ data: null, error: true }); }, 1500); })
+    ]);
+    if (!res || res.error || !Array.isArray(res.data)) return;
+    var byId = {};
+    res.data.forEach(function(r){ if (r && r.product_id) byId[r.product_id] = r; });
+    PRODUCTS.forEach(function(p){
+      var r = byId[p.id];
+      if (r && Number(r.review_count) > 0){
+        p._realRating = Number(r.avg_rating) || 0;
+        p._realReviews = Number(r.review_count) || 0;
+      }
+    });
+  } catch (e) {}
+}
+function rvDateText(iso){
+  try {
+    var d = new Date(iso);
+    if (!d.getTime()) return "";
+    return d.toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" });
+  } catch (e) { return ""; }
+}
+function rvReviewHtml(r){
+  return '<article class="rv-item"><div class="rv-head"><strong>' + esc(r.customer_name || "Customer") + "</strong>"
+    + (r.verified_buyer ? ' <span class="rv-verified">✓ Verified Buyer</span>' : "")
+    + ' <span class="rv-date">' + esc(rvDateText(r.created_at)) + "</span></div>"
+    + '<p class="stars rv-stars">' + stars(r.rating) + "</p>"
+    + '<p class="rv-text">' + esc(r.review_text || "") + "</p></article>";
+}
+async function renderPdpReviews(p){
+  var list = document.getElementById("pdpReviewsList");
+  var head = document.getElementById("pdpReviewsHead");
+  if (!list || !p) return;
+  if (head) head.textContent = "CUSTOMER REVIEWS (" + reviewsOf(p) + ")";
+  list.innerHTML = '<p class="rv-empty">Reviews load ho rahe hain…</p>';
+  try {
+    var res = await sb.rpc("get_product_reviews", { p_store_id: STORE_ID, p_product_id: p.id });
+    if (pdpId !== p.id) return;
+    if (res.error || !Array.isArray(res.data) || !res.data.length){
+      list.innerHTML = '<p class="rv-empty">Abhi is product ka koi review nahi. Pehla review aap likhein!</p>';
+      return;
+    }
+    list.innerHTML = res.data.map(rvReviewHtml).join("");
+  } catch (e) {
+    if (pdpId === p.id) list.innerHTML = '<p class="rv-empty">Abhi is product ka koi review nahi. Pehla review aap likhein!</p>';
+  }
+}
+function rvSetStars(n){
+  _rvStarPick = Math.max(1, Math.min(5, Number(n) || 5));
+  document.querySelectorAll("[data-rv-star]").forEach(function(b){
+    var on = Number(b.dataset.rvStar) <= _rvStarPick;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-checked", Number(b.dataset.rvStar) === _rvStarPick ? "true" : "false");
+  });
+}
+(function(){
+  var form = document.getElementById("pdpReviewForm");
+  if (!form) return;
+  rvSetStars(5);
+  document.querySelectorAll("[data-rv-star]").forEach(function(b){
+    b.onclick = function(){ rvSetStars(b.dataset.rvStar); };
+  });
+  form.addEventListener("submit", async function(e){
+    e.preventDefault();
+    var msg = document.getElementById("rvMsg");
+    var btn = document.getElementById("rvSubmitBtn");
+    var name = String(form.elements.rvName.value || "").trim();
+    var text = String(form.elements.rvText.value || "").trim();
+    var phoneRaw = String(form.elements.rvPhone.value || "").trim();
+    var phone = phoneRaw.replace(/[^0-9]/g, "");
+    if (/^03[0-9]{9}$/.test(phone)) phone = "92" + phone.slice(1);
+    function fail(t){ if (msg){ msg.textContent = t; msg.className = "rv-msg err"; } }
+    if (name.length < 2){ fail("Baraye meharbani apna naam likhein."); return; }
+    if (text.length < 3){ fail("Review mein kuch alfaaz likhein."); return; }
+    if (phoneRaw && !/^923[0-9]{9}$/.test(phone)){ fail("Mobile number sahi likhein (03XX-XXXXXXX) ya khaali chor dein."); return; }
+    if (!STORE_ID || !pdpId){ fail("Review nahi bheja ja saka, dobara koshish karein."); return; }
+    if (btn) btn.disabled = true;
+    try {
+      var res = await sb.rpc("submit_review", {
+        p_store_id: STORE_ID, p_product_id: pdpId, p_name: name,
+        p_phone: phone || null, p_rating: _rvStarPick, p_text: text
+      });
+      if (res.error || res.data !== true){
+        fail("Review nahi bheja ja saka. Thodi der baad dobara koshish karein.");
+      } else {
+        form.reset();
+        rvSetStars(5);
+        if (msg){ msg.textContent = "Shukriya! Review mil gaya hai, approval ke baad yahan dikhega."; msg.className = "rv-msg ok"; }
+      }
+    } catch (err) {
+      fail("Review nahi bheja ja saka. Thodi der baad dobara koshish karein.");
+    }
+    if (btn) btn.disabled = false;
   });
 })();
 /* ---------- Header, filters, footer, misc ---------- */
