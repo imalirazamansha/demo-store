@@ -1126,3 +1126,14 @@ body:not(.theme-luxury) .arrow-btn:hover{background:var(--sec-title,#0A2B4E);col
 body:not(.theme-luxury) .footer-wave path{fill:var(--wave-fill,#081F38)}
 body.theme-general .footer p,body.theme-fashion .footer p,body.theme-electronics .footer p,body.theme-food .footer p,body.theme-playful .footer p,body.theme-general .footer-links button,body.theme-general .footer-links a,body.theme-fashion .footer-links button,body.theme-fashion .footer-links a,body.theme-electronics .footer-links button,body.theme-electronics .footer-links a,body.theme-food .footer-links button,body.theme-food .footer-links a,body.theme-playful .footer-links button,body.theme-playful .footer-links a,body.theme-general .footer-contact a,body.theme-fashion .footer-contact a,body.theme-electronics .footer-contact a,body.theme-food .footer-contact a,body.theme-playful .footer-contact a,body.theme-general .copy,body.theme-fashion .copy,body.theme-electronics .copy,body.theme-food .copy,body.theme-playful .copy{color:var(--footer-muted,#BFDBFE)}
 body.theme-general .footer-contact .ic,body.theme-fashion .footer-contact .ic,body.theme-electronics .footer-contact .ic,body.theme-food .footer-contact .ic,body.theme-playful .footer-contact .ic{color:var(--footer-muted,#BFDBFE)}
+/* [POLICY-PAGES-STEP6] (2026-12-12): dedicated policy pages (Shipping /
+   Refund / Privacy / Terms / Contact) — popup ki jagah apna page, clean
+   URL ke saath. Typography custom page wali (.custom-page-body) reuse
+   hoti hai; title theme ke section-title rang (Step 5 variables) mein
+   rehta hai, is liye har theme mein sahi lagta hai. */
+#policyPage .section-title{margin-bottom:14px}
+.policy-page-body{color:#475569}
+.policy-contact{margin-top:22px;padding-top:18px;border-top:1.5px solid var(--line,#E2E8F0)}
+.policy-contact p{margin:0 0 10px}
+.policy-contact a{font-weight:700}
+
