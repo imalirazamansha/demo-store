@@ -912,12 +912,12 @@ function renderFooterLinks(){
   if (!box) return;
   const links = (SETTINGS.footer_links || []).filter(l => l && (l.label || l.url));
   if (links.length){
-    if (title) title.textContent = "Quick Links";
+    const helpLbl = document.getElementById("footerHelpLabel"); if (helpLbl) helpLbl.textContent = "Quick Links";
     box.innerHTML = links.map(navLinkHTML).join("") + customPageNavHTML("footer");
     bindAnchors(box);
     bindCustomPageNav(box);
   } else {
-    if (title) title.textContent = "Help & Policies";
+    const helpLbl = document.getElementById("footerHelpLabel"); if (helpLbl) helpLbl.textContent = "Help & Policies";
     box.innerHTML = DEFAULT_HELP_HTML + customPageNavHTML("footer");
     bindPolicyButtons(box);
     bindCustomPageNav(box);
@@ -925,6 +925,21 @@ function renderFooterLinks(){
   /* V5 Phase 4: Luxury footer ne accordions bana liye hon to page links wahan le jao. */
   syncLuxFooterPages();
 }
+
+/* Step 3 (2026-12-12): footer Categories + Help & Policies dropdown accordions — click khole, click band kare. Luxury ke apne accordions hain (renderLuxFooter), ye sirf standard footer columns ke liye hai. */
+(function bindFooterAccordions(){
+  document.querySelectorAll(".foot-acc-btn").forEach(function(btn){
+    btn.onclick = function(){
+      const body = document.getElementById(btn.getAttribute("aria-controls"));
+      if (!body) return;
+      const open = body.hidden;
+      body.hidden = !open;
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      const col = btn.closest(".foot-acc");
+      if (col) col.classList.toggle("open", open);
+    };
+  });
+})();
 
 /* ---------- V2: Homepage sections order + custom sections ---------- */
 const SECTION_NODE_IDS = { hero: "heroSection", trust: "trustSection", categories: "categoriesSection", best_sellers: "bestSection", featured: "featuredSection", reels: "reelsSection", blog: "blogSection", all_products: "shop", promos: "promoSection", hot: "hotSection", new_arrivals: "newSection", deals: "dealsSection", budget: "budgetSection", about: "aboutSection", how_to_order: "howSection", faq: "faqSection", testimonials: "reviewsSection", festive: "festiveSection", unstitched_tabs: "unstitchedSection", readytowear_tabs: "rtwSection", editorial: "editorialSection" }; /* V3.6: ye 3 sections sirf Playful Pop theme ka hissa hain — doosre theme par in ka content chhupa rehta hai, chahe Homepage builder mein visible hon. */ const PLAYFUL_ONLY_SECTIONS = v4OnlySections("playful", ["featured", "blog"]); /* V4 Phase 1: theme-only lists def se (same values, source badla). */ const LUXURY_ONLY_SECTIONS = v4OnlySections("luxury", ["festive", "unstitched_tabs", "readytowear_tabs", "editorial"]);
