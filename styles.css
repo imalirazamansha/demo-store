@@ -1219,6 +1219,24 @@ body:not(.theme-luxury) .float-btn.back-top{background:linear-gradient(135deg,va
 /* Luxury: gold eyebrow/budget label gehra gold, copy grey gehra */
 body.theme-luxury .eyebrow,body.theme-luxury .budget-tile span{color:#8A6D3B}
 body.theme-luxury .copy{color:#666666}
+/* [PAGE-FULLBLEED-FIX] (2026-12-12): page panel ab kinaron tak flush hai.
+   User ne screenshot bhej kar kaha: product page ke gird alag blue (navy)
+   background/frame nahi hona chahiye, pura page halke background wala ho
+   aur kinaro par space na ho. Contrast fix wala panel inset tha
+   (width calc(100% - 24px), upar 18px / neeche 30px margin, gol kinare),
+   is liye peeche ka navy frame ki tarah dikhta tha. Ab .page full-bleed
+   hai: background left/right kinaron tak, header ke neeche aur footer ke
+   upar koi navy gap nahi, border/radius khatam. Andar ka content wahi
+   purani chaudi (1180px wrap, dono taraf 16px) mein centered rehta hai —
+   padding-inline wohi hisaab hai. Upar/neeche ki jagah margin ki jagah
+   padding mein hai (42px / 84px = purana margin + padding), taa ke
+   content ki jagah bilkul na badle. Rang bilkul waisay hi hain jo
+   contrast fix mein thay, sirf frame gaya hai. Homepage nahi chhua. */
+body:not(.theme-luxury) .page,body.theme-luxury .page{width:100%;max-width:none;margin:0;border:0;border-radius:0;padding-top:42px;padding-bottom:84px;padding-left:max(16px,calc((100% - 1180px) / 2 + 16px));padding-right:max(16px,calc((100% - 1180px) / 2 + 16px))}
+/* Footer wave ka peeche wala rang bhi page ke tint jaisa ho jab koi .page
+   khula ho, taa ke panel aur footer ke darmiyan safed patti na aaye.
+   Homepage par wave waisi hi safed rehti hai. */
+body:not(.theme-luxury):has(> .page:not([hidden])) .footer-wave{background:var(--sec-tint,#F4FAF7)}
 
 
 
