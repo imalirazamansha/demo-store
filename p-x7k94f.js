@@ -1458,6 +1458,12 @@ function prodCard(p){
     <label>↕️ Images ki tartib (pehli = main)</label><div class="img-order" data-img-order style="display:flex;gap:8px;flex-wrap:wrap"></div>
     <p class="hint">Desktop par image ko drag karke aage-peeche karein, mobile par ▲▼ buttons dabayein; kisi image ko hatane ke liye us par ✕ dabayein — Save par pakki hogi (Storage se bhi delete ho jayegi). Pehli image main hogi, baaki gallery mein swipe hongi.</p><label>Description</label><textarea data-f="desc" rows="6">${esc(p.desc||"")}</textarea>
     <p class="hint">Ye text product page par 'Product Details' mein nazar aayega — khaali line chorne se naya paragraph banta hai.</p>
+    <div class="row2">
+      <div><label>🔎 SEO Title (Google ke liye — khaali = auto)</label><input data-f="seo_title" maxlength="70" value="${esc(p.seo_title || "")}" placeholder="Khaali = product naam + store naam"></div>
+      <div><label>🚫 Google mein na dikhayein</label><label class="checkline" style="margin-top:2px"><input data-f="seo_noindex" type="checkbox" ${p.seo_noindex ? "checked" : ""}> Is product ko Google search se chhupayein</label></div>
+    </div>
+    <label>🔎 SEO Description (Google ke liye — khaali = auto)</label><textarea data-f="seo_description" rows="2" maxlength="200" placeholder="Khaali = description ke pehle alfaaz khud lag jayenge">${esc(p.seo_description || "")}</textarea>
+    <p class="hint">SEO Title/Description Google search mein product ke neeche dikhte hain. Khaali chor dein to khud ban jayenge — sirf tab bharein jab apne alfaaz chahiye hon. Title 70 aur Description 200 haroof tak.</p>
     <div class="actions">
       <button class="btn small" data-save="${p.id}"> <svg class="ic" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg> Save</button>
       <button class="btn small danger" data-del="${p.id}">Delete</button>
@@ -1544,6 +1550,16 @@ function renderImgOrder(card){
     });
   });
 }
+/* [PRODUCT-SEO] (2026-12-12): SEO text saaf karein — HTML tags hatayein,
+   zyada spaces aik karein, limit tak kaatein. Khaali = null (storefront auto
+   title/description banayega). */
+function cleanSeoText(v, max){
+  var s = String(v == null ? "" : v).replace(/<[^>]*>/g, " ");
+  s = s.split(String.fromCharCode(10)).join(" ").split(String.fromCharCode(13)).join(" ").split(String.fromCharCode(9)).join(" ");
+  while (s.indexOf("  ") !== -1) s = s.split("  ").join(" ");
+  s = s.trim().slice(0, max);
+  return s || null;
+}
 /* HQ-A-13: product form client-side validation — naam, price, discount %, stock. */
 function validateProductForm(card, get){
   const errs = [];
@@ -1557,6 +1573,9 @@ function validateProductForm(card, get){
   if (stock !== "in" && stock !== "out") errs.push("Stock 'In Stock' ya 'Out of Stock' hona chahiye.");
    const ilRaw = get("items_left").trim();
    if (ilRaw !== "" && (!/^\d+$/.test(ilRaw) || parseInt(ilRaw) < 1 || parseInt(ilRaw) > 100)) errs.push("Items left poora number (1–100) hona chahiye.");
+  /* [PRODUCT-SEO] lambai ki had — database par bhi yehi check hai. */
+  if (get("seo_title").trim().length > 70) errs.push("SEO Title 70 haroof se zyada nahi ho sakta.");
+  if (get("seo_description").trim().length > 200) errs.push("SEO Description 200 haroof se zyada nahi ho sakti.");
   return errs;
 }
 /* F-17: discount_pct likha ho lekin price us hisaab se kam na hua ho to
@@ -1671,6 +1690,7 @@ function bindProdCards(wrap){
       active: get("active") === "true",
       img: imageUrl, gallery: Array.from(card.querySelectorAll('[data-gallery-wrap] input')).map(el => el.value.trim()).filter(Boolean),
       desc: get("desc").trim(), fabric: get("fabric").trim() || null, options: { sizes: parseSizes(get("sizes")), colors: parseColors(get("colors")), items_left: ilNum },
+      seo_title: cleanSeoText(get("seo_title"), 70), seo_description: cleanSeoText(get("seo_description"), 200), seo_noindex: !!card.querySelector('[data-f="seo_noindex"]').checked,
     };
     const { error } = await sb.from("products").update(payload).eq("id", +b.dataset.save).eq("store_id", STORE_ID);
     if (error) {
