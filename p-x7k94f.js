@@ -12,8 +12,8 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const $ = s => document.querySelector(s);
 const fmt = n => "Rs." + Number(n || 0).toLocaleString("en-PK");
-const STATUSES = ["Pending", "Confirmed", "Shipped", "Delivered", "Cancelled"];
-const STATUS_COLORS = { Pending: "#f59e0b", Confirmed: "#3b82f6", Shipped: "#8b5cf6", Delivered: "#22C55E", Cancelled: "#EF4444" };
+const STATUSES = ["Pending", "Confirmed", "Shipped", "Delivered", "Returned", "Cancelled"]; /* [ORDER-STATUS] Returned = parcel wapas aaya (COD refuse/not received) */
+const STATUS_COLORS = { Pending: "#f59e0b", Confirmed: "#3b82f6", Shipped: "#8b5cf6", Delivered: "#22C55E", Returned: "#f97316", Cancelled: "#EF4444" };
 const PLACEHOLDER_IMG = "https://placehold.co/600x400/eef6fa/0A2B4E?text=No+Image";
 /* ---------- V2: Appearance (fonts / theme) + Homepage sections ---------- */
 /* font_family settings mein OBJECT save hota hai: { name, stack, google } —
@@ -769,16 +769,35 @@ function renderOrders(){
       ${showPayCol ? `<td>${paymentCellHtml(o)}</td>` : ""}
       <td style="white-space:nowrap">${SHOW_DELETED_ORDERS
         ? (effRole() === "owner" ? `<button class="btn small" data-restore-order="${o.id}">↩ Restore</button>` : "")
-        : `<button class="btn small ghost" data-edit-order="${o.id}">✎ Edit</button>${effRole() === "owner" ? ` <button class="btn small danger" data-del-order="${o.id}">Delete</button>` : ""}`}</td>
+        : `<button class="btn small ghost" data-wa-order="${o.id}" title="Customer ko WhatsApp karein">💬</button> <button class="btn small ghost" data-edit-order="${o.id}">✎ Edit</button>${effRole() === "owner" ? ` <button class="btn small danger" data-del-order="${o.id}">Delete</button>` : ""}`}</td>
     </tr>`; }).join("")}</tbody></table>`;
   wrap.querySelectorAll("[data-edit-order]").forEach(b => b.onclick = () => openOrderEdit(+b.dataset.editOrder));
   wrap.querySelectorAll("tbody tr[data-order]").forEach(tr => tr.onclick = e => {
     if (e.target.closest("button, select, input, a, label")) return;
     openOrderDetails(+tr.dataset.order);
   });
+  /* [ORDER-STATUS] Customer ko one-tap WhatsApp (order confirm ke liye).
+     Phone normalize: 03xx -> 923xx, +92/92 waisa hi. */
+  wrap.querySelectorAll("[data-wa-order]").forEach(b => b.onclick = () => {
+    const o = ORDERS_CACHE.find(x => x.id === +b.dataset.waOrder);
+    if (!o) return;
+    let d = String(o.phone || "").replace(/[^0-9]/g, "");
+    if (d.indexOf("0") === 0) d = "92" + d.slice(1);
+    if (!d){ showToast("Customer ka phone number nahi hai.", "err"); return; }
+    const nl = String.fromCharCode(10);
+    const msg = ["Assalam o Alaikum " + (o.customer_name || "") + "!", (STORE_NAME || "Store") + " se aap ka order #" + o.id + " mila hai.", "Total (COD): " + fmt(o.total), "Baraye meharbani order confirm kar dein. Shukriya!"].join(nl);
+    window.open("https://wa.me/" + d + "?text=" + encodeURIComponent(msg), "_blank");
+  });
   wrap.querySelectorAll("[data-status]").forEach(sel => sel.onchange = async () => {
     const { error } = await sb.rpc("update_order_status", { p_order_id: +sel.dataset.status, p_status: sel.value });
-    if (error) showToast("Status update fail: " + error.message, "err"); else { await loadOrders(); loadDashboard(); showToast("✅ Order status update ho gaya.", "ok"); }
+    if (error){
+      /* [ORDER-STATUS] Server transition rok de to Roman Urdu wajah + purana status wapas. */
+      const m = String(error.message || "");
+      showToast(m.indexOf("INVALID_STATUS_TRANSITION") !== -1
+        ? "Ye status is tartib se nahi badal sakta. Sahi tartib: Pending, phir Confirmed, phir Shipped, phir Delivered ya Returned. Cancel sirf Pending/Confirmed se hota hai."
+        : "Status update fail: " + m, "err");
+      await loadOrders();
+    } else { await loadOrders(); loadDashboard(); showToast("✅ Order status update ho gaya.", "ok"); }
   });
   wrap.querySelectorAll("[data-del-order]").forEach(b => b.onclick = async () => {
     /* D-1: soft-delete — order list se hat jayega lekin restore ho sakega
@@ -1101,7 +1120,8 @@ function openOrderDetails(id){
     ${disc > 0 ? `<div class="od-sumrow"><span>Discount${meta.coupon ? ` (🎟️ ${esc(meta.coupon)})` : ""}</span><strong>− ${fmt(disc)}</strong></div>` : ""}
     <div class="od-sumrow total"><span>Total</span><strong>${fmt(storedTotal)}</strong></div>
   </div>
-  ${computed !== storedTotal ? `<p class="hint">Note: items ke hisaab se ${fmt(computed)} banta hai — Total haath se ${fmt(storedTotal)} likha gaya hai.</p>` : ""}`;
+  ${computed !== storedTotal ? `<p class="hint">Note: items ke hisaab se ${fmt(computed)} banta hai — Total haath se ${fmt(storedTotal)} likha gaya hai.</p>` : ""}
+  ${Array.isArray(o.status_history) && o.status_history.length ? `<label style="font-size:12px;font-weight:700;color:var(--muted)">Status history</label><div>${o.status_history.slice().reverse().map(h => `<div style="font-size:13px;padding:3px 0"><strong>${esc(h.from || "—")} → ${esc(h.to || "—")}</strong> <small style="color:var(--muted)">${h.at ? esc(new Date(h.at).toLocaleString("en-PK",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})) : ""}${h.by ? " • " + esc(h.by) : ""}</small></div>`).join("")}</div>` : ""}`;
 $("#orderDetailsModal").classList.remove("hidden");
 const cb = $("#odCloseBtn");
 if (cb) cb.focus({ preventScroll: true });
