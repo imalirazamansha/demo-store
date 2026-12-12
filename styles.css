@@ -1237,6 +1237,36 @@ body:not(.theme-luxury) .page,body.theme-luxury .page{width:100%;max-width:none;
    khula ho, taa ke panel aur footer ke darmiyan safed patti na aaye.
    Homepage par wave waisi hi safed rehti hai. */
 body:not(.theme-luxury):has(> .page:not([hidden])) .footer-wave{background:var(--sec-tint,#F4FAF7)}
+/* [REVIEWS] (2026-12-12): PDP customer reviews + form. Rang theme vars se,
+   PDP contrast rules ke mutabiq (halka panel, gehra text); Luxury safed panel. */
+.pdp-reviews{margin-top:30px;background:var(--soft,#FFFFFF);border:1px solid var(--line,#E2E8F0);border-radius:20px;padding:22px 20px;color:var(--trust-text,#0A2B4E)}
+.pdp-reviews .section-title{margin-bottom:14px}
+.rv-item{border-top:1px solid var(--line,#E2E8F0);padding:14px 0}
+.rv-item:first-child{border-top:0;padding-top:2px}
+.rv-head strong{color:var(--sec-title,#0A2B4E)}
+.rv-verified{color:var(--sec-eyebrow,#15803D);font-weight:800;font-size:12.5px}
+.rv-date{color:var(--trust-span,#475569);font-size:12.5px}
+.rv-stars{margin:4px 0}
+.rv-text{color:var(--trust-text,#0A2B4E);line-height:1.65;font-size:15px;overflow-wrap:break-word}
+.rv-empty{color:var(--trust-span,#475569);font-size:15px}
+.rv-form{margin-top:20px;border-top:1px solid var(--line,#E2E8F0);padding-top:18px;display:grid;gap:12px}
+.rv-form h3{color:var(--sec-title,#0A2B4E);margin:0}
+.rv-form label{display:grid;gap:6px;font-weight:700;font-size:14px;color:var(--sec-title,#0A2B4E)}
+.rv-form input,.rv-form textarea{padding:11px 12px;border:1.5px solid var(--line,#CBD5E1);border-radius:10px;font-size:15px;background:#FFFFFF;color:#0A2B4E;width:100%;box-sizing:border-box}
+.rv-star-pick{display:flex;gap:4px}
+.rv-star-pick button{border:0;background:none;font-size:32px;line-height:1;padding:2px;color:#CBD5E1;cursor:pointer}
+.rv-star-pick button.on{color:#B45309}
+.rv-hint{color:var(--trust-span,#475569);font-size:13px;margin:0}
+.rv-msg{margin:0;font-size:14px;font-weight:700}
+.rv-msg.ok{color:var(--sec-eyebrow,#15803D)}
+.rv-msg.err{color:#B91C1C}
+body.theme-luxury .pdp-reviews{background:#FFFFFF;border-color:#EAE2D2;border-radius:4px;color:#111111}
+body.theme-luxury .rv-head strong,body.theme-luxury .rv-form h3,body.theme-luxury .rv-form label{color:#16130E}
+body.theme-luxury .rv-text{color:#16130E}
+body.theme-luxury .rv-verified{color:#0B3D2E}
+body.theme-luxury .rv-date,body.theme-luxury .rv-empty,body.theme-luxury .rv-hint{color:#666666}
+body.theme-luxury .rv-form input,body.theme-luxury .rv-form textarea{border-color:#EAE2D2;border-radius:4px;color:#16130E}
+body.theme-luxury .rv-star-pick button.on{color:#8A6D3B}
 
 
 
