@@ -856,6 +856,7 @@ function applyAnimations(){
   document.body.classList.toggle("no-anim", off);
   if (off) $$(".reveal").forEach(el => el.classList.add("in"));
   setupCatRail();
+  setupTrustRail();
 }
 
 /* ---------- V2: Socials (footer icon buttons) ---------- */
@@ -1108,47 +1109,103 @@ function setupCatRail(){
   }
 }
 
-/* [SHOPBYCAT-STEP6-FIX] (2026-12-11): auto-scroll engine v2 — setInterval
-   (50ms tick, 2.75px = 55px/s) scrollLeft aage badhata hai. rAF loop
-   cloud browser par throttle ho jata tha, aur scroll-snap har chhoti
-   advance ko wapas kheench leta tha. Tick se pehle scrollSnapType="none"
-   (snap band), user interaction par "" (CSS snap wapas) — manual swipe
-   ko snap milta hai, auto-scroll ko nahi. Duplicate set ki wajah se
-   aadhe par wapas jump seamless hai. Ungli se swipe / hover par 2.5s
-   ke liye rukta hai, phir khud chal padta hai. */
-let catAutoTimer = null, catAutoUserAt = 0, catAutoHover = false;
-function catAutoTick(){
-  const vp = $("#catTiles");
-  const rail = vp && vp.querySelector(".cat-rail");
-  if (!vp || !rail || !vp.classList.contains("marquee-on")){ if (vp) vp.style.scrollSnapType = ""; stopCatAutoScroll(); return; }
-  const idle = performance.now() - catAutoUserAt > 2500;
- const r = vp.getBoundingClientRect();
-  const inView = r.bottom > 0 && r.top < window.innerHeight;
-  if (idle && !catAutoHover && !document.hidden && inView){
-    const half = rail.scrollWidth / 2;
-    if (half > 0){
-      vp.style.scrollSnapType = "none";
-      let x = vp.scrollLeft + 2.75;
-      if (x >= half) x -= half;
-      vp.scrollLeft = x;
-    }
+/* [SLIDERS-STEP4] (2026-12-12): shared smooth auto-slide engine — Shop by
+   Category aur trust cards dono ke liye. Pehle category rail setInterval
+   (50ms tick, 2.75px jump = 20 updates/sec) se chalti thi: 60Hz phone par
+   position har teesre frame par aik saath 2.75px kudti thi, is liye slide
+   shaky lagti thi. Ab requestAnimationFrame har display frame par chalta
+   hai, position fractional variable (pos) mein accumulate hoti hai
+   (55px/s = 60fps par 0.92px/frame, 120fps par 0.46px/frame), aur dt
+   clamp (max 50ms) tab-switch ke baad jump rokta hai. Scroll-snap auto ke
+   dauran "none" rehta hai (warna snap har chhoti advance wapas kheench
+   leta hai — S6b wala trap); user interaction par snap wapas CSS par.
+   Finger swipe / wheel / focus par 2.5s pause, hover / off-screen /
+   hidden tab par pause, phir khud resume. Duplicate sets ki wajah se
+   loop width par wrap seamless hai. */
+function slideRailState(vp){
+  if (!vp._slide4){
+    vp._slide4 = { raf: null, last: 0, pos: null, userAt: 0, hover: false, focus: false, inView: true, loop: 0, repeats: 2, railSel: "", onClass: "", bound: false, io: null };
   }
+  return vp._slide4;
+}
+function slideRailLoop(vp, st){
+  if (st.loop > 0) return st.loop;
+  const rail = vp.querySelector(st.railSel);
+  if (!rail || !st.repeats) return 0;
+  st.loop = rail.scrollWidth / st.repeats;
+  return st.loop;
+}
+function slideRailFrame(vp, now){
+  const st = slideRailState(vp);
+  st.raf = requestAnimationFrame(function(t){ slideRailFrame(vp, t); });
+  if (!vp.isConnected || !vp.classList.contains(st.onClass)){ stopSlideRail(vp); return; }
+  const dt = st.last ? Math.min(50, Math.max(0, now - st.last)) : 16.7;
+  st.last = now;
+  if (st.hover || st.focus || !st.inView || document.hidden || (now - st.userAt <= 2500)){ st.pos = vp.scrollLeft; return; }
+  if (st.pos === null || Math.abs(vp.scrollLeft - st.pos) > 2) st.pos = vp.scrollLeft;
+  const loop = slideRailLoop(vp, st);
+  if (!(loop > 0)) return;
+  vp.style.scrollSnapType = "none";
+  st.pos += (55 * dt) / 1000;
+  while (st.pos >= loop) st.pos -= loop;
+  while (st.pos < 0) st.pos += loop;
+  vp.scrollLeft = st.pos;
+}
+function bindSlideRail(vp){
+  const st = slideRailState(vp);
+  if (st.bound) return;
+  st.bound = true;
+  const user = function(){ st.userAt = performance.now(); vp.style.scrollSnapType = ""; st.pos = vp.scrollLeft; };
+  ["pointerdown", "touchstart", "wheel"].forEach(function(ev){ vp.addEventListener(ev, user, { passive: true }); });
+  ["pointerup", "pointercancel", "touchend", "touchcancel"].forEach(function(ev){ vp.addEventListener(ev, user, { passive: true }); });
+  vp.addEventListener("scroll", function(){
+    if (st.pos !== null && Math.abs(vp.scrollLeft - st.pos) > 2){ st.userAt = performance.now(); st.pos = vp.scrollLeft; }
+  }, { passive: true });
+  vp.addEventListener("mouseenter", function(){ if (window.matchMedia && window.matchMedia("(hover: hover)").matches) st.hover = true; });
+  vp.addEventListener("mouseleave", function(){ st.hover = false; });
+  vp.addEventListener("focusin", function(){ st.focus = true; });
+  vp.addEventListener("focusout", function(){ st.focus = false; st.userAt = performance.now(); });
+  window.addEventListener("resize", function(){ st.loop = 0; st.pos = vp.scrollLeft; }, { passive: true });
+  if ("IntersectionObserver" in window){
+    st.io = new IntersectionObserver(function(entries){ entries.forEach(function(e){ st.inView = e.isIntersecting; }); }, { threshold: 0 });
+    st.io.observe(vp);
+  }
+  if (document.fonts && document.fonts.ready && document.fonts.ready.then){
+    document.fonts.ready.then(function(){ st.loop = 0; });
+  }
+}
+function startSlideRail(vp, railSel, onClass, repeats){
+  if (!vp) return;
+  const st = slideRailState(vp);
+  st.railSel = railSel;
+  st.onClass = onClass;
+  st.repeats = repeats || 2;
+  st.loop = 0;
+  st.pos = vp.scrollLeft;
+  st.last = 0;
+  st.userAt = performance.now() - 2501;
+  bindSlideRail(vp);
+  if (st.raf === null) st.raf = requestAnimationFrame(function(t){ slideRailFrame(vp, t); });
+}
+function stopSlideRail(vp){
+  if (!vp || !vp._slide4) return;
+  const st = vp._slide4;
+  if (st.raf !== null){ cancelAnimationFrame(st.raf); st.raf = null; }
+  st.last = 0;
+  st.pos = null;
+  vp.style.scrollSnapType = "";
 }
 function startCatAutoScroll(){
-  const vp = $("#catTiles");
-  if (!vp || catAutoTimer !== null) return;
-  if (vp.dataset.catAuto !== "1"){
-    vp.dataset.catAuto = "1";
-    ["pointerdown", "touchstart", "wheel"].forEach(ev => vp.addEventListener(ev, () => { catAutoUserAt = performance.now(); vp.style.scrollSnapType = ""; }, { passive: true }));
-    vp.addEventListener("pointerup", () => { catAutoUserAt = performance.now(); vp.style.scrollSnapType = ""; }, { passive: true });
-    vp.addEventListener("mouseenter", () => { catAutoHover = true; });
-    vp.addEventListener("mouseleave", () => { catAutoHover = false; });
-  }
-  catAutoUserAt = 0;
-  catAutoTimer = setInterval(catAutoTick, 50);
+  startSlideRail(document.getElementById("catTiles"), ".cat-rail", "marquee-on", 2);
 }
 function stopCatAutoScroll(){
-  if (catAutoTimer !== null){ clearInterval(catAutoTimer); catAutoTimer = null; }
+  stopSlideRail(document.getElementById("catTiles"));
+}
+function setupTrustRail(){
+  const vp = document.querySelector("#trustSection .trust-grid");
+  if (!vp) return;
+  if (vp.classList.contains("trust-slide-on")) startSlideRail(vp, ".trust-rail", "trust-slide-on", 4);
+  else stopSlideRail(vp);
 }
 /* ---------- Product cards & sections ---------- */
 function cardHTML(p, opts = {}){
@@ -1371,7 +1428,22 @@ function renderTrust(){
   const wrap = document.querySelector("#trustSection .trust-grid");
   if (!wrap) return;
   const list = (SETTINGS && Array.isArray(SETTINGS.trustItems)) ? SETTINGS.trustItems : [];
-  const html = list.map((t, i) => `<div>${icon(TRUST_ICONS[i % TRUST_ICONS.length])}<strong>${esc(t.title)}</strong><span>${esc(t.sub)}</span></div>`).join(""); /* V3.6: Playful Pop par trust strip auto-scrolling marquee hai (seamless loop ke liye items do dafa); baaqi themes par wahi purana grid. */ wrap.innerHTML = (isPlayful() && list.length > 1) ? html + html : html;
+  const item = function(t, i, hidden){
+    return '<div' + (hidden ? ' aria-hidden="true"' : '') + '>' + icon(TRUST_ICONS[i % TRUST_ICONS.length]) + "<strong>" + esc(t.title) + "</strong><span>" + esc(t.sub) + "</span></div>";
+  };
+  const html = list.map(function(t, i){ return item(t, i, false); }).join("");
+  const dup = list.map(function(t, i){ return item(t, i, true); }).join("");
+  /* [SLIDERS-STEP4] (2026-12-12): trust cards har theme mein auto-slide
+     (pehle sirf Playful par CSS marquee thi, swipe bhi nahi hoti thi).
+     Motion allowed ho aur 1 se zyada card hon to rail banta hai: asal set
+     + 3 duplicate sets (aria-hidden) taa ke loop width viewport se chhoti
+     ho tab bhi wrap seamless rahe. Animations off / reduced-motion par
+     wahi purana grid (desktop 4, mobile 2x2), koi slide nahi. */
+  const off = SETTINGS.animations === false || REDUCED_MOTION;
+  const slide = !off && list.length > 1;
+  wrap.classList.toggle("trust-slide-on", slide);
+  wrap.innerHTML = slide ? '<div class="trust-rail">' + html + dup + dup + dup + '</div>' : html;
+  setupTrustRail();
 }
 function bindBudgetTiles(){
   $$("#budgetSection [data-budget]").forEach(b => b.onclick = () => {
