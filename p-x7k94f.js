@@ -189,7 +189,7 @@ const ADMIN_DEFAULT_SETTINGS = {
   live_interval_sec: 5,
   live_stock_show: true,
   live_stock_limit: 5,
-  /* V3.6: Instagram reels + blog */ instaHandle: "", instaReels: [], blogPosts: [], showReels: true, showBlog: true, /* V3.9: fashion options + editable section/PDP text */ showSizes: true, showColors: true, showDisclaimer: true, sectionText: {}, pdpText: { details: "", related: "", delivery: "" }, /* V3.10: Luxury theme content (Festive tiles, Collection tabs, Editorial banner) */ luxuryTiles: [], luxuryTabs: [], luxuryBanner: { img: "", eyebrow: "", title: "", button: "", cat: "" }, /* V3.11: Ready To Wear tabs + Editorial slider banners */ luxuryRtwTabs: [], luxuryBanners: [], collectionPages: [], /* --- V5 Phase 4: custom pages --- */ customPages: [], /* --- V5 Phase 5: Meta + custom code (har theme) --- */ meta: { pixelId: "", capiEnabled: false, testEventCode: "", hasCapiToken: false, capiTokenLast4: "" }, customCode: { head: "", body: "" }, webtools: { ga4Id: "", tiktokPixelId: "", gtmId: "", clarityId: "", gscVerification: "" }, waMessages: { orderConfirm: "", greeting: "", confirmEnabled: true }, sections: { best: true, hot: true, arrivals: true, deals: true, budget: true, about: true, howto: true, faq: true, reviews: true, promos: true },
+  /* V3.6: Instagram reels + blog */ instaHandle: "", instaReels: [], blogPosts: [], showReels: true, showBlog: true, /* V3.9: fashion options + editable section/PDP text */ showSizes: true, showColors: true, showDisclaimer: true, sectionText: {}, pdpText: { details: "", related: "", delivery: "" }, /* V3.10: Luxury theme content (Festive tiles, Collection tabs, Editorial banner) */ luxuryTiles: [], luxuryTabs: [], luxuryBanner: { img: "", eyebrow: "", title: "", button: "", cat: "" }, /* V3.11: Ready To Wear tabs + Editorial slider banners */ luxuryRtwTabs: [], luxuryBanners: [], collectionPages: [], /* --- V5 Phase 4: custom pages --- */ customPages: [], /* --- V5 Phase 5: Meta + custom code (har theme) --- */ meta: { pixelId: "", capiEnabled: false, testEventCode: "", hasCapiToken: false, capiTokenLast4: "" }, customCode: { head: "", body: "" }, webtools: { ga4Id: "", tiktokPixelId: "", gtmId: "", clarityId: "", gscVerification: "" }, waMessages: { orderConfirm: "", greeting: "", confirmEnabled: true }, reviewsEnabled: true, /* [REVIEWS-TOGGLE] default on */ sections: { best: true, hot: true, arrivals: true, deals: true, budget: true, about: true, howto: true, faq: true, reviews: true, promos: true },
   policies: { shipping: "", refund: "", privacy: "", terms: "", contact: "" },
   profile: { logo_url: "", email: "", phone: "", address: "" },
   /* V2 keys — storefront inhein consume karega (Part B) */
@@ -2317,6 +2317,7 @@ function mergeAdminSettings(raw){
   if (Array.isArray(raw.trustItems)) out.trustItems = raw.trustItems.filter(x => x && typeof x === "object").map(x => ({ title: cs(x.title), sub: cs(x.sub) })); /* V3.6: Instagram reels + blog */ if (typeof raw.instaHandle === "string") out.instaHandle = raw.instaHandle.trim(); if (Array.isArray(raw.instaReels)) out.instaReels = raw.instaReels.filter(x => x && typeof x === "object").map(x => ({ user: cs(x.user), avatar: cs(x.avatar), video: cs(x.video), poster: cs(x.poster), title: cs(x.title) })); if (Array.isArray(raw.blogPosts)) out.blogPosts = raw.blogPosts.filter(x => x && typeof x === "object").map(x => ({ title: cs(x.title), excerpt: cs(x.excerpt), img: cs(x.img), link: cs(x.link) })); if (typeof raw.showReels === "boolean") out.showReels = raw.showReels; if (typeof raw.showBlog === "boolean") out.showBlog = raw.showBlog; /* V3.9: fashion toggles + section/PDP text. */ if (typeof raw.showSizes === "boolean") out.showSizes = raw.showSizes; if (typeof raw.showColors === "boolean") out.showColors = raw.showColors; if (typeof raw.showDisclaimer === "boolean") out.showDisclaimer = raw.showDisclaimer; if (raw.sectionText && typeof raw.sectionText === "object"){ SECTION_TEXT_KEYS_ADMIN.forEach(k => { const v = raw.sectionText[k]; if (v && typeof v === "object") out.sectionText[k] = { eyebrow: String(v.eyebrow || ""), title: String(v.title || "") }; }); } if (raw.pdpText && typeof raw.pdpText === "object"){ ["details", "related", "delivery"].forEach(k => { if (typeof raw.pdpText[k] === "string") out.pdpText[k] = raw.pdpText[k]; }); } const luxCs = v => String(v || ""); if (Array.isArray(raw.luxuryTiles)) out.luxuryTiles = raw.luxuryTiles.filter(x => x && typeof x === "object").map(x => ({ label: luxCs(x.label), cat: luxCs(x.cat), img: luxCs(x.img) })).filter(x => x.label || x.cat || x.img).slice(0, 4); if (Array.isArray(raw.luxuryTabs)) out.luxuryTabs = raw.luxuryTabs.filter(x => x && typeof x === "object").map(x => ({ label: luxCs(x.label), cat: luxCs(x.cat) })).filter(x => x.label || x.cat).slice(0, 4); if (raw.luxuryBanner && typeof raw.luxuryBanner === "object"){ ["img", "eyebrow", "title", "button", "cat"].forEach(k => { if (typeof raw.luxuryBanner[k] === "string") out.luxuryBanner[k] = raw.luxuryBanner[k]; }); } if (Array.isArray(raw.luxuryRtwTabs)) out.luxuryRtwTabs = raw.luxuryRtwTabs.filter(x => x && typeof x === "object").map(x => ({ label: luxCs(x.label), cat: luxCs(x.cat) })).filter(x => x.label || x.cat).slice(0, 4); if (Array.isArray(raw.collectionPages)) out.collectionPages = raw.collectionPages.filter(x => x && typeof x === "object").map(x => ({ cat: luxCs(x.cat), title: luxCs(x.title), subtitle: luxCs(x.subtitle), img: luxCs(x.img) })).filter(x => x.cat).slice(0, 12); if (Array.isArray(raw.customPages)) out.customPages = raw.customPages.filter(x => x && typeof x === "object").map(x => ({ slug: String(x.slug || "").trim().toLowerCase(), title: luxCs(x.title), body: String(x.body || "").slice(0, 20000), seoTitle: luxCs(x.seoTitle), showInHeader: x.showInHeader === true, showInFooter: x.showInFooter === true })).filter(x => x.slug).slice(0, 20); /* V5 Phase 5: Meta + custom code — whitelist rebuild; capiToken yahan KABHI nahi (wo store_meta_secrets mein hai, Part B). */ if (raw.meta && typeof raw.meta === "object"){ out.meta = { pixelId: String(raw.meta.pixelId || "").replace(/[^0-9]/g, "").slice(0, 20), capiEnabled: raw.meta.capiEnabled === true, testEventCode: String(raw.meta.testEventCode || "").slice(0, 64), hasCapiToken: raw.meta.hasCapiToken === true, capiTokenLast4: String(raw.meta.capiTokenLast4 || "").slice(-4) }; } if (raw.customCode && typeof raw.customCode === "object"){ out.customCode = { head: String(raw.customCode.head || "").slice(0, 50000), body: String(raw.customCode.body || "").slice(0, 50000) }; }
   if (raw.webtools && typeof raw.webtools === "object"){ out.webtools = wtSanitize(raw.webtools); } /* [WEB-TOOLS] */
   if (raw.waMessages && typeof raw.waMessages === "object"){ out.waMessages = waMsgSanitize(raw.waMessages); } /* [WA-MESSAGE] */
+  if (raw.reviewsEnabled === false) out.reviewsEnabled = false; /* [REVIEWS-TOGGLE] sirf asal false band, missing/ghalat = on */
   if (typeof raw.whatsapp_number === "string") out.whatsapp_number = raw.whatsapp_number.trim();
   /* [FLAT-FEE] Store-level flat delivery fee: plain non-negative integer, else unset. */
   if (typeof raw.delivery_fee_flat === "number" && isFinite(raw.delivery_fee_flat)) out.delivery_fee_flat = Math.max(0, Math.floor(raw.delivery_fee_flat));
@@ -2674,6 +2675,7 @@ function fillSettings(s){
   var _waO = document.getElementById("setWaOrderMsg"); if (_waO) _waO.value = (s.waMessages || {}).orderConfirm || ""; /* [WA-MESSAGE] */
   var _waG = document.getElementById("setWaGreeting"); if (_waG) _waG.value = (s.waMessages || {}).greeting || "";
   var _waT = document.getElementById("setWaConfirmEnabled"); if (_waT) _waT.checked = (s.waMessages || {}).confirmEnabled !== false; /* [WA-TOGGLE] */
+  var _rvT = document.getElementById("rvEnabledToggle"); if (_rvT){ _rvT.checked = s.reviewsEnabled !== false; _rvT.disabled = effRole() === "staff"; } /* [REVIEWS-TOGGLE] staff badal nahi sakta */
   const dff = $("#setDeliveryFeeFlat"); if (dff) dff.value = (s.delivery_fee_flat === null || s.delivery_fee_flat === undefined) ? "" : String(s.delivery_fee_flat);
   const fdm = $("#setFreeDeliveryMin"); if (fdm) fdm.value = (s.free_delivery_min === null || s.free_delivery_min === undefined) ? "" : String(s.free_delivery_min);
   /* [LIVE-COUNTER] Live counter inputs — numbers String, khaali jab null/undefined; checkboxes checked jab value !== false. */
@@ -3700,6 +3702,7 @@ async function persistAllSettings(){
     data.about_text = ((contentFilled && $("#cntAboutText")) ? $("#cntAboutText").value.trim() : $("#setAboutText").value.trim()) || ADMIN_DEFAULT_SETTINGS.about_text;
     data.whatsapp_number = $("#setWhatsapp").value.trim();
     data.waMessages = waMsgSanitize({ orderConfirm: document.getElementById("setWaOrderMsg") ? document.getElementById("setWaOrderMsg").value : "", greeting: document.getElementById("setWaGreeting") ? document.getElementById("setWaGreeting").value : "", confirmEnabled: document.getElementById("setWaConfirmEnabled") ? document.getElementById("setWaConfirmEnabled").checked : true }); /* [WA-MESSAGE] [WA-TOGGLE] */
+    data.reviewsEnabled = document.getElementById("rvEnabledToggle") ? document.getElementById("rvEnabledToggle").checked : data.reviewsEnabled !== false; /* [REVIEWS-TOGGLE] */
     /* [FLAT-FEE] Flat delivery fee: khaali = unset (per-product-once fallback); 0 = FREE. Invalid input => unset (safe). */
     const dffRaw = $("#setDeliveryFeeFlat") ? $("#setDeliveryFeeFlat").value.trim() : "";
     const dffNum = parseInt(dffRaw, 10);
@@ -3873,7 +3876,7 @@ async function persistAllSettings(){
        meta/customCode server par strip hote hain; direct upsert ab
        Owner/Admin-only policy par band hai). */
     const savePayload = JSON.parse(JSON.stringify(data));
-    if (effRole() === "staff"){ delete savePayload.meta; delete savePayload.customCode; delete savePayload.webtools; delete savePayload.waMessages; } /* [WA-MESSAGE] staff strip */
+    if (effRole() === "staff"){ delete savePayload.meta; delete savePayload.customCode; delete savePayload.webtools; delete savePayload.waMessages; delete savePayload.reviewsEnabled; } /* [WA-MESSAGE] [REVIEWS-TOGGLE] staff strip */
     /* Stale-save guard: Meta tab is session mein chhooa hi nahi gaya to meta/customCode
        payload se hata dein — RPC ka top-level merge (v_stored || v_in) phir stored meta
        ko bilkul waisa ka waisa rakhta hai, chahe page kitna bhi purana ho. */
@@ -4318,6 +4321,21 @@ async function loadReviews(){
 }
 document.addEventListener("change", function(e){
   if (e.target && e.target.id === "reviewStatusFilter") loadReviews();
+});
+/* [REVIEWS-TOGGLE] (2026-12-12): show/hide checkbox — sirf aik key save hoti
+   hai (RPC top-level merge), baaki settings ko haath nahi lagta. Staff
+   badal nahi sakta (checkbox disabled + client/server strip). */
+document.addEventListener("change", async function(e){
+  if (!e.target || e.target.id !== "rvEnabledToggle") return;
+  var box = e.target;
+  if (effRole() === "staff" || !STORE_ID){ box.checked = !box.checked; return; }
+  var want = box.checked;
+  box.disabled = true;
+  var res = await sb.rpc("update_store_settings", { p_store_id: STORE_ID, p_data: { reviewsEnabled: want } });
+  box.disabled = false;
+  if (res.error){ box.checked = !want; showToast("Reviews setting save nahi hui: " + res.error.message, "err"); return; }
+  if (SETTINGS_STATE) SETTINGS_STATE.reviewsEnabled = want;
+  showToast(want ? "✅ Reviews product page par dikhenge." : "✅ Reviews product page se hide kar diye. Purane reviews admin mein mehfooz hain.", "ok");
 });
 /* ---------- Tabs ---------- */
 const TAB_VIEWS = {
