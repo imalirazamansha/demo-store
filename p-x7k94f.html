@@ -493,6 +493,10 @@
     <div class="settings-full" style="margin-top:0">
       <label>Store name</label><input id="setStoreName" placeholder="ShopNest">
       <label>WhatsApp number (optional — khaali ho to floating WhatsApp button hide rahega; country code ke saath, e.g. 923001234567)</label><input id="setWhatsapp" placeholder="923XXXXXXXXX">
+      <label>💬 WhatsApp order-confirmation message (order ke baad customer ye message bhejega — khaali = default message)</label><textarea id="setWaOrderMsg" rows="4" maxlength="500" placeholder="Khaali chor dein to default message jayega"></textarea>
+      <p class="hint">Ye alfaaz khud badal jayenge: {store} = dukaan ka naam, {order_id} = order number, {name} = customer ka naam, {items} = products, {total} = kul raqam. Zyada se zyada 500 haroof.</p>
+      <label>💬 WhatsApp greeting message (floating button dabane par pehle se likha message — khaali = koi message nahi)</label><textarea id="setWaGreeting" rows="2" maxlength="500" placeholder="e.g. Assalam o Alaikum {store}! Mujhe product ki maloomat chahiye."></textarea>
+      <p class="hint">Is mein {store} = dukaan ka naam khud lag jayega.</p>
       <label>Flat delivery fee (Rs) — khaali ho to har product ki fee aik dafa; 0 = FREE delivery</label><input id="setDeliveryFeeFlat" type="number" min="0" step="1" placeholder="e.g. 200">
       <label>Free delivery above (Rs) — khaali ho to band; order is raqam ya zyada ho to delivery FREE</label><input id="setFreeDeliveryMin" type="number" min="0" step="1" placeholder="e.g. 2000">
     </div>
@@ -1090,6 +1094,6 @@
 <script src="themes-v4.js"></script>
 <!-- FE-P4: CDN + local copy dono fail hon to user-visible error (p-x7k94f.js tab bhi load nahi hoga). -->
 <script>if(!window.supabase){var d=document.createElement("div");d.setAttribute("role","alert");d.style.cssText="background:#fee2e2;border:2px solid #ef4444;color:#991b1b;border-radius:10px;padding:14px;margin:16px;font-weight:700";d.textContent="Supabase library load nahi hui (CDN aur local copy dono fail) — page reload karein ya internet check karein.";document.body.appendChild(d);}</script>
-  <script src="p-x7k94f.js?v=ps1"></script>
+  <script src="p-x7k94f.js?v=wm1"></script>
 </body>
 </html>
