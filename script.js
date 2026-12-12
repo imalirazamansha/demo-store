@@ -2732,6 +2732,7 @@ $("#checkoutForm").onsubmit = async e => {
       _waBtn.hidden = false;
     } else if (_waBtn){ _waBtn.hidden = true; }
   } catch (e2) {}
+  acMarkRecovered(String(f.get("phone") || ""), serverOrder.order_id); /* [ABANDONED-CART] */
   e.target.reset();
   $("#successText").textContent = "Shukriya! Aapka order save ho gaya hai — hum jald call karke confirm karein ge.";
   $("#successOrderId").textContent = "Order #" + serverOrder.order_id + " • Total (COD): " + fmt(serverTotal);
@@ -2746,6 +2747,67 @@ $("#checkoutForm").onsubmit = async e => {
   metaPurchase(serverOrder.order_id, serverTotal, serverLines, serverOrder.meta_tracking_token || null);
 };
 
+/* [ABANDONED-CART] (2026-12-12): checkout par mobile number likhte hi cart
+   chupke se server par save (admin "Adhoore Cart" list ke liye). Sirf
+   checkout page par, sirf sahi PK mobile par, debounced. Har fail silent
+   hai — checkout kabhi nahi rukta. Order ho jaye to recovered mark. */
+var _acTimer = null;
+var _acLastSig = "";
+function acNormalizePhone(v){
+  var d = String(v || "").replace(/[^0-9]/g, "");
+  if (/^03[0-9]{9}$/.test(d)) d = "92" + d.slice(1);
+  return /^923[0-9]{9}$/.test(d) ? d : "";
+}
+function acRpc(name, body){
+  try {
+    fetch(SUPABASE_URL + "/rest/v1/rpc/" + name, {
+      method: "POST",
+      headers: { "apikey": SUPABASE_ANON_KEY, "Authorization": "Bearer " + SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(body), keepalive: true
+    }).catch(function(){});
+  } catch (e) {}
+}
+function acSaveAbandoned(){
+  try {
+    if (!STORE_ID || !checkoutState || !checkoutState.entries || !checkoutState.entries.length) return;
+    var form = document.getElementById("checkoutForm");
+    if (!form) return;
+    var phone = acNormalizePhone(form.elements.phone ? form.elements.phone.value : "");
+    if (!phone) return;
+    var items = checkoutState.entries.map(function(en){
+      var parsed = parseCartKey(en[0]);
+      var line = { id: parsed.id, qty: Number(en[1]) || 1 };
+      if (parsed.size) line.size = parsed.size;
+      if (parsed.color) line.color = parsed.color;
+      return line;
+    }).filter(function(l){ return l.id > 0; });
+    if (!items.length) return;
+    var name = form.elements.name ? String(form.elements.name.value || "").trim() : "";
+    var city = form.elements.city ? String(form.elements.city.value || "").trim() : "";
+    var sig = phone + "|" + name + "|" + city + "|" + JSON.stringify(items);
+    if (sig === _acLastSig) return;
+    _acLastSig = sig;
+    acRpc("save_abandoned_cart", { p_store_id: STORE_ID, p_phone: phone, p_name: name, p_city: city, p_items: items });
+  } catch (e) {}
+}
+function acScheduleSave(){
+  if (_acTimer) clearTimeout(_acTimer);
+  _acTimer = setTimeout(acSaveAbandoned, 1200);
+}
+function acMarkRecovered(phone, orderId){
+  var normalized = acNormalizePhone(phone);
+  if (!STORE_ID || !normalized || !orderId) return;
+  _acLastSig = "";
+  acRpc("mark_abandoned_recovered", { p_store_id: STORE_ID, p_phone: normalized, p_order_id: orderId });
+}
+(function(){
+  var form = document.getElementById("checkoutForm");
+  if (!form) return;
+  ["name", "phone", "city"].forEach(function(field){
+    var el = form.elements[field];
+    if (el) el.addEventListener("input", acScheduleSave);
+  });
+})();
 /* ---------- Header, filters, footer, misc ---------- */
 $("#logoHome").onclick = e => { e.preventDefault(); showHome(); };
 $("#searchToggle").onclick = () => {
