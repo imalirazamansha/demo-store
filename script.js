@@ -185,7 +185,7 @@ const DEFAULT_SETTINGS = {
    live_interval_sec: 5,
    live_stock_show: true,
    live_stock_limit: 5,
-  /* --- V3.6 Playful Pop layout: Instagram reels + blog (Content tab se) --- */ instaHandle: "", instaReels: [], blogPosts: [], showReels: true, showBlog: true, /* --- V3.9 Fashion options + editable section/PDP text --- */ showSizes: true, showColors: true, showDisclaimer: true, sectionText: {}, pdpText: { details: "", related: "", delivery: "" }, /* --- V3.10 Luxury theme content (Festive tiles, Collection tabs, Editorial banner) --- */ luxuryTiles: [], luxuryTabs: [], luxuryBanner: { img: "", eyebrow: "", title: "", button: "", cat: "" }, /* --- V3.11 Luxury: Ready To Wear tabs + Editorial slider --- */ luxuryRtwTabs: [], luxuryBanners: [], collectionPages: [], /* --- V5 Phase 4: custom pages (har theme, menu + SEO) --- */ customPages: [], /* --- V5 Phase 5: Meta (Pixel + CAPI) + custom code (har theme) --- */ meta: { pixelId: "", capiEnabled: false, testEventCode: "", hasCapiToken: false, capiTokenLast4: "" }, customCode: { head: "", body: "" }, webtools: { ga4Id: "", tiktokPixelId: "", gtmId: "", clarityId: "", gscVerification: "" }, /* --- V2 keys (Part A admin contract) --- */
+  /* --- V3.6 Playful Pop layout: Instagram reels + blog (Content tab se) --- */ instaHandle: "", instaReels: [], blogPosts: [], showReels: true, showBlog: true, /* --- V3.9 Fashion options + editable section/PDP text --- */ showSizes: true, showColors: true, showDisclaimer: true, sectionText: {}, pdpText: { details: "", related: "", delivery: "" }, /* --- V3.10 Luxury theme content (Festive tiles, Collection tabs, Editorial banner) --- */ luxuryTiles: [], luxuryTabs: [], luxuryBanner: { img: "", eyebrow: "", title: "", button: "", cat: "" }, /* --- V3.11 Luxury: Ready To Wear tabs + Editorial slider --- */ luxuryRtwTabs: [], luxuryBanners: [], collectionPages: [], /* --- V5 Phase 4: custom pages (har theme, menu + SEO) --- */ customPages: [], /* --- V5 Phase 5: Meta (Pixel + CAPI) + custom code (har theme) --- */ meta: { pixelId: "", capiEnabled: false, testEventCode: "", hasCapiToken: false, capiTokenLast4: "" }, customCode: { head: "", body: "" }, webtools: { ga4Id: "", tiktokPixelId: "", gtmId: "", clarityId: "", gscVerification: "" }, waMessages: { orderConfirm: "", greeting: "" }, /* --- V2 keys (Part A admin contract) --- */
   font_family: { name: "", stack: "", google: "" },
   theme_color: "",
   logo_url: "",
@@ -460,6 +460,7 @@ function mergeSettings(raw){
   if (Array.isArray(raw.budgetTiles)) out.budgetTiles = raw.budgetTiles.filter(x => x && typeof x === "object").map(x => ({ label: cleanStr(x.label), amount: cleanStr(x.amount), note: cleanStr(x.note), budget: cleanStr(x.budget) }));
   if (Array.isArray(raw.trustItems)) out.trustItems = raw.trustItems.filter(x => x && typeof x === "object").map(x => ({ title: cleanStr(x.title), sub: cleanStr(x.sub) })); /* V3.6: Instagram reels + blog — key maujood ho to wahi (khaali = delete). */ if (typeof raw.instaHandle === "string") out.instaHandle = raw.instaHandle.trim(); if (Array.isArray(raw.instaReels)) out.instaReels = raw.instaReels.filter(x => x && typeof x === "object").map(x => ({ user: cleanStr(x.user), avatar: cleanStr(x.avatar), video: cleanStr(x.video), poster: cleanStr(x.poster), title: cleanStr(x.title) })); if (Array.isArray(raw.blogPosts)) out.blogPosts = raw.blogPosts.filter(x => x && typeof x === "object").map(x => ({ title: cleanStr(x.title), excerpt: cleanStr(x.excerpt), img: cleanStr(x.img), link: cleanStr(x.link) })); if (typeof raw.showReels === "boolean") out.showReels = raw.showReels; if (typeof raw.showBlog === "boolean") out.showBlog = raw.showBlog; /* V3.9: fashion toggles + section/PDP text. */ if (typeof raw.showSizes === "boolean") out.showSizes = raw.showSizes; if (typeof raw.showColors === "boolean") out.showColors = raw.showColors; if (raw.sectionText && typeof raw.sectionText === "object"){ Object.keys(raw.sectionText).forEach(k => { const v = raw.sectionText[k]; if (v && typeof v === "object") out.sectionText[k] = { eyebrow: String(v.eyebrow || ""), title: String(v.title || "") }; }); } if (raw.pdpText && typeof raw.pdpText === "object"){ ["details", "related", "delivery"].forEach(k => { if (typeof raw.pdpText[k] === "string") out.pdpText[k] = raw.pdpText[k]; }); } const luxStr = v => String(v || ""); if (Array.isArray(raw.luxuryTiles)) out.luxuryTiles = raw.luxuryTiles.filter(x => x && typeof x === "object").map(x => ({ label: luxStr(x.label), cat: luxStr(x.cat), img: luxStr(x.img) })).filter(x => x.label || x.cat || x.img).slice(0, 4); if (Array.isArray(raw.luxuryTabs)) out.luxuryTabs = raw.luxuryTabs.filter(x => x && typeof x === "object").map(x => ({ label: luxStr(x.label), cat: luxStr(x.cat) })).filter(x => x.label || x.cat).slice(0, 4); if (raw.luxuryBanner && typeof raw.luxuryBanner === "object"){ ["img", "eyebrow", "title", "button", "cat"].forEach(k => { if (typeof raw.luxuryBanner[k] === "string") out.luxuryBanner[k] = raw.luxuryBanner[k]; }); } if (Array.isArray(raw.luxuryRtwTabs)) out.luxuryRtwTabs = raw.luxuryRtwTabs.filter(x => x && typeof x === "object").map(x => ({ label: luxStr(x.label), cat: luxStr(x.cat) })).filter(x => x.label || x.cat).slice(0, 4); if (Array.isArray(raw.luxuryBanners)) out.luxuryBanners = raw.luxuryBanners.filter(x => x && typeof x === "object").map(x => ({ img: luxStr(x.img), eyebrow: luxStr(x.eyebrow), title: luxStr(x.title), button: luxStr(x.button), cat: luxStr(x.cat) })).filter(x => x.img).slice(0, 4); if (Array.isArray(raw.collectionPages)) out.collectionPages = raw.collectionPages.filter(x => x && typeof x === "object").map(x => ({ cat: luxStr(x.cat), title: luxStr(x.title), subtitle: luxStr(x.subtitle), img: luxStr(x.img) })).filter(x => x.cat).slice(0, 12); if (Array.isArray(raw.customPages)) out.customPages = raw.customPages.filter(x => x && typeof x === "object").map(x => ({ slug: String(x.slug || "").trim().toLowerCase(), title: luxStr(x.title), body: String(x.body || "").slice(0, 20000), seoTitle: luxStr(x.seoTitle), showInHeader: x.showInHeader === true, showInFooter: x.showInFooter === true })).filter(x => x.slug).slice(0, 20); /* V5 Phase 5: Meta + custom code — whitelist rebuild; capiToken yahan KABHI nahi aata (wo store_meta_secrets mein hai, Part B). */ if (raw.meta && typeof raw.meta === "object"){ out.meta = { pixelId: String(raw.meta.pixelId || "").replace(/[^0-9]/g, "").slice(0, 20), capiEnabled: raw.meta.capiEnabled === true, testEventCode: String(raw.meta.testEventCode || "").slice(0, 64), hasCapiToken: raw.meta.hasCapiToken === true, capiTokenLast4: String(raw.meta.capiTokenLast4 || "").slice(-4) }; } if (raw.customCode && typeof raw.customCode === "object"){ out.customCode = { head: String(raw.customCode.head || "").slice(0, 50000), body: String(raw.customCode.body || "").slice(0, 50000) }; }
   if (raw.webtools && typeof raw.webtools === "object"){ out.webtools = wtSanitize(raw.webtools); } /* [WEB-TOOLS] */
+  if (raw.waMessages && typeof raw.waMessages === "object"){ out.waMessages = waMsgSanitize(raw.waMessages); } /* [WA-MESSAGE] */
   if (typeof raw.whatsapp_number === "string") out.whatsapp_number = raw.whatsapp_number.trim();
   /* [FLAT-FEE] Store-level flat delivery fee: plain non-negative integer, else unset. */
   if (typeof raw.delivery_fee_flat === "number" && isFinite(raw.delivery_fee_flat)) out.delivery_fee_flat = Math.max(0, Math.floor(raw.delivery_fee_flat));
@@ -758,7 +759,7 @@ function applySettings(){
   const wa = $("#waFloat");
   /* V3.12: WhatsApp float dikhe jab bhi koi WhatsApp/phone number ho — whatsapp_number, warna profile.phone, warna store phone. */
   const digits = String(SETTINGS.whatsapp_number || (SETTINGS.profile && SETTINGS.profile.phone) || (STORE && STORE.phone) || "").replace(/\D/g, "");
-  if (digits){ wa.href = "https://wa.me/" + digits; wa.hidden = false; } else { wa.hidden = true; wa.removeAttribute("href"); }
+  if (digits){ var _greet = waRenderTemplate((SETTINGS.waMessages || {}).greeting, { store: SETTINGS.store_name || "" }); wa.href = "https://wa.me/" + digits + (_greet ? "?text=" + encodeURIComponent(_greet) : ""); wa.hidden = false; } /* [WA-MESSAGE] greeting khaali = purana bina-text link */ else { wa.hidden = true; wa.removeAttribute("href"); }
   /* Homepage sections: sections_order (V2) ho to wohi order + visibility; na ho to legacy settings.sections toggles wala purana behaviour. */ applySections(); applySectionText();
   /* Footer contact lines (profile se) — jo field bhara ho sirf wohi line. */
   const fc = $("#footerContact");
@@ -1726,6 +1727,33 @@ function metaPurchase(orderId, total, lines, token){
    metaViewContent, metaAddToCart, metaInitiateCheckout, metaPurchase ke andar
    se wt walay function bulaye jate hain). */
 function wtFull(re, v){ const m = String(v).match(re); return !!m && m[0] === v; }
+/* [WA-MESSAGE] (2026-12-12): WhatsApp message templates admin Settings se.
+   Khaali = default (order) / koi text nahi (greeting, purana behaviour).
+   Placeholders: {store} {order_id} {name} {total} {items}; unknown
+   placeholder waisa hi rehta hai. */
+function waMsgSanitize(raw){
+  var o = { orderConfirm: "", greeting: "" };
+  if (raw && typeof raw === "object"){
+    if (typeof raw.orderConfirm === "string") o.orderConfirm = raw.orderConfirm.slice(0, 500);
+    if (typeof raw.greeting === "string") o.greeting = raw.greeting.slice(0, 500);
+  }
+  return o;
+}
+function waRenderTemplate(tpl, vals){
+  var s = String(tpl || "");
+  Object.keys(vals || {}).forEach(function(k){
+    s = s.split("{" + k + "}").join(String(vals[k] == null ? "" : vals[k]));
+  });
+  return s.trim();
+}
+function waDefaultOrderMsg(){
+  var nl = String.fromCharCode(10);
+  return ["Assalam o Alaikum {store}! Mera order #{order_id} confirm kar dein.",
+    "Naam: {name}", "Items: {items}", "Total (COD): {total}"].join(nl);
+}
+function waDigits(){
+  return String(SETTINGS.whatsapp_number || (SETTINGS.profile && SETTINGS.profile.phone) || (STORE && STORE.phone) || "").replace(/[^0-9]/g, "");
+}
 function wtSanitize(raw){
   const patterns = { ga4Id: /^G-[A-Z0-9]{4,20}/, tiktokPixelId: /^[A-Za-z0-9]{10,30}/, gtmId: /^GTM-[A-Z0-9]{4,12}/, clarityId: /^[a-z0-9]{6,20}/, gscVerification: /^[A-Za-z0-9_-]{10,100}/ };
   const out = { ga4Id: "", tiktokPixelId: "", gtmId: "", clarityId: "", gscVerification: "" };
@@ -2689,6 +2717,19 @@ $("#checkoutForm").onsubmit = async e => {
   const ci = $("#couponInput"); if (ci) ci.value = "";
   const cm = $("#couponMsg"); if (cm) cm.textContent = "";
   renderCouponUI();
+  /* [WA-MESSAGE] Success page WhatsApp confirm button: number ho to dikhe,
+     message admin template ya default se, order ki asal maloomat ke saath. */
+  try {
+    var _waBtn = document.getElementById("successWaBtn");
+    var _waDigits = waDigits();
+    if (_waBtn && _waDigits){
+      var _tpl = String((SETTINGS.waMessages || {}).orderConfirm || "").trim() || waDefaultOrderMsg();
+      var _items = serverLines.map(function(l){ return (l.name || "Item") + " x" + (l.qty || 1); }).join(", ");
+      var _msg = waRenderTemplate(_tpl, { store: SETTINGS.store_name || "", order_id: serverOrder.order_id, name: String(f.get("name") || "").trim(), total: fmt(serverTotal), items: _items });
+      _waBtn.href = "https://wa.me/" + _waDigits + "?text=" + encodeURIComponent(_msg);
+      _waBtn.hidden = false;
+    } else if (_waBtn){ _waBtn.hidden = true; }
+  } catch (e2) {}
   e.target.reset();
   $("#successText").textContent = "Shukriya! Aapka order save ho gaya hai — hum jald call karke confirm karein ge.";
   $("#successOrderId").textContent = "Order #" + serverOrder.order_id + " • Total (COD): " + fmt(serverTotal);
