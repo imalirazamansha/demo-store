@@ -185,7 +185,7 @@ const DEFAULT_SETTINGS = {
    live_interval_sec: 5,
    live_stock_show: true,
    live_stock_limit: 5,
-  /* --- V3.6 Playful Pop layout: Instagram reels + blog (Content tab se) --- */ instaHandle: "", instaReels: [], blogPosts: [], showReels: true, showBlog: true, /* --- V3.9 Fashion options + editable section/PDP text --- */ showSizes: true, showColors: true, showDisclaimer: true, sectionText: {}, pdpText: { details: "", related: "", delivery: "" }, /* --- V3.10 Luxury theme content (Festive tiles, Collection tabs, Editorial banner) --- */ luxuryTiles: [], luxuryTabs: [], luxuryBanner: { img: "", eyebrow: "", title: "", button: "", cat: "" }, /* --- V3.11 Luxury: Ready To Wear tabs + Editorial slider --- */ luxuryRtwTabs: [], luxuryBanners: [], collectionPages: [], /* --- V5 Phase 4: custom pages (har theme, menu + SEO) --- */ customPages: [], /* --- V5 Phase 5: Meta (Pixel + CAPI) + custom code (har theme) --- */ meta: { pixelId: "", capiEnabled: false, testEventCode: "", hasCapiToken: false, capiTokenLast4: "" }, customCode: { head: "", body: "" }, /* --- V2 keys (Part A admin contract) --- */
+  /* --- V3.6 Playful Pop layout: Instagram reels + blog (Content tab se) --- */ instaHandle: "", instaReels: [], blogPosts: [], showReels: true, showBlog: true, /* --- V3.9 Fashion options + editable section/PDP text --- */ showSizes: true, showColors: true, showDisclaimer: true, sectionText: {}, pdpText: { details: "", related: "", delivery: "" }, /* --- V3.10 Luxury theme content (Festive tiles, Collection tabs, Editorial banner) --- */ luxuryTiles: [], luxuryTabs: [], luxuryBanner: { img: "", eyebrow: "", title: "", button: "", cat: "" }, /* --- V3.11 Luxury: Ready To Wear tabs + Editorial slider --- */ luxuryRtwTabs: [], luxuryBanners: [], collectionPages: [], /* --- V5 Phase 4: custom pages (har theme, menu + SEO) --- */ customPages: [], /* --- V5 Phase 5: Meta (Pixel + CAPI) + custom code (har theme) --- */ meta: { pixelId: "", capiEnabled: false, testEventCode: "", hasCapiToken: false, capiTokenLast4: "" }, customCode: { head: "", body: "" }, webtools: { ga4Id: "", tiktokPixelId: "", gtmId: "", clarityId: "", gscVerification: "" }, /* --- V2 keys (Part A admin contract) --- */
   font_family: { name: "", stack: "", google: "" },
   theme_color: "",
   logo_url: "",
@@ -459,6 +459,7 @@ function mergeSettings(raw){
   });
   if (Array.isArray(raw.budgetTiles)) out.budgetTiles = raw.budgetTiles.filter(x => x && typeof x === "object").map(x => ({ label: cleanStr(x.label), amount: cleanStr(x.amount), note: cleanStr(x.note), budget: cleanStr(x.budget) }));
   if (Array.isArray(raw.trustItems)) out.trustItems = raw.trustItems.filter(x => x && typeof x === "object").map(x => ({ title: cleanStr(x.title), sub: cleanStr(x.sub) })); /* V3.6: Instagram reels + blog — key maujood ho to wahi (khaali = delete). */ if (typeof raw.instaHandle === "string") out.instaHandle = raw.instaHandle.trim(); if (Array.isArray(raw.instaReels)) out.instaReels = raw.instaReels.filter(x => x && typeof x === "object").map(x => ({ user: cleanStr(x.user), avatar: cleanStr(x.avatar), video: cleanStr(x.video), poster: cleanStr(x.poster), title: cleanStr(x.title) })); if (Array.isArray(raw.blogPosts)) out.blogPosts = raw.blogPosts.filter(x => x && typeof x === "object").map(x => ({ title: cleanStr(x.title), excerpt: cleanStr(x.excerpt), img: cleanStr(x.img), link: cleanStr(x.link) })); if (typeof raw.showReels === "boolean") out.showReels = raw.showReels; if (typeof raw.showBlog === "boolean") out.showBlog = raw.showBlog; /* V3.9: fashion toggles + section/PDP text. */ if (typeof raw.showSizes === "boolean") out.showSizes = raw.showSizes; if (typeof raw.showColors === "boolean") out.showColors = raw.showColors; if (raw.sectionText && typeof raw.sectionText === "object"){ Object.keys(raw.sectionText).forEach(k => { const v = raw.sectionText[k]; if (v && typeof v === "object") out.sectionText[k] = { eyebrow: String(v.eyebrow || ""), title: String(v.title || "") }; }); } if (raw.pdpText && typeof raw.pdpText === "object"){ ["details", "related", "delivery"].forEach(k => { if (typeof raw.pdpText[k] === "string") out.pdpText[k] = raw.pdpText[k]; }); } const luxStr = v => String(v || ""); if (Array.isArray(raw.luxuryTiles)) out.luxuryTiles = raw.luxuryTiles.filter(x => x && typeof x === "object").map(x => ({ label: luxStr(x.label), cat: luxStr(x.cat), img: luxStr(x.img) })).filter(x => x.label || x.cat || x.img).slice(0, 4); if (Array.isArray(raw.luxuryTabs)) out.luxuryTabs = raw.luxuryTabs.filter(x => x && typeof x === "object").map(x => ({ label: luxStr(x.label), cat: luxStr(x.cat) })).filter(x => x.label || x.cat).slice(0, 4); if (raw.luxuryBanner && typeof raw.luxuryBanner === "object"){ ["img", "eyebrow", "title", "button", "cat"].forEach(k => { if (typeof raw.luxuryBanner[k] === "string") out.luxuryBanner[k] = raw.luxuryBanner[k]; }); } if (Array.isArray(raw.luxuryRtwTabs)) out.luxuryRtwTabs = raw.luxuryRtwTabs.filter(x => x && typeof x === "object").map(x => ({ label: luxStr(x.label), cat: luxStr(x.cat) })).filter(x => x.label || x.cat).slice(0, 4); if (Array.isArray(raw.luxuryBanners)) out.luxuryBanners = raw.luxuryBanners.filter(x => x && typeof x === "object").map(x => ({ img: luxStr(x.img), eyebrow: luxStr(x.eyebrow), title: luxStr(x.title), button: luxStr(x.button), cat: luxStr(x.cat) })).filter(x => x.img).slice(0, 4); if (Array.isArray(raw.collectionPages)) out.collectionPages = raw.collectionPages.filter(x => x && typeof x === "object").map(x => ({ cat: luxStr(x.cat), title: luxStr(x.title), subtitle: luxStr(x.subtitle), img: luxStr(x.img) })).filter(x => x.cat).slice(0, 12); if (Array.isArray(raw.customPages)) out.customPages = raw.customPages.filter(x => x && typeof x === "object").map(x => ({ slug: String(x.slug || "").trim().toLowerCase(), title: luxStr(x.title), body: String(x.body || "").slice(0, 20000), seoTitle: luxStr(x.seoTitle), showInHeader: x.showInHeader === true, showInFooter: x.showInFooter === true })).filter(x => x.slug).slice(0, 20); /* V5 Phase 5: Meta + custom code — whitelist rebuild; capiToken yahan KABHI nahi aata (wo store_meta_secrets mein hai, Part B). */ if (raw.meta && typeof raw.meta === "object"){ out.meta = { pixelId: String(raw.meta.pixelId || "").replace(/[^0-9]/g, "").slice(0, 20), capiEnabled: raw.meta.capiEnabled === true, testEventCode: String(raw.meta.testEventCode || "").slice(0, 64), hasCapiToken: raw.meta.hasCapiToken === true, capiTokenLast4: String(raw.meta.capiTokenLast4 || "").slice(-4) }; } if (raw.customCode && typeof raw.customCode === "object"){ out.customCode = { head: String(raw.customCode.head || "").slice(0, 50000), body: String(raw.customCode.body || "").slice(0, 50000) }; }
+  if (raw.webtools && typeof raw.webtools === "object"){ out.webtools = wtSanitize(raw.webtools); } /* [WEB-TOOLS] */
   if (typeof raw.whatsapp_number === "string") out.whatsapp_number = raw.whatsapp_number.trim();
   /* [FLAT-FEE] Store-level flat delivery fee: plain non-negative integer, else unset. */
   if (typeof raw.delivery_fee_flat === "number" && isFinite(raw.delivery_fee_flat)) out.delivery_fee_flat = Math.max(0, Math.floor(raw.delivery_fee_flat));
@@ -1600,10 +1601,10 @@ function metaTrack(name, params, opts){
     metaLog({ kind: "event", name: name, ok: true, detail: channels ? channels : "no tracking configured" });
   } catch (e){}
 }
-function metaPageView(){ if (!metaPixelId() && !metaCapiOn()) return; metaTrack("PageView", {}); }
-function metaViewContent(p){ if (!p || (!metaPixelId() && !metaCapiOn())) return; metaTrack("ViewContent", { content_ids: [String(p.id)], content_type: "product", content_name: p.name, value: Number(p.price) || 0, currency: "PKR" }); }
-function metaAddToCart(id, qty){ const p = findP(id); if (!p || (!metaPixelId() && !metaCapiOn())) return; metaTrack("AddToCart", { content_ids: [String(p.id)], content_type: "product", content_name: p.name, value: (Number(p.price) || 0) * (Number(qty) || 1), currency: "PKR" }); }
-function metaInitiateCheckout(){ if (!metaPixelId() && !metaCapiOn()) return; const t = checkoutTotals(); const entries = checkoutState ? checkoutState.entries : []; const ids = entries.map(([k]) => String(parseCartKey(k).id)); metaTrack("InitiateCheckout", { content_ids: ids, num_items: entries.reduce((a,[,q]) => a + Number(q || 0), 0), value: Number(t.sub) || 0, currency: "PKR" }); }
+function metaPageView(){ wtPageView(); if (!metaPixelId() && !metaCapiOn()) return; metaTrack("PageView", {}); }
+function metaViewContent(p){ wtViewContent(p); if (!p || (!metaPixelId() && !metaCapiOn())) return; metaTrack("ViewContent", { content_ids: [String(p.id)], content_type: "product", content_name: p.name, value: Number(p.price) || 0, currency: "PKR" }); }
+function metaAddToCart(id, qty){ wtAddToCart(id, qty); const p = findP(id); if (!p || (!metaPixelId() && !metaCapiOn())) return; metaTrack("AddToCart", { content_ids: [String(p.id)], content_type: "product", content_name: p.name, value: (Number(p.price) || 0) * (Number(qty) || 1), currency: "PKR" }); }
+function metaInitiateCheckout(){ wtInitiateCheckout(); if (!metaPixelId() && !metaCapiOn()) return; const t = checkoutTotals(); const entries = checkoutState ? checkoutState.entries : []; const ids = entries.map(([k]) => String(parseCartKey(k).id)); metaTrack("InitiateCheckout", { content_ids: ids, num_items: entries.reduce((a,[,q]) => a + Number(q || 0), 0), value: Number(t.sub) || 0, currency: "PKR" }); }
 /* Meta CAPI fix (§2.6.2): Purchase no longer goes through metaTrack /
    legacy meta-capi (which now rejects Purchase). Browser Pixel fires
    directly with the deterministic event_id (§2.4); the server copy
@@ -1611,6 +1612,7 @@ function metaInitiateCheckout(){ if (!metaPixelId() && !metaCapiOn()) return; co
    the create_order response — never localStorage/sessionStorage).
    No token → browser Pixel only. No phone leaves the browser. */
 function metaPurchase(orderId, total, lines, token){
+  wtPurchase(orderId, total, lines);
   if (!metaPixelId() && !metaCapiOn()) return;
   const eid = "purchase_" + STORE_SLUG + "_" + orderId; /* deterministic, §2.4 */
   const contents = (lines || []).map(l => ({ id: String(l.id), quantity: Number(l.qty) || 1, item_price: Number(l.price) || 0 }));
@@ -1619,6 +1621,119 @@ function metaPurchase(orderId, total, lines, token){
   try { if (typeof window.fbq === "function" && metaPixelId()) window.fbq("track", "Purchase", params, { eventID: eid }); } catch (e){}
   metaLog({ kind: "event", name: "Purchase", ok: true, detail: "pixel " + eid });
   if (metaCapiOn() && token) sendMetaPurchase(orderId, token); /* no token → browser Pixel only */
+}
+/* [WEB-TOOLS] (2026-12-12): GA4 / TikTok / GTM / Clarity / Search Console.
+   Admin Web Tools tab mein sirf ID save hota hai; code yahan se khud lagta hai.
+   ID khaali ya format ghalat ho to woh tool bilkul load nahi hota — store waisa
+   hi chalta hai. Events Meta walay hi points par jate hain (metaPageView,
+   metaViewContent, metaAddToCart, metaInitiateCheckout, metaPurchase ke andar
+   se wt walay function bulaye jate hain). */
+function wtFull(re, v){ const m = String(v).match(re); return !!m && m[0] === v; }
+function wtSanitize(raw){
+  const patterns = { ga4Id: /^G-[A-Z0-9]{4,20}/, tiktokPixelId: /^[A-Za-z0-9]{10,30}/, gtmId: /^GTM-[A-Z0-9]{4,12}/, clarityId: /^[a-z0-9]{6,20}/, gscVerification: /^[A-Za-z0-9_-]{10,100}/ };
+  const out = { ga4Id: "", tiktokPixelId: "", gtmId: "", clarityId: "", gscVerification: "" };
+  if (!raw || typeof raw !== "object") return out;
+  Object.keys(out).forEach(function(k){
+    let v = String(raw[k] || "").trim();
+    if (k === "ga4Id" || k === "gtmId") v = v.toUpperCase();
+    if (k === "clarityId") v = v.toLowerCase();
+    out[k] = wtFull(patterns[k], v) ? v : "";
+  });
+  return out;
+}
+function wtIds(){ return wtSanitize((SETTINGS && SETTINGS.webtools) || {}); }
+let __wtInit = false;
+function wtLoadScript(src){
+  const sc = document.createElement("script");
+  sc.async = true;
+  sc.src = src;
+  document.head.appendChild(sc);
+  return sc;
+}
+function initWebTools(){
+  if (__wtInit) return; __wtInit = true;
+  try {
+    const w = wtIds();
+    if (w.gscVerification && !document.querySelector("meta[name=google-site-verification]")){
+      const mv = document.createElement("meta");
+      mv.setAttribute("name", "google-site-verification");
+      mv.setAttribute("content", w.gscVerification);
+      document.head.appendChild(mv);
+    }
+    if (w.ga4Id && typeof window.gtag !== "function"){
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function(){ window.dataLayer.push(arguments); };
+      window.gtag("js", new Date());
+      window.gtag("config", w.ga4Id, { send_page_view: false });
+      wtLoadScript("https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(w.ga4Id));
+    }
+    if (w.gtmId && !window.__wtGtm){
+      window.__wtGtm = true;
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
+      wtLoadScript("https://www.googletagmanager.com/gtm.js?id=" + encodeURIComponent(w.gtmId));
+    }
+    if (w.tiktokPixelId && typeof window.ttq === "undefined"){
+      window.TiktokAnalyticsObject = "ttq";
+      const ttq = window.ttq = window.ttq || [];
+      ttq.methods = ["page", "track", "identify", "instances", "debug", "on", "off", "once", "ready", "alias", "group", "enableCookie", "disableCookie", "holdConsent", "revokeConsent", "grantConsent"];
+      ttq.setAndDefer = function(t, e){ t[e] = function(){ t.push([e].concat(Array.prototype.slice.call(arguments, 0))); }; };
+      for (let i = 0; i < ttq.methods.length; i++) ttq.setAndDefer(ttq, ttq.methods[i]);
+      ttq.instance = function(t){ const e = ttq._i[t] || []; for (let n = 0; n < ttq.methods.length; n++) ttq.setAndDefer(e, ttq.methods[n]); return e; };
+      ttq.load = function(e, n){
+        const r = "https://analytics.tiktok.com/i18n/pixel/events.js";
+        ttq._i = ttq._i || {}; ttq._i[e] = []; ttq._i[e]._u = r;
+        ttq._t = ttq._t || {}; ttq._t[e] = +new Date();
+        ttq._o = ttq._o || {}; ttq._o[e] = n || {};
+        wtLoadScript(r + "?sdkid=" + encodeURIComponent(e) + "&lib=ttq");
+      };
+      ttq.load(w.tiktokPixelId);
+      ttq.page();
+    }
+    if (w.clarityId && typeof window.clarity !== "function"){
+      window.clarity = window.clarity || function(){ (window.clarity.q = window.clarity.q || []).push(arguments); };
+      wtLoadScript("https://www.clarity.ms/tag/" + encodeURIComponent(w.clarityId));
+    }
+  } catch (e){}
+}
+function wtGa(event, params){
+  try { if (typeof window.gtag === "function" && wtIds().ga4Id) window.gtag("event", event, params || {}); } catch (e){}
+}
+function wtTt(event, params){
+  try { if (typeof window.ttq !== "undefined" && window.ttq.track && wtIds().tiktokPixelId) window.ttq.track(event, params || {}); } catch (e){}
+}
+function wtPageView(){
+  wtGa("page_view", { page_location: window.location.href, page_title: document.title });
+}
+function wtViewContent(p){
+  if (!p) return;
+  wtGa("view_item", { currency: "PKR", value: Number(p.price) || 0, items: [{ item_id: String(p.id), item_name: p.name, price: Number(p.price) || 0, quantity: 1 }] });
+  wtTt("ViewContent", { content_id: String(p.id), content_type: "product", content_name: p.name, value: Number(p.price) || 0, currency: "PKR" });
+}
+function wtAddToCart(id, qty){
+  const p = findP(id); if (!p) return;
+  const q = Number(qty) || 1;
+  wtGa("add_to_cart", { currency: "PKR", value: (Number(p.price) || 0) * q, items: [{ item_id: String(p.id), item_name: p.name, price: Number(p.price) || 0, quantity: q }] });
+  wtTt("AddToCart", { content_id: String(p.id), content_type: "product", content_name: p.name, value: (Number(p.price) || 0) * q, currency: "PKR" });
+}
+function wtCheckoutItems(){
+  const entries = checkoutState ? checkoutState.entries : [];
+  return entries.map(function(pair){
+    const pid = parseCartKey(pair[0]).id;
+    const p = findP(pid);
+    return { item_id: String(pid), item_name: p ? p.name : "", price: p ? (Number(p.price) || 0) : 0, quantity: Number(pair[1]) || 1 };
+  });
+}
+function wtInitiateCheckout(){
+  const t = checkoutTotals();
+  const items = wtCheckoutItems();
+  wtGa("begin_checkout", { currency: "PKR", value: Number(t.sub) || 0, items: items });
+  wtTt("InitiateCheckout", { content_ids: items.map(function(i){ return i.item_id; }), value: Number(t.sub) || 0, currency: "PKR" });
+}
+function wtPurchase(orderId, total, lines){
+  const items = (lines || []).map(function(l){ return { item_id: String(l.id), price: Number(l.price) || 0, quantity: Number(l.qty) || 1 }; });
+  wtGa("purchase", { transaction_id: String(orderId), currency: "PKR", value: Number(total) || 0, items: items });
+  wtTt("CompletePayment", { content_ids: items.map(function(i){ return i.item_id; }), value: Number(total) || 0, currency: "PKR" });
 }
 function injectRawHtml(target, html){
   if (!target || !html || !String(html).trim()) return;
@@ -1650,6 +1765,7 @@ function initMetaTracking(){
     const cc = (SETTINGS && SETTINGS.customCode) || {};
     if (cc.head) injectRawHtml(document.head, cc.head);
     if (cc.body) injectRawHtml(document.body, cc.body);
+    initWebTools(); /* [WEB-TOOLS] GA4/TikTok/GTM/Clarity/GSC — ID ho to load, warna kuch nahi. */
     const pid = metaPixelId();
     if (pid && typeof window.fbq !== "function"){
       /* Meta Pixel base code (Meta ka official snippet — verbatim). */
