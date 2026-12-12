@@ -4232,11 +4232,99 @@ async function loadAbandonedCarts(){
 document.addEventListener("change", function(e){
   if (e.target && e.target.id === "showRecoveredCarts") loadAbandonedCarts();
 });
+/* [REVIEWS] (2026-12-12): customer reviews moderation. Pending approve ho
+   to product page par live + stars asal hisaab se. Staff approve/reject kar
+   sakta hai (orders pattern), delete sirf owner/admin (RLS bhi wahi). */
+let REVIEWS_CACHE = [];
+async function rvUpdateBadge(){
+  try {
+    if (!STORE_ID) return;
+    var res = await sb.from("reviews").select("id", { count: "exact", head: true })
+      .eq("store_id", STORE_ID).eq("status", "pending");
+    var badge = document.getElementById("reviewsBadge");
+    if (!badge) return;
+    var n = res.count || 0;
+    badge.textContent = n;
+    badge.hidden = n < 1;
+  } catch (e) {}
+}
+function rvStarsText(r){
+  var f = Math.max(0, Math.min(5, Math.round(Number(r) || 0)));
+  var s = "";
+  for (var i = 0; i < 5; i++) s += i < f ? "★" : "☆";
+  return s;
+}
+async function loadReviews(){
+  var wrap = document.getElementById("reviewsWrap");
+  if (!wrap || !STORE_ID) return;
+  var filter = document.getElementById("reviewStatusFilter");
+  var query = sb.from("reviews").select("*,products(name)").eq("store_id", STORE_ID)
+    .order("created_at", { ascending: false }).limit(200);
+  if (filter && filter.value) query = query.eq("status", filter.value);
+  var res = await query;
+  if (res.error){
+    wrap.innerHTML = '<p class="empty-note">Reviews load nahi ho sakay: ' + esc(res.error.message) + "</p>";
+    REVIEWS_CACHE = [];
+    return;
+  }
+  REVIEWS_CACHE = res.data || [];
+  rvUpdateBadge();
+  if (!REVIEWS_CACHE.length){
+    wrap.innerHTML = '<p class="empty-note">Is filter mein koi review nahi hai.</p>';
+    return;
+  }
+  wrap.innerHTML = REVIEWS_CACHE.map(function(r){
+    var prodName = (r.products && r.products.name) || ("Product #" + r.product_id);
+    var statusNote = r.status === "pending" ? ' <span class="pill">Pending</span>'
+      : r.status === "approved" ? ' <span class="pill green">Approved</span>'
+      : ' <span class="pill">Rejected</span>';
+    var when = "";
+    try { when = new Date(r.created_at).toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" }); } catch (e) {}
+    return '<div style="border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:12px;margin-bottom:10px">'
+      + "<strong>" + esc(r.customer_name || "Customer") + "</strong>" + statusNote
+      + (r.verified_buyer ? ' <span class="pill green">✓ Verified Buyer</span>' : "")
+      + ' <small style="color:var(--muted)">' + esc(when) + "</small><br>"
+      + '<span style="color:#B45309;font-size:16px">' + rvStarsText(r.rating) + "</span> "
+      + "<strong>" + esc(prodName) + "</strong><br>"
+      + '<span style="font-size:14px">' + esc(r.review_text || "") + "</span><br>"
+      + (r.phone ? '<span style="font-size:13px;color:var(--muted)">Phone: ' + esc(r.phone) + "</span><br>" : "")
+      + (r.status !== "approved" ? '<button class="btn small" data-rv-approve="' + r.id + '" type="button">✅ Approve</button> ' : "")
+      + (r.status !== "rejected" ? '<button class="btn small ghost" data-rv-reject="' + r.id + '" type="button">Reject</button> ' : "")
+      + '<button class="btn small danger" data-rv-delete="' + r.id + '" type="button">Delete</button>'
+      + "</div>";
+  }).join("");
+  function rvSetStatus(id, status, okText){
+    return async function(){
+      var res2 = await sb.from("reviews").update({ status: status })
+        .eq("id", id).eq("store_id", STORE_ID);
+      if (res2.error) showToast("Status nahi badla: " + res2.error.message, "err");
+      else { showToast(okText, "ok"); loadReviews(); }
+    };
+  }
+  wrap.querySelectorAll("[data-rv-approve]").forEach(function(b){
+    b.onclick = rvSetStatus(+b.dataset.rvApprove, "approved", "✅ Review approve ho gaya, product page par live hai.");
+  });
+  wrap.querySelectorAll("[data-rv-reject]").forEach(function(b){
+    b.onclick = rvSetStatus(+b.dataset.rvReject, "rejected", "Review reject kar diya.");
+  });
+  wrap.querySelectorAll("[data-rv-delete]").forEach(function(b){
+    b.onclick = async function(){
+      var res3 = await sb.from("reviews").delete()
+        .eq("id", +b.dataset.rvDelete).eq("store_id", STORE_ID);
+      if (res3.error) showToast("Delete nahi ho saka (sirf owner/admin delete kar sakta hai): " + res3.error.message, "err");
+      else { showToast("✅ Review delete ho gaya.", "ok"); loadReviews(); }
+    };
+  });
+}
+document.addEventListener("change", function(e){
+  if (e.target && e.target.id === "reviewStatusFilter") loadReviews();
+});
 /* ---------- Tabs ---------- */
 const TAB_VIEWS = {
   dashboard: ["tabDashboard", "dashboardPanel"],
   orders: ["tabOrders", "ordersPanel"],
   abandoned: ["tabAbandoned", "abandonedPanel"], /* [ABANDONED-CART] */
+  reviews: ["tabReviews", "reviewsPanel"], /* [REVIEWS] */
   products: ["tabProducts", "productsPanel"],
   categories: ["tabCategories", "categoriesPanel"],
   coupons: ["tabCoupons", "couponsPanel"],
@@ -4265,10 +4353,11 @@ async function refreshCurrentTab(){
      save flow se NAHI (wahan message load ke BAAD set hota hai). */
   if (CURRENT_TAB === "orders" || CURRENT_TAB === "dashboard"){ const m = $("#ordersMsg"); if (m){ m.textContent = ""; m.className = "msg"; } }
   else if (CURRENT_TAB === "categories"){ const m = $("#catMsg"); if (m){ m.textContent = ""; m.className = "msg"; } }
-  if (CURRENT_TAB === "orders"){ await loadOrders(); loadDashboard(); acUpdateBadge(); }
+  if (CURRENT_TAB === "orders"){ await loadOrders(); loadDashboard(); acUpdateBadge(); rvUpdateBadge(); }
   else if (CURRENT_TAB === "abandoned"){ await loadAbandonedCarts(); } /* [ABANDONED-CART] */
+  else if (CURRENT_TAB === "reviews"){ await loadReviews(); } /* [REVIEWS] */
   else if (CURRENT_TAB === "categories"){ await loadProducts(); loadCategories(); }
-  else if (CURRENT_TAB === "dashboard"){ await loadOrders(); loadDashboard(); }
+  else if (CURRENT_TAB === "dashboard"){ await loadOrders(); loadDashboard(); rvUpdateBadge(); }
 }
 async function switchTab(view){
   CURRENT_TAB = view;
