@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "include": ["/*"],
+  "exclude": [
+    "/script.js",
+    "/styles.css",
+    "/themes.js",
+    "/themes-v4.js",
+    "/js/*",
+    "/p-x7k94f.html",
+    "/p-x7k94f.js",
+    "/hq-m3d8w5.html",
+    "/hq-m3d8w5.js",
+    "/*.css",
+    "/*.js",
+    "/*.png",
+    "/*.jpg",
+    "/*.jpeg",
+    "/*.webp",
+    "/*.gif",
+    "/*.svg",
+    "/*.ico",
+    "/*.woff",
+    "/*.woff2",
+    "/*.ttf",
+    "/*.mp4",
+    "/*.webm",
+    "/*.json",
+    "/*.xml",
+    "/*.txt",
+    "/*.map"
+  ]
+}
