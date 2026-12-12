@@ -1061,3 +1061,68 @@ body.no-anim .trust-grid:not(.trust-slide-on){display:grid;width:auto;max-width:
 @media(max-width:760px){body.no-anim .trust-grid:not(.trust-slide-on){grid-template-columns:repeat(2,1fr)}}
 @media (prefers-reduced-motion:reduce){body .trust-grid:not(.trust-slide-on){display:grid;width:auto;max-width:1180px;animation:none;grid-template-columns:repeat(4,1fr)}}
 @media (prefers-reduced-motion:reduce) and (max-width:760px){body .trust-grid:not(.trust-slide-on){grid-template-columns:repeat(2,1fr)}}
+/* ============================================================
+   [THEME-COLOURS-STEP5] (2026-12-12): section backgrounds ab theme
+   ke rang ke saath badalte hain. Pehle categories/shop/new/budget/
+   how/reviews sections har theme mein dark navy thay. Ab har theme
+   ke apne variables hain: --sec-band (dark section bg) + us par
+   title/eyebrow/muted text, --sec-tint (halki alternate section),
+   trust strip ke rang, promo gradients, footer wave + footer text.
+   Luxury is block se bilkul bahar hai (body:not(.theme-luxury) aur
+   per-theme variables sirf 6 themes ke) — Luxury white hi rehta hai.
+   Admin Style Editor ki inline section bg / heading color in par
+   haavi rehti hai (inline style stylesheet se jeet-ta hai).
+   ============================================================ */
+body.theme-general{--sec-band:#0A2B4E;--sec-band-title:#FFFFFF;--sec-band-eyebrow:#A7F3D0;--sec-band-muted:#BFDBFE;--sec-tint:#F4FAF7;--sec-title:#0A2B4E;--sec-eyebrow:#15803D;--trust-bg:#EEF6FA;--trust-text:#0A2B4E;--trust-span:#475569;--trust-icon:#15803D;--trust-divider:rgba(10,43,78,.14);--promo-1:linear-gradient(130deg,#0A2B4E,#087F5B);--promo-2:linear-gradient(130deg,#0A2B4E,#15803D);--wave-fill:#081F38;--footer-muted:#BFDBFE}
+body.theme-fashion{--sec-band:#471515;--sec-band-title:#FFFFFF;--sec-band-eyebrow:#E7C873;--sec-band-muted:#E8D5C4;--sec-tint:#FBF3E4;--sec-title:#7F1D1D;--sec-eyebrow:#7C6118;--trust-bg:#FBF3E4;--trust-text:#471515;--trust-span:#7A5C48;--trust-icon:#8A6D1B;--trust-divider:rgba(71,21,21,.16);--promo-1:linear-gradient(130deg,#471515,#7F1D1D);--promo-2:linear-gradient(130deg,#7F1D1D,#8A6D1B);--wave-fill:#2B0A0A;--footer-muted:#E8D5C4}
+body.theme-beauty{--sec-band:#500724;--sec-band-title:#FFFFFF;--sec-band-eyebrow:#FBCFE8;--sec-band-muted:#F9A8D4;--sec-tint:#FDF2F8;--sec-title:#9D174D;--sec-eyebrow:#BE185D;--trust-bg:#FDF2F8;--trust-text:#831843;--trust-span:#9D4A6B;--trust-icon:#BE185D;--trust-divider:rgba(131,24,67,.16);--promo-1:linear-gradient(130deg,#9D174D,#BE185D);--promo-2:linear-gradient(130deg,#500724,#BE185D);--wave-fill:#500724;--footer-muted:#831843}
+body.theme-electronics{--sec-band:#0F172A;--sec-band-title:#FFFFFF;--sec-band-eyebrow:#7DD3FC;--sec-band-muted:#CBD5E1;--sec-tint:#F1F5F9;--sec-title:#0F172A;--sec-eyebrow:#0369A1;--trust-bg:#F0F9FF;--trust-text:#0F172A;--trust-span:#475569;--trust-icon:#0284C7;--trust-divider:rgba(15,23,42,.14);--promo-1:linear-gradient(130deg,#0F172A,#1E293B);--promo-2:linear-gradient(130deg,#0F172A,#0369A1);--wave-fill:#020617;--footer-muted:#CBD5E1}
+body.theme-food{--sec-band:#7C2D12;--sec-band-title:#FFFFFF;--sec-band-eyebrow:#FDE68A;--sec-band-muted:#FED7AA;--sec-tint:#FFFBEB;--sec-title:#C2410C;--sec-eyebrow:#C2410C;--trust-bg:#FFFBEB;--trust-text:#7C2D12;--trust-span:#9A5B3C;--trust-icon:#C2410C;--trust-divider:rgba(124,45,18,.16);--promo-1:linear-gradient(130deg,#7C2D12,#C2410C);--promo-2:linear-gradient(130deg,#C2410C,#9A3412);--wave-fill:#431407;--footer-muted:#FED7AA}
+body.theme-playful{--sec-band:#1B1440;--sec-band-title:#FFFFFF;--sec-band-eyebrow:#FFB800;--sec-band-muted:#CFC8F5;--sec-tint:#FFF8D6;--sec-title:#241A4D;--sec-eyebrow:#B35512;--trust-bg:#FFF4D6;--trust-text:#241A4D;--trust-span:#6B6390;--trust-icon:#B35512;--trust-divider:rgba(36,26,77,.15);--promo-1:linear-gradient(130deg,#241A4D,#B537A6);--promo-2:linear-gradient(130deg,#241A4D,#0E9F8A);--wave-fill:#120D2E;--footer-muted:#CFC8F5}
+/* Dark band sections: bg + title + eyebrow aik saath (contrast pair) */
+body:not(.theme-luxury) #categoriesSection,body:not(.theme-luxury) #shop,body:not(.theme-luxury) #newSection,body:not(.theme-luxury) #budgetSection,body:not(.theme-luxury) #howSection,body:not(.theme-luxury) #reviewsSection{background:var(--sec-band,#0A2B4E)}
+body:not(.theme-luxury) #categoriesSection .section-title,body:not(.theme-luxury) #shop .section-title,body:not(.theme-luxury) #newSection .section-title,body:not(.theme-luxury) #budgetSection .section-title,body:not(.theme-luxury) #howSection .section-title,body:not(.theme-luxury) #reviewsSection .section-title{color:var(--sec-band-title,#FFFFFF)}
+body:not(.theme-luxury) #categoriesSection .eyebrow,body:not(.theme-luxury) #shop .eyebrow,body:not(.theme-luxury) #newSection .eyebrow,body:not(.theme-luxury) #budgetSection .eyebrow,body:not(.theme-luxury) #howSection .eyebrow,body:not(.theme-luxury) #reviewsSection .eyebrow{color:var(--sec-band-eyebrow,#A7F3D0)}
+body:not(.theme-luxury) #shop .results,body:not(.theme-luxury) #shop .filter-note,body:not(.theme-luxury) #shop .empty,body:not(.theme-luxury) #shop .sort{color:var(--sec-band-muted,#BFDBFE)}
+body:not(.theme-luxury) #categoriesSection .cat-tile{color:var(--sec-band-title,#FFFFFF)}
+/* Pills/bar layouts ki tiles ka bg halka hai — wahan label dark theme rang */
+body.cats-pills #categoriesSection .cat-tile,body.layout-cats-bar #categoriesSection .cat-tile{color:var(--sec-title,#0A2B4E)}
+/* Food budget section cream hi rehta hai — title/eyebrow us par dark */
+body.theme-food #budgetSection{background:#FEF3C7}
+body.theme-food #budgetSection .section-title{color:#7C2D12}
+body.theme-food #budgetSection .eyebrow{color:#C2410C}
+/* Halki sections: tint bg, theme title + eyebrow (deals .light safed hi) */
+body:not(.theme-luxury) .section-alt{background:var(--sec-tint,#F4FAF7)}
+body:not(.theme-luxury) .section-title:not(.light){color:var(--sec-title,#0A2B4E)}
+body:not(.theme-luxury) .eyebrow:not(.light){color:var(--sec-eyebrow,#15803D)}
+/* Trust strip: halka theme bg, dark text, theme icon */
+body:not(.theme-luxury) .trust-strip{background:var(--trust-bg,#EEF6FA);color:var(--trust-text,#0A2B4E)}
+body:not(.theme-luxury) .trust-grid span{color:var(--trust-span,#475569)}
+body:not(.theme-luxury) .trust-grid .ic{color:var(--trust-icon,#15803D)}
+body:not(.theme-luxury) .trust-grid div{border-color:var(--trust-divider,rgba(10,43,78,.14))}
+/* Promo cards: theme gradients, safed text */
+body:not(.theme-luxury) .promo-card{background:var(--promo-1,linear-gradient(130deg,#0A2B4E,#087F5B))}
+body:not(.theme-luxury) .promo-card:nth-child(2){background:var(--promo-2,linear-gradient(130deg,#0A2B4E,#15803D))}
+body:not(.theme-luxury) .promo-card p{color:#FFFFFF}
+/* Budget tiles (Playful ke gradient tiles waisay hi) */
+body:not(.theme-luxury):not(.theme-playful) .budget-tile{color:var(--sec-title,#0A2B4E)}
+body:not(.theme-luxury):not(.theme-playful) .budget-tile span{color:var(--sec-eyebrow,#15803D)}
+body:not(.theme-luxury):not(.theme-playful) .budget-tile small{color:var(--trust-span,#475569)}
+body:not(.theme-luxury):not(.theme-playful) #budgetSection .budget-tile.top-pick{background:var(--sec-band,#0A2B4E);color:var(--sec-band-title,#FFFFFF)}
+body:not(.theme-luxury):not(.theme-playful) #budgetSection .budget-tile.top-pick span{color:var(--sec-band-eyebrow,#A7F3D0)}
+body:not(.theme-luxury):not(.theme-playful) #budgetSection .budget-tile.top-pick small{color:var(--sec-band-muted,#BFDBFE)}
+/* How-to-order step cards + review cards ke title rang */
+body:not(.theme-luxury) .steps-grid div{background:var(--sec-tint,#F4FAF7);border-top-color:var(--trust-icon,#15803D)}
+body:not(.theme-luxury) .steps-grid span{color:var(--sec-eyebrow,#15803D)}
+body:not(.theme-luxury) .steps-grid h3{color:var(--sec-title,#0A2B4E)}
+body:not(.theme-luxury) .steps-grid p{color:var(--trust-span,#475569)}
+body:not(.theme-luxury) .review-product strong,body:not(.theme-luxury) .reviewer{color:var(--sec-title,#0A2B4E)}
+body:not(.theme-luxury) .verified{color:var(--sec-eyebrow,#15803D)}
+/* Carousel arrows */
+body:not(.theme-luxury) .arrow-btn{border-color:var(--sec-title,#0A2B4E);color:var(--sec-title,#0A2B4E)}
+body:not(.theme-luxury) .arrow-btn:hover{background:var(--sec-title,#0A2B4E);color:#FFFFFF}
+/* Footer wave + footer muted text (Beauty ka footer halka pink hai,
+   us ka text pehle se sahi hai — is liye Beauty footer text bahar) */
+body:not(.theme-luxury) .footer-wave path{fill:var(--wave-fill,#081F38)}
+body.theme-general .footer p,body.theme-fashion .footer p,body.theme-electronics .footer p,body.theme-food .footer p,body.theme-playful .footer p,body.theme-general .footer-links button,body.theme-general .footer-links a,body.theme-fashion .footer-links button,body.theme-fashion .footer-links a,body.theme-electronics .footer-links button,body.theme-electronics .footer-links a,body.theme-food .footer-links button,body.theme-food .footer-links a,body.theme-playful .footer-links button,body.theme-playful .footer-links a,body.theme-general .footer-contact a,body.theme-fashion .footer-contact a,body.theme-electronics .footer-contact a,body.theme-food .footer-contact a,body.theme-playful .footer-contact a,body.theme-general .copy,body.theme-fashion .copy,body.theme-electronics .copy,body.theme-food .copy,body.theme-playful .copy{color:var(--footer-muted,#BFDBFE)}
+body.theme-general .footer-contact .ic,body.theme-fashion .footer-contact .ic,body.theme-electronics .footer-contact .ic,body.theme-food .footer-contact .ic,body.theme-playful .footer-contact .ic{color:var(--footer-muted,#BFDBFE)}
