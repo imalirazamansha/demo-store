@@ -111,7 +111,8 @@ let heroState = [];
 let CURRENT_TAB = "dashboard";
 let tabRefreshArmed = false; /* switchTab refresh sirf boot ke baad (loadAll ke baad true hota hai). */
 let SETTINGS_STATE = null;   // loadSettings ke baad full merged settings (saare tabs isi se bharte/save hote hain)
-let metaDirty = false;   // Stale-save guard: Meta tab ke fields is session mein chhooe gaye ya nahi (persistAllSettings is se meta ko dirty-gate karta hai).
+let metaDirty = false;
+let webtoolsDirty = false;   // [WEB-TOOLS] Stale-save guard: Web Tools ke naye ID fields chhooe gaye ya nahi.   // Stale-save guard: Meta tab ke fields is session mein chhooe gaye ya nahi (persistAllSettings is se meta ko dirty-gate karta hai).
 let EDITING_PRODUCT_ID = null;
 let HP_ORDER = []; let HP_LUX_WARN = []; // Is theme par render na hone wali sections ki list (grey rows) — builder se koi key nahi hat-ti           // homepage builder: [{key, visible}] — custom entries key "custom:<id>"
 let HP_CUSTOM = {};          // custom sections content: id -> {heading, text, img, btn_label, btn_link}
@@ -188,7 +189,7 @@ const ADMIN_DEFAULT_SETTINGS = {
   live_interval_sec: 5,
   live_stock_show: true,
   live_stock_limit: 5,
-  /* V3.6: Instagram reels + blog */ instaHandle: "", instaReels: [], blogPosts: [], showReels: true, showBlog: true, /* V3.9: fashion options + editable section/PDP text */ showSizes: true, showColors: true, showDisclaimer: true, sectionText: {}, pdpText: { details: "", related: "", delivery: "" }, /* V3.10: Luxury theme content (Festive tiles, Collection tabs, Editorial banner) */ luxuryTiles: [], luxuryTabs: [], luxuryBanner: { img: "", eyebrow: "", title: "", button: "", cat: "" }, /* V3.11: Ready To Wear tabs + Editorial slider banners */ luxuryRtwTabs: [], luxuryBanners: [], collectionPages: [], /* --- V5 Phase 4: custom pages --- */ customPages: [], /* --- V5 Phase 5: Meta + custom code (har theme) --- */ meta: { pixelId: "", capiEnabled: false, testEventCode: "", hasCapiToken: false, capiTokenLast4: "" }, customCode: { head: "", body: "" }, sections: { best: true, hot: true, arrivals: true, deals: true, budget: true, about: true, howto: true, faq: true, reviews: true, promos: true },
+  /* V3.6: Instagram reels + blog */ instaHandle: "", instaReels: [], blogPosts: [], showReels: true, showBlog: true, /* V3.9: fashion options + editable section/PDP text */ showSizes: true, showColors: true, showDisclaimer: true, sectionText: {}, pdpText: { details: "", related: "", delivery: "" }, /* V3.10: Luxury theme content (Festive tiles, Collection tabs, Editorial banner) */ luxuryTiles: [], luxuryTabs: [], luxuryBanner: { img: "", eyebrow: "", title: "", button: "", cat: "" }, /* V3.11: Ready To Wear tabs + Editorial slider banners */ luxuryRtwTabs: [], luxuryBanners: [], collectionPages: [], /* --- V5 Phase 4: custom pages --- */ customPages: [], /* --- V5 Phase 5: Meta + custom code (har theme) --- */ meta: { pixelId: "", capiEnabled: false, testEventCode: "", hasCapiToken: false, capiTokenLast4: "" }, customCode: { head: "", body: "" }, webtools: { ga4Id: "", tiktokPixelId: "", gtmId: "", clarityId: "", gscVerification: "" }, sections: { best: true, hot: true, arrivals: true, deals: true, budget: true, about: true, howto: true, faq: true, reviews: true, promos: true },
   policies: { shipping: "", refund: "", privacy: "", terms: "", contact: "" },
   profile: { logo_url: "", email: "", phone: "", address: "" },
   /* V2 keys — storefront inhein consume karega (Part B) */
@@ -551,7 +552,7 @@ function showDash(){
   $("#logoutBtn").classList.remove("hidden");
   /* Role gating (current store ki role par, Module 3b): staff ab Categories/Coupons/Settings/Homepage/Appearance/Style/Content istemal kar sakta hai (real store work); Team Owner/Admin ko; Meta sirf Owner/Admin. */
   $("#tabTeam").classList.toggle("hidden", !(effRole() === "owner" || effRole() === "admin"));
-  const adminOnlyTabs = ["tabMeta"]; /* V5 Phase 5: Meta tab sirf Owner/Admin — staff ko token fields kabhi nahi. */
+  const adminOnlyTabs = ["tabWebTools"]; /* [WEB-TOOLS] Web Tools sirf Owner/Admin — staff ko token/custom code kabhi nahi (purana Meta wala rule). */
   adminOnlyTabs.forEach(id => document.getElementById(id).classList.toggle("hidden", !isAdminPlus()));
   applyDomainVisibility(); /* HQ-A-14 */
   switchTab("dashboard");
@@ -2262,6 +2263,7 @@ function mergeAdminSettings(raw){
   });
   if (Array.isArray(raw.budgetTiles)) out.budgetTiles = raw.budgetTiles.filter(x => x && typeof x === "object").map(x => ({ label: cs(x.label), amount: cs(x.amount), note: cs(x.note), budget: cs(x.budget) }));
   if (Array.isArray(raw.trustItems)) out.trustItems = raw.trustItems.filter(x => x && typeof x === "object").map(x => ({ title: cs(x.title), sub: cs(x.sub) })); /* V3.6: Instagram reels + blog */ if (typeof raw.instaHandle === "string") out.instaHandle = raw.instaHandle.trim(); if (Array.isArray(raw.instaReels)) out.instaReels = raw.instaReels.filter(x => x && typeof x === "object").map(x => ({ user: cs(x.user), avatar: cs(x.avatar), video: cs(x.video), poster: cs(x.poster), title: cs(x.title) })); if (Array.isArray(raw.blogPosts)) out.blogPosts = raw.blogPosts.filter(x => x && typeof x === "object").map(x => ({ title: cs(x.title), excerpt: cs(x.excerpt), img: cs(x.img), link: cs(x.link) })); if (typeof raw.showReels === "boolean") out.showReels = raw.showReels; if (typeof raw.showBlog === "boolean") out.showBlog = raw.showBlog; /* V3.9: fashion toggles + section/PDP text. */ if (typeof raw.showSizes === "boolean") out.showSizes = raw.showSizes; if (typeof raw.showColors === "boolean") out.showColors = raw.showColors; if (typeof raw.showDisclaimer === "boolean") out.showDisclaimer = raw.showDisclaimer; if (raw.sectionText && typeof raw.sectionText === "object"){ SECTION_TEXT_KEYS_ADMIN.forEach(k => { const v = raw.sectionText[k]; if (v && typeof v === "object") out.sectionText[k] = { eyebrow: String(v.eyebrow || ""), title: String(v.title || "") }; }); } if (raw.pdpText && typeof raw.pdpText === "object"){ ["details", "related", "delivery"].forEach(k => { if (typeof raw.pdpText[k] === "string") out.pdpText[k] = raw.pdpText[k]; }); } const luxCs = v => String(v || ""); if (Array.isArray(raw.luxuryTiles)) out.luxuryTiles = raw.luxuryTiles.filter(x => x && typeof x === "object").map(x => ({ label: luxCs(x.label), cat: luxCs(x.cat), img: luxCs(x.img) })).filter(x => x.label || x.cat || x.img).slice(0, 4); if (Array.isArray(raw.luxuryTabs)) out.luxuryTabs = raw.luxuryTabs.filter(x => x && typeof x === "object").map(x => ({ label: luxCs(x.label), cat: luxCs(x.cat) })).filter(x => x.label || x.cat).slice(0, 4); if (raw.luxuryBanner && typeof raw.luxuryBanner === "object"){ ["img", "eyebrow", "title", "button", "cat"].forEach(k => { if (typeof raw.luxuryBanner[k] === "string") out.luxuryBanner[k] = raw.luxuryBanner[k]; }); } if (Array.isArray(raw.luxuryRtwTabs)) out.luxuryRtwTabs = raw.luxuryRtwTabs.filter(x => x && typeof x === "object").map(x => ({ label: luxCs(x.label), cat: luxCs(x.cat) })).filter(x => x.label || x.cat).slice(0, 4); if (Array.isArray(raw.collectionPages)) out.collectionPages = raw.collectionPages.filter(x => x && typeof x === "object").map(x => ({ cat: luxCs(x.cat), title: luxCs(x.title), subtitle: luxCs(x.subtitle), img: luxCs(x.img) })).filter(x => x.cat).slice(0, 12); if (Array.isArray(raw.customPages)) out.customPages = raw.customPages.filter(x => x && typeof x === "object").map(x => ({ slug: String(x.slug || "").trim().toLowerCase(), title: luxCs(x.title), body: String(x.body || "").slice(0, 20000), seoTitle: luxCs(x.seoTitle), showInHeader: x.showInHeader === true, showInFooter: x.showInFooter === true })).filter(x => x.slug).slice(0, 20); /* V5 Phase 5: Meta + custom code — whitelist rebuild; capiToken yahan KABHI nahi (wo store_meta_secrets mein hai, Part B). */ if (raw.meta && typeof raw.meta === "object"){ out.meta = { pixelId: String(raw.meta.pixelId || "").replace(/[^0-9]/g, "").slice(0, 20), capiEnabled: raw.meta.capiEnabled === true, testEventCode: String(raw.meta.testEventCode || "").slice(0, 64), hasCapiToken: raw.meta.hasCapiToken === true, capiTokenLast4: String(raw.meta.capiTokenLast4 || "").slice(-4) }; } if (raw.customCode && typeof raw.customCode === "object"){ out.customCode = { head: String(raw.customCode.head || "").slice(0, 50000), body: String(raw.customCode.body || "").slice(0, 50000) }; }
+  if (raw.webtools && typeof raw.webtools === "object"){ out.webtools = wtSanitize(raw.webtools); } /* [WEB-TOOLS] */
   if (typeof raw.whatsapp_number === "string") out.whatsapp_number = raw.whatsapp_number.trim();
   /* [FLAT-FEE] Store-level flat delivery fee: plain non-negative integer, else unset. */
   if (typeof raw.delivery_fee_flat === "number" && isFinite(raw.delivery_fee_flat)) out.delivery_fee_flat = Math.max(0, Math.floor(raw.delivery_fee_flat));
@@ -2671,6 +2673,7 @@ function fillSettings(s){
   fillContent(s);
   fillSections(s);
   fillMeta(s); /* V5 Phase 5: Meta tab bharein. */
+  fillWebTools(s); /* [WEB-TOOLS] naye ID fields bharein. */
   /* V4 Phase 2: active theme ke controls dikhayein/chhupayein. */
   applyThemeVisibility();
 }
@@ -3446,6 +3449,75 @@ function readSpEntries(){
 /* ---------- (A) Luxury auto-seed: theme-apply par 7 categories ----------    Jab admin Appearance se Luxury theme save karta hai aur store ka Luxury    content bilkul khaali hai (tiles/tabs/banners/reels — sab khaali), to 7    Luxury categories auto-ban jati hain jo store mein pehle se na hon.    VALUES seed nahi hoti (na shopnest ki, na images/handle) — sirf structure.    Kabhi overwrite nahi: koi bhi Luxury list non-empty ho to kuch nahi hota.    Seed condition "values empty" hai, "keys absent" nahi — persistAllSettings    har Save par poora merged object likhta hai, is liye khaali keys DB mein    maujood hoti hain. */ const LUXURY_CATEGORIES = ["Luxury", "Daily Wear", "Embroidered", "Pret", "Luxury Pret", "Daily Wear Pret", "Embroidered Pret"]; async function seedLuxuryCategories(savedData){   const empty = v => !Array.isArray(v) || v.length === 0;   try {     if (!savedData || savedData.theme !== "luxury") return { created: 0, skipped: true };     if (!empty(savedData.luxuryTiles) || !empty(savedData.luxuryTabs) || !empty(savedData.luxuryRtwTabs) || !empty(savedData.luxuryBanners) || !empty(savedData.instaReels)) return { created: 0, skipped: true };     const { data: existing, error: e0 } = await sb.from("categories").select("name, sort").eq("store_id", STORE_ID);     if (e0) throw e0;     const have = new Set((existing || []).map(c => String(c.name || "").trim().toLowerCase()));     let maxSort = (existing || []).reduce((m, c) => Math.max(m, Number(c.sort) || 0), 0);     const missing = LUXURY_CATEGORIES.filter(n => !have.has(n.toLowerCase()));     if (!missing.length) return { created: 0, skipped: false };     const rows = missing.map(n => { maxSort += 1; return { store_id: STORE_ID, name: n, image: "", visible: true, sort: maxSort }; });     const { error } = await sb.from("categories").insert(rows);     if (error) throw error;     if (typeof loadCategories === "function") loadCategories();     showToast("👑 Luxury theme: " + rows.length + " categories ban gayin.", "ok");     return { created: rows.length, skipped: false };   } catch (e) {     showToast("Luxury categories seed fail: " + (e && e.message ? e.message : e), "err");     return { created: 0, error: e };   } } /* ================= V5 Phase 5: Meta tab (Pixel + CAPI + custom code) =================
    Token kabhi settings.data mein nahi jata — sirf store_meta_secrets (Part B).
    fillMeta: token field hamesha khali rehta hai; placeholder mein •••• + last4 dikhta hai. */
+/* [WEB-TOOLS] (2026-12-12): GA4 / TikTok / GTM / Clarity / Search Console ke ID.
+   Sirf ID save hota hai, code storefront khud lagata hai. Khaali ID = tool band.
+   Format ghalat ho to save ruk jata hai — ghalat ID kabhi save nahi hoti. */
+const WT_FIELDS = [
+  ["wtGa4Id", "ga4Id", /^G-[A-Z0-9]{4,20}/, "GA4 Measurement ID ghalat lag raha hai — woh G- se shuru hota hai (jaise G-ABC123XYZ9). Theek karke dobara Save karein."],
+  ["wtTiktokId", "tiktokPixelId", /^[A-Za-z0-9]{10,30}/, "TikTok Pixel ID ghalat lag raha hai — sirf haroof aur number hon, darmiyan mein space na ho. Theek karke dobara Save karein."],
+  ["wtGtmId", "gtmId", /^GTM-[A-Z0-9]{4,12}/, "GTM Container ID ghalat lag raha hai — woh GTM- se shuru hota hai (jaise GTM-ABC1234). Theek karke dobara Save karein."],
+  ["wtClarityId", "clarityId", /^[a-z0-9]{6,20}/, "Clarity Project ID ghalat lag raha hai — chhote haroof aur number hon. Theek karke dobara Save karein."],
+  ["wtGscCode", "gscVerification", /^[A-Za-z0-9_-]{10,100}/, "Search Console verification code ghalat lag raha hai. Theek karke dobara Save karein."]
+];
+function wtFull(re, v){ const m = String(v).match(re); return !!m && m[0] === v; }
+function wtCleanValue(key, v){
+  let s = String(v || "").trim();
+  if (key === "gscVerification" && s.indexOf("content=") !== -1){
+    const m = s.match(/content=["']([^"']+)["']/);
+    if (m) s = m[1].trim();
+  }
+  if (key === "ga4Id" || key === "gtmId") s = s.toUpperCase();
+  if (key === "clarityId") s = s.toLowerCase();
+  return s;
+}
+function wtSanitize(raw){
+  const out = { ga4Id: "", tiktokPixelId: "", gtmId: "", clarityId: "", gscVerification: "" };
+  if (!raw || typeof raw !== "object") return out;
+  WT_FIELDS.forEach(function(f){
+    const v = wtCleanValue(f[1], raw[f[1]]);
+    out[f[1]] = wtFull(f[2], v) ? v : "";
+  });
+  return out;
+}
+function fillWebTools(s){
+  const w = (s && s.webtools) || {};
+  WT_FIELDS.forEach(function(f){
+    const el = document.getElementById(f[0]);
+    if (el) el.value = String(w[f[1]] || "");
+  });
+}
+function readWebTools(){
+  if (!document.getElementById("wtGa4Id")) return null;
+  const out = {};
+  for (const f of WT_FIELDS){
+    const el = document.getElementById(f[0]);
+    const v = wtCleanValue(f[1], el ? el.value : "");
+    if (v && !wtFull(f[2], v)) throw new Error(f[3]);
+    out[f[1]] = v;
+  }
+  return out;
+}
+function bindWebToolsTabs(){
+  const bar = document.getElementById("wtSubBar");
+  if (!bar) return;
+  bar.querySelectorAll("[data-wt-btn]").forEach(function(btn){
+    btn.onclick = function(){
+      const key = btn.getAttribute("data-wt-btn");
+      bar.querySelectorAll("[data-wt-btn]").forEach(function(b){
+        b.classList.toggle("ghost", b !== btn);
+      });
+      document.querySelectorAll(".wt-sub").forEach(function(p){
+        p.classList.toggle("hidden", p.getAttribute("data-wt") !== key);
+      });
+    };
+  });
+  WT_FIELDS.forEach(function(f){
+    const el = document.getElementById(f[0]);
+    if (!el) return;
+    el.addEventListener("input", function(){ webtoolsDirty = true; });
+    el.addEventListener("change", function(){ webtoolsDirty = true; });
+  });
+}
 function fillMeta(s){
   const pid = $("#metaPixelId"); if (!pid) return; /* Panel abhi DOM mein nahi. */
   const m = (s && s.meta) || {};
@@ -3714,6 +3786,9 @@ async function persistAllSettings(){
       const newTok = tokEl ? String(tokEl.value || "").trim() : "";
       if ((delEl && delEl.checked) || newTok) pendingToken = { newTok, del: !!(delEl && delEl.checked) };
     }
+    /* [WEB-TOOLS] naye ID parhein — format ghalat ho to readWebTools error phenkta hai aur save ruk jata hai (ghalat ID save nahi hoti). */
+    const wtRead = readWebTools();
+    if (wtRead) data.webtools = wtRead;
     /* V3.3 Content — sirf jab Content tab bhara gaya ho; warna SETTINGS_STATE
        ki values (stored ya defaults) waisi ki waisi rehti hain. */
     if (contentFilled){
@@ -3731,11 +3806,12 @@ async function persistAllSettings(){
        meta/customCode server par strip hote hain; direct upsert ab
        Owner/Admin-only policy par band hai). */
     const savePayload = JSON.parse(JSON.stringify(data));
-    if (effRole() === "staff"){ delete savePayload.meta; delete savePayload.customCode; }
+    if (effRole() === "staff"){ delete savePayload.meta; delete savePayload.customCode; delete savePayload.webtools; }
     /* Stale-save guard: Meta tab is session mein chhooa hi nahi gaya to meta/customCode
        payload se hata dein — RPC ka top-level merge (v_stored || v_in) phir stored meta
        ko bilkul waisa ka waisa rakhta hai, chahe page kitna bhi purana ho. */
     if (!metaDirty){ delete savePayload.meta; delete savePayload.customCode; }
+    if (!webtoolsDirty){ delete savePayload.webtools; } /* [WEB-TOOLS] stale-save guard */
     const { data: saved, error } = await sb.rpc("update_store_settings", { p_store_id: STORE_ID, p_data: savePayload });
     if (error) throw error;
     /* HQ-A-09: settings save ho gayin — AB token save karein, apni try/catch
@@ -3756,7 +3832,7 @@ async function persistAllSettings(){
         tokenSaveError = tokErr;
       }
     }
-    SETTINGS_STATE = saved || data; metaDirty = false; /* save ke baad snapshot fresh hai — agla save dobara sirf chhooe gaye Meta par likhega. */ /* (A) Luxury auto-seed — theme save ho gaya, ab categories (agar khaali hon). Seed apni ghalti khud pakarta hai (toast) — save is se fail nahi hota. */ await seedLuxuryCategories(data);
+    SETTINGS_STATE = saved || data; metaDirty = false; webtoolsDirty = false; /* save ke baad snapshot fresh hai — agla save dobara sirf chhooe gaye Meta par likhega. */ /* (A) Luxury auto-seed — theme save ho gaya, ab categories (agar khaali hon). Seed apni ghalti khud pakarta hai (toast) — save is se fail nahi hota. */ await seedLuxuryCategories(data);
     renderHeroEditor();
 /* V4 Phase 2: theme badla ho to Content/builder/Style dobara dikhayein. */
 applyThemeVisibility();
@@ -3990,6 +4066,7 @@ $("#saveSectionsBtn").onclick = persistAllSettings;
 $("#saveMetaBtn").onclick = persistAllSettings; /* V5 Phase 5. */
 $("#globalSaveBtn").onclick = persistAllSettings;
 bindMetaTab(); /* V5 Phase 5: Meta tab buttons (null-guarded — panel na ho to bhi safe). */
+bindWebToolsTabs(); /* [WEB-TOOLS] sub-tab switching + dirty guard. */
 
 /* ---------- Tabs ---------- */
 const TAB_VIEWS = {
@@ -4005,10 +4082,10 @@ const TAB_VIEWS = {
   style: ["tabStyle", "stylePanel"],
   content: ["tabContent", "contentPanel"],
   settings: ["tabSettings", "settingsPanel"],
-  meta: ["tabMeta", "metaPanel"] /* V5 Phase 5: Meta tab (Pixel + CAPI + custom code). */
+  webtools: ["tabWebTools", "webtoolsPanel"] /* [WEB-TOOLS] (2026-12-12): Meta tab ab Web Tools main tab ke andar sub-tab hai. */
 };
 /* In tabs par topbar wala global Save button nazar aata hai. */
-const SAVEABLE_TABS = ["settings", "homepage", "appearance", "style", "content", "sections", "meta"]; /* V5 Phase 5: Meta tab bhi global Save se save hota hai. */
+const SAVEABLE_TABS = ["settings", "homepage", "appearance", "style", "content", "sections", "webtools"]; /* [WEB-TOOLS] Web Tools tab bhi global Save se save hota hai. */
 Object.entries(TAB_VIEWS).forEach(([view, [tabId]]) => {
   document.getElementById(tabId).onclick = () => switchTab(view);
 });
