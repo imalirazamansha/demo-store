@@ -1,9 +1,282 @@
+// [SERVER-META] (2026-12-12): WhatsApp/Facebook share preview ke liye
+// server-side meta. Preview crawler JS nahi chalata, is liye product /
+// category / policy / home ke document HTML mein title + meta description
+// + og:/twitter: tags server par lagaye jate hain. Normal visitor ko SPA
+// bilkul waisa hi milta hai. FAIL-OPEN rule: koi bhi error/timeout ho to
+// asal index.html baghair tabdeeli ke serve hota hai — store kabhi is
+// code ki wajah se nahi rukega. Admin (p-x7k94f) aur assets intercept
+// nahi hote (_routes.json + neeche route check dono).
+// Data: wahi public get_public_storefront RPC + anon key jo storefront
+// script.js use karta hai (public data, koi secret nahi).
+
+const SUPABASE_URL = "https://vyiwiqcbituttdjgsuwe.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5aXdpcWNiaXR1dHRkamdzdXdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1MTQ0MTYsImV4cCI6MjEwODA5MDQxNn0.fQDW8_b27GzTpu5XBi_Nqw12mmJlJodE0yB3Ei1KLNo";
+const RPC_TIMEOUT_MS = 1500;
+const CACHE_TTL_SECONDS = 120;
+const PLATFORM_HOSTS = ["localhost", "127.0.0.1", "imalirazamansha.github.io"];
+// script.js SLUG_RESERVED ki exact copy — in slugs ko product nahi samajhna.
+const SLUG_RESERVED = ["admin", "cart", "checkout", "search", "login", "api", "pages", "product", "category", "categories", "home", "shop", "account", "track", "order", "orders", "wishlist", "compare", "sitemap", "robots", "shipping-policy", "refund-policy", "privacy-policy", "terms-of-service", "contact-us"];
+const POLICY_TITLES = {
+  "shipping-policy": "Shipping Policy",
+  "refund-policy": "Refund Policy",
+  "privacy-policy": "Privacy Policy",
+  "terms-of-service": "Terms of Service",
+  "contact-us": "Contact Us"
+};
+
+function slugify(name) {
+  return String(name == null ? "" : name).toLowerCase().trim()
+    .replace(/[\s_]+/g, "-").replace(/[^a-z0-9-]/g, "")
+    .replace(/-+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+// script.js buildSlugMap ki exact copy (RPC products ki tartib wahi hai jo
+// storefront use karta hai, is liye duplicate/reserved slugs bhi match honge).
+function buildSlugMap(products) {
+  const bySlug = {};
+  const used = {};
+  (products || []).forEach(function (p) {
+    let s = slugify(p && p.name);
+    if (!s) s = "product-" + (p && p.id);
+    if (SLUG_RESERVED.indexOf(s) !== -1) s = s + "-" + (p && p.id);
+    while (used[s]) s = s + "-" + (p && p.id);
+    used[s] = true;
+    bySlug[s] = p;
+  });
+  return bySlug;
+}
+
+function cleanText(v) {
+  let s = String(v == null ? "" : v).replace(/<[^>]*>/g, " ");
+  s = s.split("&nbsp;").join(" ").split("&amp;").join("&")
+    .split("&quot;").join('"').split("&#39;").join("'");
+  s = s.replace(/[\r\n\t]+/g, " ").replace(/ {2,}/g, " ");
+  return s.trim();
+}
+
+function truncate(s, max) {
+  s = String(s || "");
+  if (s.length <= max) return s;
+  let cut = s.slice(0, max - 1);
+  const sp = cut.lastIndexOf(" ");
+  if (sp > max * 0.6) cut = cut.slice(0, sp);
+  return cut.trim() + "…";
+}
+
+function escAttr(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function absoluteImage(img, origin) {
+  const t = String(img || "").trim();
+  if (!t || /^data:/i.test(t) || /^javascript:/i.test(t)) return "";
+  try { return new URL(t, origin + "/").href; } catch (e) { return ""; }
+}
+
+async function fetchStorefront(slug) {
+  const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(function () { ctrl.abort(); }, RPC_TIMEOUT_MS) : null;
+  try {
+    const res = await fetch(SUPABASE_URL + "/rest/v1/rpc/get_public_storefront", {
+      method: "POST",
+      headers: {
+        "apikey": SUPABASE_ANON_KEY,
+        "Authorization": "Bearer " + SUPABASE_ANON_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ p_slug: slug }),
+      signal: ctrl ? ctrl.signal : undefined
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data || typeof data !== "object" || !data.store) return null;
+    return data;
+  } catch (e) {
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+// Storefront resolveStore jaisa: ?store= pehle, warna hostname (RPC slug
+// phir custom_domain try karta hai), warna default shopnest.
+async function resolveStorefront(url) {
+  const param = (url.searchParams.get("store") || "").trim().toLowerCase();
+  if (param) return fetchStorefront(param);
+  const host = (url.hostname || "").toLowerCase();
+  if (host && PLATFORM_HOSTS.indexOf(host) === -1) {
+    const byHost = await fetchStorefront(host);
+    if (byHost) return byHost;
+  }
+  return fetchStorefront("shopnest");
+}
+
+function storeName(data) {
+  const s = (data && data.settings) || {};
+  return cleanText(s.store_name) || cleanText(data && data.store && data.store.name) || "ShopNest";
+}
+
+function metaForRoute(route, data, url) {
+  const settings = (data && data.settings) || {};
+  const store = storeName(data);
+  const logo = absoluteImage(settings.logo_url, url.origin);
+  if (route.kind === "home") {
+    return {
+      kind: "home",
+      title: cleanText(settings.seo_title) || (store + " — Pakistan Ka Smart Store"),
+      desc: truncate(cleanText(settings.seo_description) ||
+        "Smart gadgets and everyday essentials with Cash on Delivery across Pakistan.", 200),
+      image: logo, noindex: false
+    };
+  }
+  if (route.kind === "policy") {
+    const t = POLICY_TITLES[route.slug];
+    return {
+      kind: "policy",
+      title: t + " — " + store,
+      desc: t + " — " + store + ". Cash on Delivery across Pakistan.",
+      image: logo, noindex: false
+    };
+  }
+  if (route.kind === "category") {
+    const cats = Array.isArray(data.categories) ? data.categories : [];
+    let cat = null;
+    for (const c of cats) {
+      if (c && slugify(c.name) === route.slug) { cat = c; break; }
+    }
+    if (!cat) {
+      // Categories table khaali ho to products se naam dhoondein (storefront fallback).
+      const products = Array.isArray(data.products) ? data.products : [];
+      for (const p of products) {
+        if (p && slugify(p.cat) === route.slug) { cat = { name: p.cat, image: "" }; break; }
+      }
+    }
+    if (!cat) return null;
+    const name = cleanText(cat.name);
+    return {
+      kind: "category",
+      title: name + " — " + store,
+      desc: truncate(name + " products — " + store + " par Cash on Delivery ke saath order karein.", 200),
+      image: absoluteImage(cat.image, url.origin) || logo, noindex: false
+    };
+  }
+  // product
+  const products = Array.isArray(data.products) ? data.products : [];
+  const p = buildSlugMap(products)[route.slug];
+  if (!p) return null;
+  const customTitle = cleanText(p.seo_title);
+  const title = customTitle ? truncate(customTitle, 70)
+    : ((cleanText(p.name) || "Product") + " — " + store);
+  const customDesc = cleanText(p.seo_description);
+  const desc = customDesc ? truncate(customDesc, 200)
+    : (cleanText(p.desc) ? truncate(cleanText(p.desc), 155)
+      : ((cleanText(p.name) || "Product") + " — " + store + " par Cash on Delivery ke saath order karein."));
+  return {
+    kind: "product", title: title, desc: desc,
+    image: absoluteImage(p.img, url.origin) || logo,
+    noindex: p.seo_noindex === true
+  };
+}
+
+function injectMeta(html, meta, url) {
+  if (!html || html.indexOf("</head>") === -1) return null;
+  const title = escAttr(meta.title);
+  const desc = escAttr(meta.desc);
+  const img = escAttr(meta.image || "");
+  const pageUrl = escAttr(url.origin + url.pathname);
+  let out = html;
+  if (/<title>[\s\S]*?<\/title>/i.test(out)) {
+    out = out.replace(/<title>[\s\S]*?<\/title>/i, "<title>" + title + "</title>");
+  }
+  if (/<meta\s+name="description"[^>]*>/i.test(out)) {
+    out = out.replace(/<meta\s+name="description"[^>]*>/i,
+      '<meta name="description" content="' + desc + '">');
+  }
+  const tags = [
+    '<meta property="og:type" content="' + (meta.kind === "product" ? "product" : "website") + '">',
+    '<meta property="og:title" content="' + title + '">',
+    '<meta property="og:description" content="' + desc + '">',
+    img ? '<meta property="og:image" content="' + img + '">' : "",
+    '<meta property="og:url" content="' + pageUrl + '">',
+    '<meta name="twitter:card" content="summary_large_image">',
+    '<meta name="twitter:title" content="' + title + '">',
+    '<meta name="twitter:description" content="' + desc + '">',
+    img ? '<meta name="twitter:image" content="' + img + '">' : "",
+    meta.noindex ? '<meta name="robots" content="noindex, nofollow">' : ""
+  ].filter(Boolean).join("\n");
+  out = out.replace("</head>", tags + "\n</head>");
+  return out;
+}
+
+function parseRoute(pathname) {
+  const path = String(pathname || "/");
+  if (path === "/" || path === "/index.html") return { kind: "home" };
+  const seg = path.replace(/^\/+|\/+$/g, "");
+  if (!seg) return { kind: "home" };
+  const parts = seg.split("/");
+  if (parts.length === 2 && parts[0] === "category" && parts[1] && parts[1].indexOf(".") === -1) {
+    return { kind: "category", slug: parts[1].toLowerCase() };
+  }
+  if (parts.length !== 1) return null;
+  const slug = parts[0].toLowerCase();
+  if (slug.indexOf(".") !== -1) return null; // asset file (script.js, p-x7k94f.html…)
+  if (POLICY_TITLES[slug]) return { kind: "policy", slug: slug };
+  if (SLUG_RESERVED.indexOf(slug) !== -1) return null;
+  return { kind: "product", slug: slug };
+}
+
 export async function onRequest(context) {
   const url = new URL(context.request.url);
-  if (url.hostname.endsWith('.pages.dev')) {
-    url.hostname = 'tapkart.store';
-    url.protocol = 'https:';
+  // Purana behaviour: pages.dev hamesha asal domain par redirect.
+  if (url.hostname.endsWith(".pages.dev")) {
+    url.hostname = "tapkart.store";
+    url.protocol = "https:";
     return Response.redirect(url.toString(), 301);
   }
-  return context.next();
+  try {
+    if (context.request.method !== "GET") return context.next();
+    const route = parseRoute(url.pathname);
+    if (!route) return context.next();
+
+    // Cache: host + path + store param key hai — doosri store ka meta
+    // kabhi mix nahi hoga. Sirf kamyab injection cache hoti hai.
+    const cacheKeyUrl = url.origin + url.pathname +
+      (url.searchParams.get("store") ? "?store=" + url.searchParams.get("store") : "");
+    const cache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
+    if (cache) {
+      const hit = await cache.match(cacheKeyUrl);
+      if (hit) return hit;
+    }
+
+    const data = await resolveStorefront(url);
+    if (!data) return context.next(); // fail-open
+    const meta = metaForRoute(route, data, url);
+    if (!meta) return context.next(); // unknown slug — SPA waisa hi
+
+    const original = await context.next();
+    const contentType = original.headers.get("content-type") || "";
+    if (!original.ok || contentType.indexOf("text/html") === -1) return original;
+    const html = await original.clone().text();
+    const injected = injectMeta(html, meta, url);
+    if (!injected) return original; // fail-open
+
+    const headers = new Headers(original.headers);
+    headers.delete("content-length");
+    headers.set("cache-control", "public, max-age=0, must-revalidate");
+    headers.set("x-server-meta", meta.kind);
+    const response = new Response(injected, { status: original.status, headers: headers });
+
+    if (cache) {
+      const storeHeaders = new Headers(headers);
+      storeHeaders.set("cache-control", "public, s-maxage=" + CACHE_TTL_SECONDS);
+      const toStore = new Response(injected, { status: original.status, headers: storeHeaders });
+      const put = cache.put(cacheKeyUrl, toStore);
+      if (context.waitUntil) context.waitUntil(put); else await put;
+    }
+    return response;
+  } catch (e) {
+    return context.next(); // fail-open: store kabhi nahi rukega
+  }
 }
