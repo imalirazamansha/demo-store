@@ -26,7 +26,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=bf8fav1">
+<link rel="stylesheet" href="styles.css?v=bf9step1">
 </head>
 <body>
      <div id="storeLoader" class="store-loader" aria-hidden="true"><div class="tap-stage"><div class="tap-ripple"></div><div class="tap-ripple r2"></div><svg class="tap-bag" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 22h36l-3.2 26.2a5 5 0 0 1-5 4.3H22.2a5 5 0 0 1-5-4.3L14 22Z" fill="#FF6A00"/><path d="M23 22v-3a9 9 0 0 1 18 0v3" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="36" r="4.5" fill="#fff"/></svg><div class="tap-point"></div><div class="tap-hand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z" fill="#FFFFFF" stroke="#0B1F3A" stroke-width=".65" stroke-linejoin="round"/></svg></div></div><div class="tap-word"><span>T</span><span>A</span><span>P</span><span>K</span><span>A</span><span>R</span><span>T</span></div><div class="tap-sub">Jo Chahiye, Aik Tap Par</div></div>
@@ -437,7 +437,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     <p id="successText">Shukriya! Aapka order save ho gaya hai.</p>
     <p class="order-id" id="successOrderId"></p>
     <p>Hum jald aapko call karke order confirm karein ge. Payment Cash on Delivery hai — pehle product, phir payment.</p>
-    <button class="btn outline big" id="trackOrderBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-package"/></svg> Track Order</button>
     <button class="btn primary big" id="continueBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-cart"/></svg> SHOPPING JAARI RAKHEIN</button>
   </div>
 </section>
@@ -453,7 +452,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
       <button type="button" data-policy="refund">Refund Policy</button>
       <button type="button" data-policy="privacy">Privacy Policy</button>
       <button type="button" data-policy="terms">Terms of Service</button>
-      <button type="button" id="trackOrderLink"><svg class="ic" aria-hidden="true"><use href="#i-package"/></svg> Track Order</button>
     </div></div>
     <div><h3>Let's Get In Touch</h3><div class="footer-contact" id="footerContact" hidden></div><p>New deals aur smart products ki updates sab se pehle paayein.</p><form class="subscribe" id="subForm"><input type="email" id="subEmail" placeholder="Your email address" required><button class="btn primary" type="submit">SUBSCRIBE</button></form><p class="sub-msg" id="subMsg"></p></div>
   </div>
@@ -465,7 +463,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   <button class="float-btn back-top" id="backTop" type="button" aria-label="Back to top"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
 </div>
 
-<div class="modal" id="trackModal" aria-hidden="true"><div class="modal-card small"><button class="icon-btn modal-x" id="trackCloseBtn" type="button" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button><h2><svg class="ic" aria-hidden="true"><use href="#i-package"/></svg> Track Order</h2><p class="muted" style="margin-bottom:12px">Apna order ID aur wohi mobile number likhein jo order karte waqt diya tha.</p><form id="trackForm"><label>Order ID<input id="trackOrderId" type="number" min="1" placeholder="e.g. 12" required></label><label>Mobile number<input id="trackPhone" type="text" placeholder="03XX-XXXXXXX" required></label><button class="btn primary big" type="submit" style="margin-top:10px">TRACK KAREIN</button></form><div id="trackResult" style="margin-top:14px"></div></div></div>
 <div class="modal" id="policyModal" aria-hidden="true"><div class="modal-card small"><button class="icon-btn modal-x" data-close type="button" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button><h2 id="policyTitle">Policy</h2><div class="policy-body" id="policyBody"></div></div></div>
 <div class="toast" id="toast" aria-live="polite"></div>
 
@@ -485,5 +482,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <script src="themes.js"></script>
      <script src="themes-v4.js"></script>
 
-<script src="script.js?v=bf8fav1"></script> </body>
+<script src="script.js?v=bf9step1"></script> </body>
 </html>
