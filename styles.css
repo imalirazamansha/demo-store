@@ -1050,3 +1050,14 @@ body.theme-luxury .lux-sheet-row label{color:#5F594D}
 .sk-btn{height:34px;border-radius:8px;margin-top:4px}
 @keyframes skPulse{0%,100%{opacity:1}50%{opacity:.45}}
 @media (prefers-reduced-motion:reduce){.tap-bag,.tap-hand,.tap-point,.tap-ripple,.tap-word span,.sk-img,.sk-line{animation:none}}
+/* [SLIDERS-STEP4] (2026-12-12): trust cards auto-slide rail (har theme) + category rail smoothness guard. Card content/colours wahi purane; sirf layout rail banta hai jab JS trust-slide-on lagaye (motion allowed ho). Playful ki purani CSS marquee animation slide-on par band — ab wahi shared JS engine chalata hai jo finger swipe bhi deta hai. */
+.cat-track{scroll-behavior:auto;overscroll-behavior-x:contain}
+body .trust-grid.trust-slide-on{display:flex;width:auto;max-width:1180px;margin:0 auto;padding:18px 16px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;scroll-behavior:auto;overscroll-behavior-x:contain;animation:none}
+.trust-grid.trust-slide-on::-webkit-scrollbar{display:none}
+.trust-rail{display:flex;gap:14px;width:max-content;padding-right:14px;flex-shrink:0}
+.trust-grid.trust-slide-on>.trust-rail{border:0;padding-top:0;padding-bottom:0;padding-left:0;text-align:left}
+.trust-rail>div{flex:0 0 auto;width:262px;max-width:72vw;scroll-snap-align:start}
+body.no-anim .trust-grid:not(.trust-slide-on){display:grid;width:auto;max-width:1180px;animation:none;grid-template-columns:repeat(4,1fr)}
+@media(max-width:760px){body.no-anim .trust-grid:not(.trust-slide-on){grid-template-columns:repeat(2,1fr)}}
+@media (prefers-reduced-motion:reduce){body .trust-grid:not(.trust-slide-on){display:grid;width:auto;max-width:1180px;animation:none;grid-template-columns:repeat(4,1fr)}}
+@media (prefers-reduced-motion:reduce) and (max-width:760px){body .trust-grid:not(.trust-slide-on){grid-template-columns:repeat(2,1fr)}}
