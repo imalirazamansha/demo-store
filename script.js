@@ -185,7 +185,7 @@ const DEFAULT_SETTINGS = {
    live_interval_sec: 5,
    live_stock_show: true,
    live_stock_limit: 5,
-  /* --- V3.6 Playful Pop layout: Instagram reels + blog (Content tab se) --- */ instaHandle: "", instaReels: [], blogPosts: [], showReels: true, showBlog: true, /* --- V3.9 Fashion options + editable section/PDP text --- */ showSizes: true, showColors: true, showDisclaimer: true, sectionText: {}, pdpText: { details: "", related: "", delivery: "" }, /* --- V3.10 Luxury theme content (Festive tiles, Collection tabs, Editorial banner) --- */ luxuryTiles: [], luxuryTabs: [], luxuryBanner: { img: "", eyebrow: "", title: "", button: "", cat: "" }, /* --- V3.11 Luxury: Ready To Wear tabs + Editorial slider --- */ luxuryRtwTabs: [], luxuryBanners: [], collectionPages: [], /* --- V5 Phase 4: custom pages (har theme, menu + SEO) --- */ customPages: [], /* --- V5 Phase 5: Meta (Pixel + CAPI) + custom code (har theme) --- */ meta: { pixelId: "", capiEnabled: false, testEventCode: "", hasCapiToken: false, capiTokenLast4: "" }, customCode: { head: "", body: "" }, webtools: { ga4Id: "", tiktokPixelId: "", gtmId: "", clarityId: "", gscVerification: "" }, waMessages: { orderConfirm: "", greeting: "" }, /* --- V2 keys (Part A admin contract) --- */
+  /* --- V3.6 Playful Pop layout: Instagram reels + blog (Content tab se) --- */ instaHandle: "", instaReels: [], blogPosts: [], showReels: true, showBlog: true, /* --- V3.9 Fashion options + editable section/PDP text --- */ showSizes: true, showColors: true, showDisclaimer: true, sectionText: {}, pdpText: { details: "", related: "", delivery: "" }, /* --- V3.10 Luxury theme content (Festive tiles, Collection tabs, Editorial banner) --- */ luxuryTiles: [], luxuryTabs: [], luxuryBanner: { img: "", eyebrow: "", title: "", button: "", cat: "" }, /* --- V3.11 Luxury: Ready To Wear tabs + Editorial slider --- */ luxuryRtwTabs: [], luxuryBanners: [], collectionPages: [], /* --- V5 Phase 4: custom pages (har theme, menu + SEO) --- */ customPages: [], /* --- V5 Phase 5: Meta (Pixel + CAPI) + custom code (har theme) --- */ meta: { pixelId: "", capiEnabled: false, testEventCode: "", hasCapiToken: false, capiTokenLast4: "" }, customCode: { head: "", body: "" }, webtools: { ga4Id: "", tiktokPixelId: "", gtmId: "", clarityId: "", gscVerification: "" }, waMessages: { orderConfirm: "", greeting: "", confirmEnabled: true }, /* --- V2 keys (Part A admin contract) --- */
   font_family: { name: "", stack: "", google: "" },
   theme_color: "",
   logo_url: "",
@@ -1732,10 +1732,11 @@ function wtFull(re, v){ const m = String(v).match(re); return !!m && m[0] === v;
    Placeholders: {store} {order_id} {name} {total} {items}; unknown
    placeholder waisa hi rehta hai. */
 function waMsgSanitize(raw){
-  var o = { orderConfirm: "", greeting: "" };
+  var o = { orderConfirm: "", greeting: "", confirmEnabled: true };
   if (raw && typeof raw === "object"){
     if (typeof raw.orderConfirm === "string") o.orderConfirm = raw.orderConfirm.slice(0, 500);
     if (typeof raw.greeting === "string") o.greeting = raw.greeting.slice(0, 500);
+    if (raw.confirmEnabled === false) o.confirmEnabled = false; /* [WA-TOGGLE] sirf asal false band karega, missing/ghalat = on */
   }
   return o;
 }
@@ -2717,12 +2718,13 @@ $("#checkoutForm").onsubmit = async e => {
   const ci = $("#couponInput"); if (ci) ci.value = "";
   const cm = $("#couponMsg"); if (cm) cm.textContent = "";
   renderCouponUI();
-  /* [WA-MESSAGE] Success page WhatsApp confirm button: number ho to dikhe,
-     message admin template ya default se, order ki asal maloomat ke saath. */
+  /* [WA-MESSAGE] Success page WhatsApp confirm button: number ho aur
+     [WA-TOGGLE] admin toggle on ho to dikhe, message admin template ya
+     default se, order ki asal maloomat ke saath. */
   try {
     var _waBtn = document.getElementById("successWaBtn");
     var _waDigits = waDigits();
-    if (_waBtn && _waDigits){
+    if (_waBtn && _waDigits && (SETTINGS.waMessages || {}).confirmEnabled !== false){
       var _tpl = String((SETTINGS.waMessages || {}).orderConfirm || "").trim() || waDefaultOrderMsg();
       var _items = serverLines.map(function(l){ return (l.name || "Item") + " x" + (l.qty || 1); }).join(", ");
       var _msg = waRenderTemplate(_tpl, { store: SETTINGS.store_name || "", order_id: serverOrder.order_id, name: String(f.get("name") || "").trim(), total: fmt(serverTotal), items: _items });
