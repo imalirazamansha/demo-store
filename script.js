@@ -600,6 +600,103 @@ function applyFavicon(){
     link.href = u;
   } else if (link){ link.remove(); }
 }
+/* [PRODUCT-SEO] (2026-12-12): har product ka apna Google title/description.
+   Admin product form mein SEO Title/Description khaali ho to auto:
+   title = product naam + store naam, description = product description ke
+   pehle alfaaz. PDP par meta description, og:/twitter: tags, robots
+   (noindex toggle) aur Product JSON-LD schema lagta hai; PDP se nikalte hi
+   showPage clearProductSeo() se sab hata deta hai. Note: ye client-side hai
+   — Google JS render karke parh leta hai, lekin WhatsApp/Facebook preview
+   crawler JS nahi chalata, share preview ke liye server-side meta alag
+   feature hoga. */
+function seoCleanText(v){
+  var s = String(v == null ? "" : v).replace(/<[^>]*>/g, " ");
+  s = s.split("&nbsp;").join(" ").split("&amp;").join("&").split("&quot;").join('"').split("&#39;").join("'");
+  s = s.split(String.fromCharCode(10)).join(" ").split(String.fromCharCode(13)).join(" ").split(String.fromCharCode(9)).join(" ");
+  while (s.indexOf("  ") !== -1) s = s.split("  ").join(" ");
+  return s.trim();
+}
+function seoTruncate(s, max){
+  s = String(s || "");
+  if (s.length <= max) return s;
+  var cut = s.slice(0, max - 1);
+  var sp = cut.lastIndexOf(" ");
+  if (sp > max * 0.6) cut = cut.slice(0, sp);
+  return cut.trim() + "…";
+}
+function productSeoTitle(p){
+  var custom = seoCleanText(p && p.seo_title);
+  if (custom) return seoTruncate(custom, 70);
+  var name = seoCleanText(p && p.name) || "Product";
+  var store = (SETTINGS && SETTINGS.store_name) || DEFAULT_SETTINGS.store_name;
+  return name + " — " + store;
+}
+function productSeoDesc(p){
+  var custom = seoCleanText(p && p.seo_description);
+  if (custom) return seoTruncate(custom, 200);
+  var fromDesc = seoCleanText(p && p.desc);
+  if (fromDesc) return seoTruncate(fromDesc, 155);
+  var name = seoCleanText(p && p.name) || "Product";
+  var store = (SETTINGS && SETTINGS.store_name) || DEFAULT_SETTINGS.store_name;
+  return name + " — " + store + " par Cash on Delivery ke saath order karein.";
+}
+function seoSetMeta(attr, key, content){
+  var el = document.querySelector('meta[' + attr + '="' + key + '"]');
+  if (!el){ el = document.createElement("meta"); el.setAttribute(attr, key); document.head.appendChild(el); }
+  el.setAttribute("data-product-seo", "1");
+  el.setAttribute("content", content);
+}
+function clearProductSeo(){
+  document.querySelectorAll("[data-product-seo]").forEach(function(el){ el.remove(); });
+  var ld = document.getElementById("productJsonLd");
+  if (ld) ld.remove();
+}
+function applyProductSeo(p){
+  if (!p) return;
+  var title = productSeoTitle(p);
+  var desc = productSeoDesc(p);
+  document.title = title;
+  var metaDesc = document.querySelector('meta[name="description"]');
+  if (!metaDesc){ metaDesc = document.createElement("meta"); metaDesc.name = "description"; document.head.appendChild(metaDesc); }
+  metaDesc.content = desc;
+  var img = "";
+  try { img = new URL(imgSrc(p.img || ""), window.location.href).href; } catch (e) { img = imgSrc(p.img || ""); }
+  var url = window.location.origin + "/" + productSlug(p);
+  seoSetMeta("property", "og:type", "product");
+  seoSetMeta("property", "og:title", title);
+  seoSetMeta("property", "og:description", desc);
+  seoSetMeta("property", "og:image", img);
+  seoSetMeta("property", "og:url", url);
+  seoSetMeta("name", "twitter:card", "summary_large_image");
+  seoSetMeta("name", "twitter:title", title);
+  seoSetMeta("name", "twitter:description", desc);
+  seoSetMeta("name", "twitter:image", img);
+  if (p.seo_noindex) seoSetMeta("name", "robots", "noindex, nofollow");
+  var store = (SETTINGS && SETTINGS.store_name) || DEFAULT_SETTINGS.store_name;
+  var schema = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "name": seoCleanText(p.name),
+    "image": img ? [img] : [],
+    "description": desc,
+    "category": seoCleanText(p.cat),
+    "brand": { "@type": "Brand", "name": store },
+    "offers": {
+      "@type": "Offer",
+      "url": url,
+      "priceCurrency": "PKR",
+      "price": Number(p.price) || 0,
+      "availability": p.stock === "out" ? "https://schema.org/OutOfStock" : "https://schema.org/InStock"
+    }
+  };
+  var rating = ratingOf(p), reviews = reviewsOf(p);
+  if (rating > 0 && reviews > 0){
+    schema.aggregateRating = { "@type": "AggregateRating", "ratingValue": rating, "reviewCount": reviews };
+  }
+  var ld = document.getElementById("productJsonLd");
+  if (!ld){ ld = document.createElement("script"); ld.id = "productJsonLd"; ld.type = "application/ld+json"; document.head.appendChild(ld); }
+  ld.textContent = JSON.stringify(schema).split("<").join(String.fromCharCode(92) + "u003c");
+}
 /* [TITLE-RESET-STEP7] (2026-12-12): homepage ka tab title + meta
    description aik jagah se — policy/custom/category page se back aane
    par purana page title tab mein atka na rahe. */
@@ -1817,7 +1914,7 @@ window.addEventListener("popstate", function(e){
                      function showPage(id){
   /* [BACKFLOW-STEP1] (2026-12-10): home se kahin aur jate waqt home ki scroll position save karein — back button par usi jagah wapas aane ke liye. Sirf home se nikalte waqt (homeView abhi visible ho). */
   if (id !== "homeView"){ var __hv = document.getElementById("homeView"); if (__hv && !__hv.hidden) __saveHomeScroll(); }
-  if (id !== "productPage") stopLiveTicker();
+  if (id !== "productPage"){ stopLiveTicker(); clearProductSeo(); if (id === "cartPage" || id === "checkoutPage" || id === "successPage") resetStoreTitle(); } /* [PRODUCT-SEO] PDP se nikalte hi product meta/schema hata dein */
   PAGE_IDS.forEach(pid => { document.getElementById(pid).hidden = pid !== id; }); /* V3.12 FIX F5: PDP par transparent header ke peeche koi hero nahi — white-on-white. lux-pdp class se header ko solid white + dark text milta hai (CSS). Collection page par bhi koi hero nahi, is liye wahi class wahan bhi lagti hai. */ document.body.classList.toggle("lux-pdp", id === "productPage" || id === "collectionPage" || id === "customPage" || id === "policyPage" || id === "cartPage" || id === "checkoutPage" || id === "successPage"); /* [CATEGORY-STEP3] (2026-12-10): category menu bar sirf home + cart par — product + checkout par #catNav chhupa dein. Har view change yahin se guzarta hai (in-app, back/forward, direct load, refresh), is liye ek hi jagah kaafi hai. */ document.body.classList.toggle("no-catnav", id === "productPage" || id === "checkoutPage");
   if (id !== "homeView") window.scrollTo({ top: 0 });
   if (typeof updatePdpSticky === "function") updatePdpSticky();
@@ -1886,7 +1983,8 @@ function dateText(days){
 function openProduct(id, push){
   const p = findP(id); if (!p) return;
   pdpId = id; pdpQty = 1;
-  document.title = p.name + " — " + (SETTINGS.store_name || DEFAULT_SETTINGS.store_name);
+  applyProductSeo(p); /* [PRODUCT-SEO] title + meta + og + JSON-LD */
+
   $("#pdpImg").src = imgSrc(p.img || ""); $("#pdpImg").alt = p.name;
    /* [PDP-REDESIGN] (2026-12-08): PDP gallery — dots + finger swipe + auto-slide (card-gallery V3.6 pattern). Thumbnail strip hata di — user: dots hone chahiye, thumbnail nahi. */
    const galImgs = [String(p.img || "").trim(), ...galleryOf(p)].filter(Boolean);
