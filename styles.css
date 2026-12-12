@@ -1148,5 +1148,13 @@ body.theme-luxury #collectionPage .section-sub{color:#666}
 .coll-toolbar{display:flex;gap:10px;justify-content:center;align-items:center;margin-bottom:20px;flex-wrap:wrap}
 .coll-img{display:block;max-width:100%;border-radius:16px;margin:0 auto 18px}
 body:not(.theme-luxury) #collFilterBtn{display:none}
+/* [CATEGORY-PAGES-STEP7FIX] (2026-12-12): category page ki count line
+   har theme mein dikhe. Purani .section-sub{display:none} (Festive
+   subtitle ke liye, sirf Luxury par block) count line ko bhi chhupa
+   rahi thi — text render hota tha, nazar nahi aata tha. Ye rule sirf
+   collection/category page ke andar display wapas lata hai; homepage
+   ki Festive subtitle waisi hi rehti hai. */
+#collectionPage .section-sub{display:block}
+
 
 
