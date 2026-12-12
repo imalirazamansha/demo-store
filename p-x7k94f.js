@@ -189,7 +189,7 @@ const ADMIN_DEFAULT_SETTINGS = {
   live_interval_sec: 5,
   live_stock_show: true,
   live_stock_limit: 5,
-  /* V3.6: Instagram reels + blog */ instaHandle: "", instaReels: [], blogPosts: [], showReels: true, showBlog: true, /* V3.9: fashion options + editable section/PDP text */ showSizes: true, showColors: true, showDisclaimer: true, sectionText: {}, pdpText: { details: "", related: "", delivery: "" }, /* V3.10: Luxury theme content (Festive tiles, Collection tabs, Editorial banner) */ luxuryTiles: [], luxuryTabs: [], luxuryBanner: { img: "", eyebrow: "", title: "", button: "", cat: "" }, /* V3.11: Ready To Wear tabs + Editorial slider banners */ luxuryRtwTabs: [], luxuryBanners: [], collectionPages: [], /* --- V5 Phase 4: custom pages --- */ customPages: [], /* --- V5 Phase 5: Meta + custom code (har theme) --- */ meta: { pixelId: "", capiEnabled: false, testEventCode: "", hasCapiToken: false, capiTokenLast4: "" }, customCode: { head: "", body: "" }, webtools: { ga4Id: "", tiktokPixelId: "", gtmId: "", clarityId: "", gscVerification: "" }, waMessages: { orderConfirm: "", greeting: "" }, sections: { best: true, hot: true, arrivals: true, deals: true, budget: true, about: true, howto: true, faq: true, reviews: true, promos: true },
+  /* V3.6: Instagram reels + blog */ instaHandle: "", instaReels: [], blogPosts: [], showReels: true, showBlog: true, /* V3.9: fashion options + editable section/PDP text */ showSizes: true, showColors: true, showDisclaimer: true, sectionText: {}, pdpText: { details: "", related: "", delivery: "" }, /* V3.10: Luxury theme content (Festive tiles, Collection tabs, Editorial banner) */ luxuryTiles: [], luxuryTabs: [], luxuryBanner: { img: "", eyebrow: "", title: "", button: "", cat: "" }, /* V3.11: Ready To Wear tabs + Editorial slider banners */ luxuryRtwTabs: [], luxuryBanners: [], collectionPages: [], /* --- V5 Phase 4: custom pages --- */ customPages: [], /* --- V5 Phase 5: Meta + custom code (har theme) --- */ meta: { pixelId: "", capiEnabled: false, testEventCode: "", hasCapiToken: false, capiTokenLast4: "" }, customCode: { head: "", body: "" }, webtools: { ga4Id: "", tiktokPixelId: "", gtmId: "", clarityId: "", gscVerification: "" }, waMessages: { orderConfirm: "", greeting: "", confirmEnabled: true }, sections: { best: true, hot: true, arrivals: true, deals: true, budget: true, about: true, howto: true, faq: true, reviews: true, promos: true },
   policies: { shipping: "", refund: "", privacy: "", terms: "", contact: "" },
   profile: { logo_url: "", email: "", phone: "", address: "" },
   /* V2 keys — storefront inhein consume karega (Part B) */
@@ -2653,6 +2653,7 @@ function fillSettings(s){
   $("#setWhatsapp").value = s.whatsapp_number;
   var _waO = document.getElementById("setWaOrderMsg"); if (_waO) _waO.value = (s.waMessages || {}).orderConfirm || ""; /* [WA-MESSAGE] */
   var _waG = document.getElementById("setWaGreeting"); if (_waG) _waG.value = (s.waMessages || {}).greeting || "";
+  var _waT = document.getElementById("setWaConfirmEnabled"); if (_waT) _waT.checked = (s.waMessages || {}).confirmEnabled !== false; /* [WA-TOGGLE] */
   const dff = $("#setDeliveryFeeFlat"); if (dff) dff.value = (s.delivery_fee_flat === null || s.delivery_fee_flat === undefined) ? "" : String(s.delivery_fee_flat);
   const fdm = $("#setFreeDeliveryMin"); if (fdm) fdm.value = (s.free_delivery_min === null || s.free_delivery_min === undefined) ? "" : String(s.free_delivery_min);
   /* [LIVE-COUNTER] Live counter inputs — numbers String, khaali jab null/undefined; checkboxes checked jab value !== false. */
@@ -3507,10 +3508,11 @@ function wtCleanValue(key, v){
 }
 /* [WA-MESSAGE] (2026-12-12): WhatsApp templates — sirf strings, 500 haroof tak. */
 function waMsgSanitize(raw){
-  var o = { orderConfirm: "", greeting: "" };
+  var o = { orderConfirm: "", greeting: "", confirmEnabled: true };
   if (raw && typeof raw === "object"){
     if (typeof raw.orderConfirm === "string") o.orderConfirm = raw.orderConfirm.slice(0, 500);
     if (typeof raw.greeting === "string") o.greeting = raw.greeting.slice(0, 500);
+    if (raw.confirmEnabled === false) o.confirmEnabled = false; /* [WA-TOGGLE] sirf asal false band karega, missing/ghalat = on */
   }
   return o;
 }
@@ -3677,7 +3679,7 @@ async function persistAllSettings(){
     data.about_heading = ((contentFilled && $("#cntAboutHeading")) ? $("#cntAboutHeading").value.trim() : $("#setAboutHeading").value.trim()) || ADMIN_DEFAULT_SETTINGS.about_heading;
     data.about_text = ((contentFilled && $("#cntAboutText")) ? $("#cntAboutText").value.trim() : $("#setAboutText").value.trim()) || ADMIN_DEFAULT_SETTINGS.about_text;
     data.whatsapp_number = $("#setWhatsapp").value.trim();
-    data.waMessages = waMsgSanitize({ orderConfirm: document.getElementById("setWaOrderMsg") ? document.getElementById("setWaOrderMsg").value : "", greeting: document.getElementById("setWaGreeting") ? document.getElementById("setWaGreeting").value : "" }); /* [WA-MESSAGE] */
+    data.waMessages = waMsgSanitize({ orderConfirm: document.getElementById("setWaOrderMsg") ? document.getElementById("setWaOrderMsg").value : "", greeting: document.getElementById("setWaGreeting") ? document.getElementById("setWaGreeting").value : "", confirmEnabled: document.getElementById("setWaConfirmEnabled") ? document.getElementById("setWaConfirmEnabled").checked : true }); /* [WA-MESSAGE] [WA-TOGGLE] */
     /* [FLAT-FEE] Flat delivery fee: khaali = unset (per-product-once fallback); 0 = FREE. Invalid input => unset (safe). */
     const dffRaw = $("#setDeliveryFeeFlat") ? $("#setDeliveryFeeFlat").value.trim() : "";
     const dffNum = parseInt(dffRaw, 10);
