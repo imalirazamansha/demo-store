@@ -1760,9 +1760,16 @@ async function loadCategories(){
     const oldCat = (CATEGORIES_CACHE.find(c => c.id === id) || {}).name || "";
     const renamed = oldCat && oldCat !== name;
     if (renamed && oldCat === "General"){ showToast("General category ka naam nahi badal sakte.", "err"); return; }
+    /* [CAT-RENAME] Duplicate pre-check (case-insensitive): "Fashion" aur
+       "fashion" dono hon to dono ka link /category/fashion banega aur page
+       ulajh jayega — server unique sirf exact naam rokta hai, is liye UI
+       pehle hi rok de. Apni hi category (case-only rename) allowed hai. */
+    if (renamed && CATEGORIES_CACHE.some(c => c.id !== id && String(c.name || "").trim().toLowerCase() === name.toLowerCase())){
+      showToast("Is naam ki category pehle se maujood hai.", "err"); return;
+    }
     const affected = renamed ? PRODUCTS_CACHE.filter(p => p.cat === oldCat).length : 0;
-    if (renamed && affected > 0){
-      if (!confirm(`${affected} products is category mein hain — rename karne se un ka category bhi badal jayega?`)) return;
+    if (renamed){
+      if (!confirm(affected + " products is category mein hain — rename karne se un ki category bhi badal jayegi, aur category ka link bhi naya ho jayega (purana link kaam nahi karega). Aage barhein?")) return;
     }
     let image = tr.querySelector("[data-cimg]").value.trim();
     /* L-19: category replace se pehle purani image capture karein. */
@@ -1781,6 +1788,7 @@ async function loadCategories(){
         if (rErr){
           const m = String(rErr.message || "");
           if (/duplicate|unique/i.test(m)) throw new Error("Is naam ki category pehle se maujood hai.");
+          if (/owner or admin only/i.test(m)) throw new Error("Category ka naam sirf Owner/Admin badal sakta hai.");;
           throw rErr;
         }
         moved = Number(movedCount) || 0;
@@ -1833,7 +1841,7 @@ async function loadCategories(){
        products General par, phir category delete, aik transaction mein. */
     const { data: moved, error } = await sb.rpc("delete_category_reassign", { p_store_id: STORE_ID, p_name: catName });
     if (error){
-      const msg = /General/i.test(error.message) ? "General category delete nahi ho sakti." : error.message;
+      const msg = /General/i.test(error.message) ? "General category delete nahi ho sakti." : (/owner or admin only/i.test(error.message) ? "Category sirf Owner/Admin delete kar sakta hai." : error.message);
       showToast("Delete fail: " + msg, "err");
       return;
     }
@@ -1847,6 +1855,10 @@ $("#addCategoryBtn").onclick = async () => {
   const name = $("#catNewName").value.trim();
   const msg = $("#catMsg");
   if (!name){ msg.textContent = "Pehle category ka naam likhein."; msg.className = "msg err"; return; }
+  /* [CAT-RENAME] Duplicate pre-check (case-insensitive) — rename wala hi rule. */
+  if (CATEGORIES_CACHE.some(c => String(c.name || "").trim().toLowerCase() === name.toLowerCase())){
+    msg.textContent = "Is naam ki category pehle se maujood hai."; msg.className = "msg err"; return;
+  }
   const btn = $("#addCategoryBtn");
   btn.disabled = true; btn.textContent = "Adding…";
   try {
