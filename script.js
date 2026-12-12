@@ -1320,7 +1320,7 @@ function renderGrid(){
 function setFilter({ cat = activeCat, maxPrice: nextMax = maxPrice, sort, label} = {}){ gridShown = 50; /* FE-P1: naya filter = pehle 50 se shuru */ activeCat = cat; maxPrice = nextMax; if (sort) $("#sortSelect").value = sort; /* [CATEGORY-PAGES-STEP7] (2026-12-12): asal category (All/budget nahi) ka click har theme mein category ka apna page kholta hai /category/<slug> URL ke saath — homepage filter-scroll khatam. All / budget / New Arrivals ka purana behaviour waisa hi hai (Luxury collection page, baaki themes homepage scroll), sirf category URL saaf ho jata hai. */ if (cat !== "All" && nextMax === null){ openCategoryPage(cat, label || cat, true, sort); return; } if (isLuxury()){ cleanCategoryUrl(); openCollection({ cat, label: label || (cat === "All"? "All Products": cat), maxPrice: nextMax, sort}); return;}
 
 
-  cleanCategoryUrl();
+  cleanCategoryUrl(); resetStoreTitle();
   showPage("homeView");
   renderCats(); renderGrid();
   requestAnimationFrame(() => scrollToId("shop"));
@@ -2505,7 +2505,7 @@ function syncHeaderOffset(){
 }
 window.addEventListener("resize", syncHeaderOffset);
 /* [HEADER-STEP2] (2026-12-10): S3 hide/show scroll handler HATA DIYA — header ab in-flow hai (position:static), is liye scroll par header khud content ke saath upar/neeche jata hai; koi JS hide/show, koi 0.3s slide, koi lag nahi. Announcement marquee waise hi fixed top par rehti hai. (Back-to-top aur PDP sticky buy bar ke apne alag scroll listeners hain — woh waisi ki waisi hain.) */
-$("#searchBtn").onclick = () => { cleanCategoryUrl(); showPage("homeView"); renderGrid(); requestAnimationFrame(() => scrollToId("shop")); };
+$("#searchBtn").onclick = () => { cleanCategoryUrl(); resetStoreTitle(); showPage("homeView"); renderGrid(); requestAnimationFrame(() => scrollToId("shop")); };
 /* FE-Q1: search debounce (~200 ms) — har keystroke par grid re-render nahi. */
 let searchDebounce = null;
 $("#searchInput").addEventListener("input", () => { clearTimeout(searchDebounce); searchDebounce = setTimeout(renderGrid, 200); });
