@@ -1136,4 +1136,17 @@ body.theme-general .footer-contact .ic,body.theme-fashion .footer-contact .ic,bo
 .policy-contact{margin-top:22px;padding-top:18px;border-top:1.5px solid var(--line,#E2E8F0)}
 .policy-contact p{margin:0 0 10px}
 .policy-contact a{font-weight:700}
+/* [CATEGORY-PAGES-STEP7] (2026-12-12): dedicated category pages —
+   collection page ab har theme mein category page hai (/category/<slug>).
+   Title theme ke section-title rang (Step 5 variables) mein rehta hai;
+   count line, sort toolbar aur banner image ki styling yahan hai.
+   Filter button sirf Luxury ka hai (filters sheet Luxury ki hai),
+   baaki themes par chhupa rehta hai. */
+#collectionPage .section-title{margin-bottom:8px}
+#collectionPage .section-sub{text-align:center;color:#64748B;font-size:14px;margin:0 0 18px}
+body.theme-luxury #collectionPage .section-sub{color:#666}
+.coll-toolbar{display:flex;gap:10px;justify-content:center;align-items:center;margin-bottom:20px;flex-wrap:wrap}
+.coll-img{display:block;max-width:100%;border-radius:16px;margin:0 auto 18px}
+body:not(.theme-luxury) #collFilterBtn{display:none}
+
 
