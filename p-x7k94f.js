@@ -1788,7 +1788,7 @@ async function loadCategories(){
         if (rErr){
           const m = String(rErr.message || "");
           if (/duplicate|unique/i.test(m)) throw new Error("Is naam ki category pehle se maujood hai.");
-          if (/owner or admin only/i.test(m)) throw new Error("Category ka naam sirf Owner/Admin badal sakta hai.");;
+          if (/owner or admin only/i.test(m)) throw new Error("Category ka naam sirf Owner/Admin badal sakta hai.");
           throw rErr;
         }
         moved = Number(movedCount) || 0;
