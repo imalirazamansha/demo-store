@@ -584,6 +584,8 @@ async function loadSettings(){
   applySettings();
   /* V5 Phase 4: shareable page link (?page=<slug>) — settings load ke baad, sirf aik dafa. */
   if (!__customPageOpened){ __customPageOpened = true; try { var pg = new URLSearchParams(location.search).get("page"); if (pg) openCustomPage(pg); } catch (e){} }
+  /* [POLICY-PAGES-STEP6] Direct load / refresh policy URL par (?page= ke baad, sirf aik dafa) — settings load ke baad taa ke admin ka policy text mil jaye. */
+  if (!__policyPageOpened){ __policyPageOpened = true; try { var polKey2 = policySlugPath(); if (polKey2){ policySetupLoadStack(polKey2); openPolicyPage(polKey2, false); } } catch (e){} }
   initMetaTracking(); /* V5 Phase 5: Pixel + custom code init (settings load ke baad, ?page= ke baad — taa ke pehli view sahi ho). */
 }
 function applyFavicon(){
@@ -1526,8 +1528,8 @@ function trackPage(page){
 }
 
 /* ---------- Pages ---------- */
-const PAGE_IDS = ["homeView", "productPage", "collectionPage", "customPage", "cartPage", "checkoutPage", "successPage"];
-const PAGE_TRACK = { homeView: "home", productPage: "product", collectionPage: "collection", customPage: "custom", cartPage: "cart", checkoutPage: "checkout" };
+const PAGE_IDS = ["homeView", "productPage", "collectionPage", "customPage", "policyPage", "cartPage", "checkoutPage", "successPage"];
+const PAGE_TRACK = { homeView: "home", productPage: "product", collectionPage: "collection", customPage: "custom", policyPage: "policy", cartPage: "cart", checkoutPage: "checkout" };
 /* ================= V5 Phase 5: Meta Pixel + Conversions API + custom code =================
    Data model: SETTINGS.meta { pixelId, capiEnabled, testEventCode, hasCapiToken, capiTokenLast4 }
    + SETTINGS.customCode { head, body }. CAPI TOKEN kabhi settings.data mein nahi — wo
@@ -1648,7 +1650,7 @@ function initMetaTracking(){
   } catch (e){}
 }
 /* [PDP-SLUG] (2026-12-09): product page clean slug URL - /<slug> (product name se auto). Purana #product/<id> hash abhi bhi chalta hai (backwards compat) - slug path par replace ho jata hai. Store routing (?store= / custom domain) ko path se kuch nahi hota. */
-var SLUG_RESERVED = ["admin","cart","checkout","search","login","api","pages","product","category","categories","home","shop","account","track","order","orders","wishlist","compare","sitemap","robots"];
+var SLUG_RESERVED = ["admin","cart","checkout","search","login","api","pages","product","category","categories","home","shop","account","track","order","orders","wishlist","compare","sitemap","robots","shipping-policy","refund-policy","privacy-policy","terms-of-service","contact-us"];
 function slugify(name){ var s = String(name == null ? "" : name).toLowerCase().trim().replace(/[\s_]+/g, "-").replace(/[^a-z0-9-]/g, "").replace(/-+/g, "-").replace(/^-+|-+$/g, ""); return s; }
 var SLUG_BY_ID = {}; var ID_BY_SLUG = {};
 function buildSlugMap(){ SLUG_BY_ID = {}; ID_BY_SLUG = {}; var used = {}; PRODUCTS.forEach(function(p){ var s = slugify(p.name); if (!s) s = "product-" + p.id; if (SLUG_RESERVED.indexOf(s) !== -1) s = s + "-" + p.id; while (used[s]) s = s + "-" + p.id; used[s] = true; SLUG_BY_ID[p.id] = s; ID_BY_SLUG[s] = p.id; }); }
@@ -1674,7 +1676,9 @@ window.addEventListener("popstate", function(e){
   }
   if (st && st.view === "cart"){ renderCart(); showPage("cartPage"); return; }
   if (st && st.view === "home"){ showHomeRestore(); return; }
+  if (st && st.view === "policy" && st.policy){ openPolicyPage(st.policy, false); return; }
   /* 2) Slug/hash fallback (purana behaviour). */
+  var polKey = policySlugPath(); if (polKey){ openPolicyPage(polKey, false); return; }
   var slug = pdpSlugPath(); if (slug !== null){ var sp = null; try { sp = findBySlug(slug); } catch (err2) {} if (sp){ openProduct(sp.id, false); return; } }
   var id = pdpHashId(); if (id !== null) { var p = null; try { p = findP(id); } catch (err3) {} if (p) { openProduct(id, false); return; } }
   /* 3) Warna home — usi scroll position par jahan se gaye thay. */
@@ -1685,7 +1689,7 @@ window.addEventListener("popstate", function(e){
   /* [BACKFLOW-STEP1] (2026-12-10): home se kahin aur jate waqt home ki scroll position save karein — back button par usi jagah wapas aane ke liye. Sirf home se nikalte waqt (homeView abhi visible ho). */
   if (id !== "homeView"){ var __hv = document.getElementById("homeView"); if (__hv && !__hv.hidden) __saveHomeScroll(); }
   if (id !== "productPage") stopLiveTicker();
-  PAGE_IDS.forEach(pid => { document.getElementById(pid).hidden = pid !== id; }); /* V3.12 FIX F5: PDP par transparent header ke peeche koi hero nahi — white-on-white. lux-pdp class se header ko solid white + dark text milta hai (CSS). Collection page par bhi koi hero nahi, is liye wahi class wahan bhi lagti hai. */ document.body.classList.toggle("lux-pdp", id === "productPage" || id === "collectionPage" || id === "customPage" || id === "cartPage" || id === "checkoutPage" || id === "successPage"); /* [CATEGORY-STEP3] (2026-12-10): category menu bar sirf home + cart par — product + checkout par #catNav chhupa dein. Har view change yahin se guzarta hai (in-app, back/forward, direct load, refresh), is liye ek hi jagah kaafi hai. */ document.body.classList.toggle("no-catnav", id === "productPage" || id === "checkoutPage");
+  PAGE_IDS.forEach(pid => { document.getElementById(pid).hidden = pid !== id; }); /* V3.12 FIX F5: PDP par transparent header ke peeche koi hero nahi — white-on-white. lux-pdp class se header ko solid white + dark text milta hai (CSS). Collection page par bhi koi hero nahi, is liye wahi class wahan bhi lagti hai. */ document.body.classList.toggle("lux-pdp", id === "productPage" || id === "collectionPage" || id === "customPage" || id === "policyPage" || id === "cartPage" || id === "checkoutPage" || id === "successPage"); /* [CATEGORY-STEP3] (2026-12-10): category menu bar sirf home + cart par — product + checkout par #catNav chhupa dein. Har view change yahin se guzarta hai (in-app, back/forward, direct load, refresh), is liye ek hi jagah kaafi hai. */ document.body.classList.toggle("no-catnav", id === "productPage" || id === "checkoutPage");
   if (id !== "homeView") window.scrollTo({ top: 0 });
   if (typeof updatePdpSticky === "function") updatePdpSticky();
   if (typeof updateBackTop === "function") updateBackTop();
@@ -2541,21 +2545,79 @@ const POLICIES = {
   privacy: ["Privacy Policy", "<p>Aapka naam, phone number, city aur address sirf order processing aur delivery ke liye istemal hota hai. Hum aapki maloomat kisi irrelevant third party ko nahi bechte.</p>"],
   terms: ["Terms of Service", "<p>Order place karke aap product details, price aur delivery terms se ittefaq karte hain. Confirmation call par order verify hone ke baad hi parcel dispatch kiya jata hai.</p><p>Prices aur stock baghair notice change ho sakte hain.</p>"]
 };
+/* [POLICY-PAGES-STEP6] (2026-12-12): policy pages ab popup nahi, apne
+   dedicated pages hain clean URL ke saath (/shipping-policy waghera) —
+   ads ke liye direct link aur refresh lazmi tha. Content wahi purana
+   hai: admin Settings ka policy text (SETTINGS.policies) ho to wohi,
+   warna built-in POLICIES default. Footer buttons (har theme, Luxury
+   accordions समेत) ab page kholte hain; purana popup modal hata diya
+   gaya hai. Policy slugs SLUG_RESERVED mein hain, is liye koi product
+   in naamon se slug le kar page ko nahi rok sakta (aise product ko
+   slug-id mil jata hai, jaise baaki reserved naamon par hota hai). */
+var POLICY_SLUGS = { "shipping-policy": "shipping", "refund-policy": "refund", "privacy-policy": "privacy", "terms-of-service": "terms", "contact-us": "contact" };
+var POLICY_PATHS = { shipping: "shipping-policy", refund: "refund-policy", privacy: "privacy-policy", terms: "terms-of-service", contact: "contact-us" };
+var __policyPageOpened = false;
+function policySlugPath(){
+  var parts = String(location.pathname || "/").split("/").filter(function(x){ return x; });
+  if (parts.length !== 1) return null;
+  return POLICY_SLUGS[parts[0]] || null;
+}
+function policyContactHtml(){
+  var prof = SETTINGS.profile || {};
+  var lines = [];
+  var digits = String(SETTINGS.whatsapp_number || prof.phone || (STORE && STORE.phone) || "").replace(/[^0-9]/g, "");
+  if (digits) lines.push("<p>" + icon("phone", "ic-inline") + ' <a href="https://wa.me/' + digits + '" target="_blank" rel="noopener">WhatsApp par message karein</a></p>');
+  if (prof.email) lines.push("<p>" + icon("mail", "ic-inline") + ' <a href="mailto:' + esc(prof.email) + '">' + esc(prof.email) + "</a></p>");
+  if (prof.phone) lines.push("<p>" + icon("phone", "ic-inline") + " " + esc(prof.phone) + "</p>");
+  if (prof.address) lines.push("<p>" + icon("pin", "ic-inline") + " " + esc(prof.address) + "</p>");
+  return lines.length ? '<div class="policy-contact">' + lines.join("") + "</div>" : "";
+}
+function renderPolicyPage(key){
+  var p = POLICIES[key]; if (!p) return false;
+  var t = document.getElementById("policyPageTitle");
+  if (t) t.textContent = p[0];
+  /* Admin Settings mein policy text likha ho to wohi; warna built-in default. */
+  var custom = SETTINGS.policies && SETTINGS.policies[key];
+  var html = (typeof custom === "string" && custom.trim()) ? descHtml(custom) : p[1];
+  if (key === "contact") html += policyContactHtml();
+  var b = document.getElementById("policyPageBody");
+  if (b) b.innerHTML = html;
+  var name = SETTINGS.store_name || DEFAULT_SETTINGS.store_name;
+  document.title = p[0] + " — " + name;
+  var metaDesc = document.querySelector('meta[name="description"]');
+  if (metaDesc){ var tmp = document.createElement("div"); tmp.innerHTML = html; var txt = (tmp.textContent || "").split(" ").filter(Boolean).join(" ").trim(); metaDesc.content = txt ? txt.slice(0, 160) : (p[0] + " — " + name); }
+  return true;
+}
+function openPolicyPage(key, push){
+  if (!POLICIES[key]) return false;
+  if (!renderPolicyPage(key)) return false;
+  if (push !== false){
+    __saveHomeScroll();
+    var url = "/" + POLICY_PATHS[key] + (location.search || "");
+    if ((location.pathname + location.search) !== url){
+      try { history.pushState({ view: "policy", policy: key }, "", url); } catch (e) {}
+    }
+  }
+  showPage("policyPage");
+  if (typeof updateLuxNav === "function") updateLuxNav();
+  return true;
+}
+function policySetupLoadStack(key){
+  /* Direct load / refresh policy URL par: pehle home entry, phir policy
+     entry — back button homepage par jaye (product slug jaisa hi). */
+  try {
+    history.replaceState({ pdpHome: true, view: "home", scroll: 0 }, "", pdpHomeUrl());
+    history.pushState({ view: "policy", policy: key }, "", "/" + POLICY_PATHS[key] + (location.search || ""));
+  } catch (e) {}
+}
 function bindPolicyButtons(root){
-  (root || document).querySelectorAll("[data-policy]").forEach(b => b.onclick = () => {
-    const key = b.dataset.policy;
-    const p = POLICIES[key]; if (!p) return;
-    $("#policyTitle").textContent = p[0];
-    /* Admin Settings mein policy text likha ho to wohi; warna built-in default. */
-    const custom = SETTINGS.policies && SETTINGS.policies[key];
-    $("#policyBody").innerHTML = (typeof custom === "string" && custom.trim()) ? descHtml(custom) : p[1];
-    $("#policyModal").classList.add("open");
+  (root || document).querySelectorAll("[data-policy]").forEach(function(b){
+    b.onclick = function(){ openPolicyPage(b.dataset.policy, true); };
   });
 }
 bindPolicyButtons(document);
-$$("[data-close]").forEach(b => b.onclick = () => $("#policyModal").classList.remove("open"));
-$("#policyModal").addEventListener("click", e => { if (e.target.id === "policyModal") e.currentTarget.classList.remove("open"); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") $("#policyModal").classList.remove("open"); });
+var __policyBackBtn = document.getElementById("policyBack");
+if (__policyBackBtn) __policyBackBtn.onclick = function(){ showHome(); };
 /* V3.10: newsletter ab asal mein save hoti hai (newsletter_subscribers table). Duplicate email (unique store+email) ho to bhi success jaisa jawab — dobara email nahi mangta. Table na ho to saaf error. */ document.getElementById("subForm").onsubmit = async e => { e.preventDefault(); const email = String(document.getElementById("subEmail").value || "").trim(); const msg = document.getElementById("subMsg"); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ msg.textContent = "Sahi email likhein."; return; } msg.textContent = "Subscribe ho raha hai…"; try { const { data, error } = await sb.rpc("subscribe_newsletter", { p_store_id: STORE_ID, p_email: email }); if (error) throw error; if (data === false) throw new Error("subscribe failed"); msg.innerHTML = icon("check", "ic-inline") + " Shukriya! Aap subscribe ho gaye hain."; e.target.reset(); } catch (err) { msg.textContent = "Subscribe nahi ho saka — dobara koshish karein."; } };
 $("#backTop").onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
 /* Tapkart Bug 4 fix (2026-12-08): back-to-top arrow product page par nahi — sirf home par. PDP khula ho to arrow chhupa rahe (warna sticky Buy Now ke upar aa jata hai). */
