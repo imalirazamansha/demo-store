@@ -351,7 +351,7 @@
     <button id="tabStyle"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.2" fill="#fff"/><circle cx="15" cy="12" r="2.2" fill="#fff"/><circle cx="7" cy="17" r="2.2" fill="#fff"/></svg>Style</button>
     <button id="tabContent"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="9" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="8" cy="19" r="1.6" fill="currentColor" stroke="none"/></svg>Content</button>
     <button id="tabSettings"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.23.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>
-    <button id="tabMeta"><svg class="ic" viewBox="0 0 24 24"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg>Meta</button>
+    <button id="tabWebTools"><svg class="ic" viewBox="0 0 24 24"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg>Web Tools</button>
     <button class="btn small ghost" id="refreshBtn" style="margin-left:auto">↻ Refresh</button>
   </div>
 
@@ -636,9 +636,23 @@
         <p class="msg" id="settingsMsg"></p>
   </div>
 
-  <!-- META (V5 Phase 5: Pixel + Conversions API + custom code) -->
-  <div class="card hidden" id="metaPanel">
-    <h3 style="margin-bottom:6px"><svg class="ic" viewBox="0 0 24 24"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg>  Meta — Pixel + Conversions API + Custom Code</h3>
+  <!-- WEB TOOLS (2026-12-12): aik main tab, andar sub-tabs — Meta (Pixel + CAPI),
+       GA4, TikTok, GTM, Search Console, Clarity, Custom Code. Meta/Custom Code ke
+       purane field IDs waisay hi hain, values dobara nahi dalni padti. -->
+  <div class="card hidden" id="webtoolsPanel">
+    <h3 style="margin-bottom:6px"><svg class="ic" viewBox="0 0 24 24"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg>  Web Tools — Meta, GA4, TikTok, GTM, Search Console, Clarity, Custom Code</h3>
+    <p class="hint">Har tool ka sirf ID dalna hai — code store khud laga dega. ID khaali ho to woh tool band rehta hai. Save dabane se sab save ho jata hai.</p>
+    <div id="wtSubBar" style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px">
+      <button type="button" class="btn small" data-wt-btn="meta">Meta</button>
+      <button type="button" class="btn small ghost" data-wt-btn="ga4">GA4</button>
+      <button type="button" class="btn small ghost" data-wt-btn="tiktok">TikTok</button>
+      <button type="button" class="btn small ghost" data-wt-btn="gtm">GTM</button>
+      <button type="button" class="btn small ghost" data-wt-btn="gsc">Search Console</button>
+      <button type="button" class="btn small ghost" data-wt-btn="clarity">Clarity</button>
+      <button type="button" class="btn small ghost" data-wt-btn="custom">Custom Code</button>
+    </div>
+    <div class="wt-sub" data-wt="meta">
+    <h4 style="margin:4px 0 10px">Meta — Pixel + Conversions API</h4>
     <div class="settings-box">
       <b>Pixel ID kahan se milega?</b>
       <ol style="margin:6px 0 0 18px;color:var(--muted);font-size:13px;line-height:1.7">
@@ -666,6 +680,61 @@
       <input id="metaTestEventCode" type="text" placeholder="TEST12345" autocomplete="off">
       <p class="hint">Events Manager → Test Events se code copy karein; test khatam ho to khali karke Save dabayein.</p>
     </div>
+    </div>
+    <div class="wt-sub hidden" data-wt="ga4">
+    <h4 style="margin:4px 0 10px">Google Analytics 4 (GA4)</h4>
+    <div class="settings-box">
+      <b>Measurement ID kahan se milega?</b>
+      <ol style="margin:6px 0 0 18px;color:var(--muted);font-size:13px;line-height:1.7">
+        <li>analytics.google.com kholein → Admin → Data Streams → apni website chunein.</li>
+        <li>Measurement ID (G- se shuru hota hai, jaise G-ABC123XYZ9) copy karke neeche paste karein → Save dabayein.</li>
+      </ol>
+      <label style="margin-top:10px">GA4 Measurement ID</label>
+      <input id="wtGa4Id" type="text" placeholder="G-ABC123XYZ9" autocomplete="off">
+      <p class="hint">ID save karte hi store ke har page par GA4 chalne lagta hai — page view, product dekhna, cart, checkout aur order (purchase) khud GA4 mein jayenge. Khali chhodein to GA4 band rehta hai.</p>
+    </div>
+    </div>
+    <div class="wt-sub hidden" data-wt="tiktok">
+    <h4 style="margin:4px 0 10px">TikTok Pixel</h4>
+    <div class="settings-box">
+      <b>Pixel ID kahan se milega?</b>
+      <ol style="margin:6px 0 0 18px;color:var(--muted);font-size:13px;line-height:1.7">
+        <li>TikTok Ads Manager → Tools → Events Manager → Web Events → apna Pixel chunein (ya naya banayein).</li>
+        <li>Pixel ID copy karke neeche paste karein → Save dabayein.</li>
+      </ol>
+      <label style="margin-top:10px">TikTok Pixel ID</label>
+      <input id="wtTiktokId" type="text" placeholder="CABC123DEF456GHI789J" autocomplete="off">
+      <p class="hint">ID save karte hi TikTok Pixel har page par chalne lagta hai — product dekhna, cart, checkout aur order khud TikTok ko jayenge. Khali chhodein to band rehta hai.</p>
+    </div>
+    </div>
+    <div class="wt-sub hidden" data-wt="gtm">
+    <h4 style="margin:4px 0 10px">Google Tag Manager (GTM)</h4>
+    <div class="settings-box">
+      <label>GTM Container ID</label>
+      <input id="wtGtmId" type="text" placeholder="GTM-ABC1234" autocomplete="off">
+      <p class="hint">tagmanager.google.com se Container ID (GTM- se shuru) paste karein → Save dabayein. Container store ke har page par khud load ho jayega. Note: agar GA4 upar wale GA4 box se lagaya hai to GTM ke andar dobara GA4 na lagayein, warna visitor do dafa gina jayega. Khali chhodein to band rehta hai.</p>
+    </div>
+    </div>
+    <div class="wt-sub hidden" data-wt="gsc">
+    <h4 style="margin:4px 0 10px">Google Search Console</h4>
+    <div class="settings-box">
+      <label>Verification code</label>
+      <input id="wtGscCode" type="text" placeholder="Search Console ka verification code paste karein" autocomplete="off">
+      <p class="hint">Search Console → Settings → Ownership verification → HTML tag wala tareeqa chunein. Wahan jo meta tag mile, woh poora yahan paste kar dein ya sirf content wala code — dono chalenge. Save ke baad store ke har page par verification tag lag jayega, phir Search Console mein Verify dabayein. Khali chhodein to koi tag nahi lagta.</p>
+      <p class="hint">Sitemap: <b>/sitemap.xml</b> — sitemap abhi banaya nahi gaya, woh alag step mein aayega. Jab ban jayega to yehi address Search Console mein submit hoga.</p>
+    </div>
+    </div>
+    <div class="wt-sub hidden" data-wt="clarity">
+    <h4 style="margin:4px 0 10px">Microsoft Clarity</h4>
+    <div class="settings-box">
+      <label>Clarity Project ID</label>
+      <input id="wtClarityId" type="text" placeholder="clarity.microsoft.com se Project ID" autocomplete="off">
+      <p class="hint">clarity.microsoft.com par project banayein, Project ID copy karke yahan paste karein → Save dabayein. Clarity se pata chalta hai customer store par kahan click karta hai aur kahan rukta hai. Khali chhodein to band rehta hai.</p>
+    </div>
+    </div>
+    <div class="wt-sub hidden" data-wt="custom">
+    <h4 style="margin:4px 0 10px">Custom Code</h4>
+    <p class="hint" style="color:#b3261e"><b>Khayal karein:</b> ye code store ke har page par waise ka waise chalega. Meta, GA4, TikTok, GTM aur Clarity ke liye upar walay ID box use karein — un ka code yahan na daalein, warna do dafa chalega. Sirf pehchana hua code (jaise chat widget) yahan daalein.</p>
     <div class="settings-box">
       <label>Custom code — &lt;head&gt; ke end mein</label>
       <textarea id="metaCodeHead" rows="5" placeholder="&lt;!-- yahan head wala code paste karein --&gt;"></textarea>
@@ -673,6 +742,8 @@
       <textarea id="metaCodeBody" rows="5" placeholder="&lt;!-- yahan body-end wala code paste karein --&gt;"></textarea>
       <p class="hint" style="color:#b3261e"><svg class="ic" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>  Ye code store ke HAR page par waise ka waise chalega — sirf pehchana hua code (jaise Google Analytics ya chat widget) paste karein. Ghalat code store ko kharab kar sakta hai. Pixel/Analytics ke liye upar wale ID fields use karein, raw code mein Pixel na daalein.</p>
     </div>
+    </div>
+    <div class="wt-sub hidden" data-wt="meta">
     <div class="settings-box">
       <button type="button" class="btn small" id="metaTestPixelBtn"><svg class="ic" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>  Pixel test karein</button>
       <button type="button" class="btn small ghost" id="metaClearLogBtn" style="margin-left:8px">Log saaf karein</button>
@@ -680,7 +751,8 @@
       <label style="margin-top:8px">Event log (is browser mein, aakhri 20 events)</label>
       <div id="metaEventLog" style="font-size:12px;color:var(--muted);max-height:160px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px">Abhi koi event log nahi.</div>
     </div>
-    <button class="btn js-save" id="saveMetaBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>  Save Meta</button>
+    </div>
+    <button class="btn js-save" id="saveMetaBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>  Save Web Tools</button>
     <p class="msg" id="metaMsg"></p>
   </div>
 
@@ -1018,6 +1090,6 @@
 <script src="themes-v4.js"></script>
 <!-- FE-P4: CDN + local copy dono fail hon to user-visible error (p-x7k94f.js tab bhi load nahi hoga). -->
 <script>if(!window.supabase){var d=document.createElement("div");d.setAttribute("role","alert");d.style.cssText="background:#fee2e2;border:2px solid #ef4444;color:#991b1b;border-radius:10px;padding:14px;margin:16px;font-weight:700";d.textContent="Supabase library load nahi hui (CDN aur local copy dono fail) — page reload karein ya internet check karein.";document.body.appendChild(d);}</script>
-  <script src="p-x7k94f.js"></script>
+  <script src="p-x7k94f.js?v=wt1"></script>
 </body>
 </html>
