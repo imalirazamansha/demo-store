@@ -4135,10 +4135,108 @@ $("#globalSaveBtn").onclick = persistAllSettings;
 bindMetaTab(); /* V5 Phase 5: Meta tab buttons (null-guarded — panel na ho to bhi safe). */
 bindWebToolsTabs(); /* [WEB-TOOLS] sub-tab switching + dirty guard. */
 
+/* [ABANDONED-CART] (2026-12-12): adhoore cart ki list — checkout par number
+   likh kar rukne wale customers. 💬 se tayyar message WhatsApp par. */
+let ABANDONED_CACHE = [];
+function acTimeAgo(iso){
+  var then = new Date(iso).getTime();
+  if (!then) return "";
+  var mins = Math.max(1, Math.round((Date.now() - then) / 60000));
+  if (mins < 60) return mins + " minute pehle";
+  var hours = Math.round(mins / 60);
+  if (hours < 24) return hours + " ghante pehle";
+  return Math.round(hours / 24) + " din pehle";
+}
+function acItemsText(items){
+  if (!Array.isArray(items)) return "";
+  return items.map(function(l){
+    var variant = [l.size, l.color].filter(Boolean).join(" / ");
+    return (l.name || "Item") + (variant ? " (" + variant + ")" : "") + " x" + (l.qty || 1);
+  }).join(", ");
+}
+async function acUpdateBadge(){
+  try {
+    if (!STORE_ID) return;
+    var res = await sb.from("abandoned_carts").select("id", { count: "exact", head: true })
+      .eq("store_id", STORE_ID).eq("status", "open");
+    var badge = document.getElementById("abandonedBadge");
+    if (!badge) return;
+    var n = res.count || 0;
+    badge.textContent = n;
+    badge.hidden = n < 1;
+  } catch (e) {}
+}
+async function loadAbandonedCarts(){
+  var wrap = document.getElementById("abandonedWrap");
+  if (!wrap || !STORE_ID) return;
+  var showAll = document.getElementById("showRecoveredCarts");
+  var query = sb.from("abandoned_carts").select("*").eq("store_id", STORE_ID)
+    .gte("updated_at", new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString())
+    .order("updated_at", { ascending: false }).limit(200);
+  if (!showAll || !showAll.checked) query = query.eq("status", "open");
+  var res = await query;
+  if (res.error){
+    wrap.innerHTML = '<p class="empty-note">Adhoore cart load nahi ho sakay: ' + esc(res.error.message) + "</p>";
+    ABANDONED_CACHE = [];
+    return;
+  }
+  ABANDONED_CACHE = res.data || [];
+  acUpdateBadge();
+  if (!ABANDONED_CACHE.length){
+    wrap.innerHTML = '<p class="empty-note">Abhi koi adhoora cart nahi hai. 🎉</p>';
+    return;
+  }
+  wrap.innerHTML = ABANDONED_CACHE.map(function(c){
+    var statusNote = c.status === "recovered" ? ' <span class="pill green">Order ho gaya</span>'
+      : c.status === "dismissed" ? ' <span class="pill">Band ki hui</span>' : "";
+    return '<div style="border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:12px;margin-bottom:10px">'
+      + "<strong>" + esc(c.name || "Naam nahi likha") + "</strong>" + statusNote
+      + ' <small style="color:var(--muted)">' + esc(acTimeAgo(c.updated_at)) + (c.city ? " • " + esc(c.city) : "") + "</small><br>"
+      + '<span style="font-size:14px">' + esc(acItemsText(c.items)) + "</span><br>"
+      + "<strong>" + esc(fmt(c.total)) + '</strong> <span style="color:var(--muted);font-size:13px">(delivery alag)</span> '
+      + '<span style="font-size:14px">' + esc(c.phone) + "</span><br>"
+      + '<button class="btn small" data-ac-wa="' + c.id + '" type="button">💬 WhatsApp karein</button> '
+      + (c.status === "open" ? '<button class="btn small ghost" data-ac-dismiss="' + c.id + '" type="button">Band karein</button> ' : "")
+      + '<button class="btn small danger" data-ac-delete="' + c.id + '" type="button">Delete</button>'
+      + "</div>";
+  }).join("");
+  wrap.querySelectorAll("[data-ac-wa]").forEach(function(b){
+    b.onclick = function(){
+      var c = ABANDONED_CACHE.find(function(x){ return x.id === +b.dataset.acWa; });
+      if (!c) return;
+      var nl = String.fromCharCode(10);
+      var msg = ["Assalam o Alaikum " + (c.name || "") + "!",
+        "Aap ka order adhoora reh gaya tha: " + acItemsText(c.items) + ".",
+        "Total (COD): " + fmt(c.total) + " (delivery alag).",
+        "Kya aap order confirm karna chahenge? Hum Cash on Delivery par bhej dein ge. Shukriya!"].join(nl);
+      window.open("https://wa.me/" + c.phone + "?text=" + encodeURIComponent(msg), "_blank");
+    };
+  });
+  wrap.querySelectorAll("[data-ac-dismiss]").forEach(function(b){
+    b.onclick = async function(){
+      var res2 = await sb.from("abandoned_carts").update({ status: "dismissed" })
+        .eq("id", +b.dataset.acDismiss).eq("store_id", STORE_ID);
+      if (res2.error) showToast("Band nahi ho saka: " + res2.error.message, "err");
+      else { showToast("✅ Entry band kar di.", "ok"); loadAbandonedCarts(); }
+    };
+  });
+  wrap.querySelectorAll("[data-ac-delete]").forEach(function(b){
+    b.onclick = async function(){
+      var res3 = await sb.from("abandoned_carts").delete()
+        .eq("id", +b.dataset.acDelete).eq("store_id", STORE_ID);
+      if (res3.error) showToast("Delete nahi ho saka (sirf owner/admin delete kar sakta hai): " + res3.error.message, "err");
+      else { showToast("✅ Entry delete ho gayi.", "ok"); loadAbandonedCarts(); }
+    };
+  });
+}
+document.addEventListener("change", function(e){
+  if (e.target && e.target.id === "showRecoveredCarts") loadAbandonedCarts();
+});
 /* ---------- Tabs ---------- */
 const TAB_VIEWS = {
   dashboard: ["tabDashboard", "dashboardPanel"],
   orders: ["tabOrders", "ordersPanel"],
+  abandoned: ["tabAbandoned", "abandonedPanel"], /* [ABANDONED-CART] */
   products: ["tabProducts", "productsPanel"],
   categories: ["tabCategories", "categoriesPanel"],
   coupons: ["tabCoupons", "couponsPanel"],
@@ -4167,7 +4265,8 @@ async function refreshCurrentTab(){
      save flow se NAHI (wahan message load ke BAAD set hota hai). */
   if (CURRENT_TAB === "orders" || CURRENT_TAB === "dashboard"){ const m = $("#ordersMsg"); if (m){ m.textContent = ""; m.className = "msg"; } }
   else if (CURRENT_TAB === "categories"){ const m = $("#catMsg"); if (m){ m.textContent = ""; m.className = "msg"; } }
-  if (CURRENT_TAB === "orders"){ await loadOrders(); loadDashboard(); }
+  if (CURRENT_TAB === "orders"){ await loadOrders(); loadDashboard(); acUpdateBadge(); }
+  else if (CURRENT_TAB === "abandoned"){ await loadAbandonedCarts(); } /* [ABANDONED-CART] */
   else if (CURRENT_TAB === "categories"){ await loadProducts(); loadCategories(); }
   else if (CURRENT_TAB === "dashboard"){ await loadOrders(); loadDashboard(); }
 }
