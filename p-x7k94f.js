@@ -1272,6 +1272,18 @@ function renderProductsPager(total){
   const next = $("#productsNextBtn"); if (next) next.onclick = () => { if (PRODUCTS_PAGE < pages){ PRODUCTS_PAGE++; renderProductsList(); } };
 }
 /* Products LIST (Shopify-style table) — Edit par upar wala card form khulta hai. */
+/* [LOW-STOCK] (2026-12-13): stock quantity sirf tab jab admin ne likhi ho
+   (options.stock_qty). Khaali = sirf In/Out Stock, koi alert nahi.
+   Quantity 5 ya kam ho to low-stock alert. */
+function stockQty(p){
+  const q = p && p.options && typeof p.options.stock_qty === "number" ? p.options.stock_qty : null;
+  return (q !== null && isFinite(q)) ? Math.max(0, Math.floor(q)) : null;
+}
+function lowStockBadge(p){
+  const q = stockQty(p);
+  if (q === null || q > 5 || p.stock === "out") return "";
+  return ` <span class="pill" style="background:#FEF3C7;color:#92400E">⚠️ Low stock: ${q}</span>`;
+}
 function renderProductsList(){
   const wrap = $("#productsWrap");
     BULK_SELECTED = new Set([...BULK_SELECTED].filter(id => PRODUCTS_CACHE.some(p => p.id === id)));
@@ -1294,7 +1306,7 @@ function renderProductsList(){
       <td><strong>${esc(p.name || "")}</strong><br><small style="color:var(--muted)">#${p.id}</small></td>
       <td>${esc(p.cat || "General")}</td>
       <td><strong>${fmt(p.price)}</strong>${p.old ? `<br><small style="color:var(--muted);text-decoration:line-through">${fmt(p.old)}</small>` : ""}</td>
-      <td>${p.stock === "out" ? `<span class="pill grey"><svg class="ic" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Out of Stock</span>` : `<span class="pill green">In Stock</span>`}</td>
+      <td>${lowStockBadge(p)}${p.stock === "out" ? `<span class="pill grey"><svg class="ic" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Out of Stock</span>` : `<span class="pill green">In Stock</span>`}</td>
       <td>${p.active ? `<span class="pill green">Live</span>` : `<span class="pill grey">Hidden</span>`}</td>
       <td>${p.featured ? `<span class="star-on" title="Featured">★</span>` : `<span class="star-off" title="Featured nahi">★</span>`}</td>
       <td style="white-space:nowrap"><button class="btn small" data-edit-prod="${p.id}">✎ Edit</button> <button class="btn small danger" data-del-prod="${p.id}">Delete</button></td>
@@ -1460,6 +1472,8 @@ function prodCard(p){
     </div>
     <div><label>📦 Kitne reh gaye? (items left — khaali = auto)</label><input data-f="items_left" type="number" min="1" max="100" step="1" value="${(p.options && typeof p.options.items_left === "number" && isFinite(p.options.items_left)) ? Math.max(1, Math.min(100, Math.floor(p.options.items_left))) : ""}" placeholder="khaali = auto"></div>
    <p class="hint">Number likhein to product page par wahi dikhega; khaali chor dein to auto number (1 se limit tak) aayega.</p>
+    <div><label>📦 Asli stock quantity (optional — khaali = koi alert nahi)</label><input data-f="stock_qty" type="number" min="0" step="1" value="${stockQty(p) === null ? "" : stockQty(p)}" placeholder="khaali chor dein to sirf In Stock chalega"></div>
+   <p class="hint">Quantity likhein to 5 ya kam par admin mein low-stock alert aayega. Khaali ho to koi alert nahi, sirf oopar wala In/Out Stock chalega.</p>
     <div class="row2">
       <div><label>⭐ Rating (0 – 5)</label><input data-f="rating" type="number" step="0.1" min="0" max="5" value="${p.rating ?? 4.5}"></div>
       <div><label>Reviews (number)</label><input data-f="reviews" type="number" min="0" value="${p.reviews||0}"></div>
@@ -1696,6 +1710,9 @@ function bindProdCards(wrap){
      const ilRaw = get("items_left").trim();
      const ilN = parseInt(ilRaw, 10);
      const ilNum = (ilRaw === "" || !Number.isFinite(ilN)) ? null : Math.max(1, Math.min(100, ilN));
+     const sqRaw = get("stock_qty").trim();
+     const sqN = parseInt(sqRaw, 10);
+     const sqNum = (sqRaw === "" || !Number.isFinite(sqN)) ? null : Math.max(0, sqN);
     const payload = {
       name: get("name").trim(),
       price: parseInt(get("price")) || 0,
@@ -1709,7 +1726,7 @@ function bindProdCards(wrap){
       discount_pct: (!discountNum || discountNum <= 0) ? null : Math.min(90, Math.round(discountNum)),
       active: get("active") === "true",
       img: imageUrl, gallery: Array.from(card.querySelectorAll('[data-gallery-wrap] input')).map(el => el.value.trim()).filter(Boolean),
-      desc: get("desc").trim(), fabric: get("fabric").trim() || null, options: { sizes: parseSizes(get("sizes")), colors: parseColors(get("colors")), items_left: ilNum },
+      desc: get("desc").trim(), fabric: get("fabric").trim() || null, options: { sizes: parseSizes(get("sizes")), colors: parseColors(get("colors")), items_left: ilNum, stock_qty: sqNum },
       seo_title: cleanSeoText(get("seo_title"), 70), seo_description: cleanSeoText(get("seo_description"), 200), seo_noindex: !!card.querySelector('[data-f="seo_noindex"]').checked,
     };
     const { error } = await sb.from("products").update(payload).eq("id", +b.dataset.save).eq("store_id", STORE_ID);
@@ -4058,18 +4075,22 @@ if (_impP) _impP.addEventListener("change", async () => {
 /* Low-stock: stock === 'out' wali products ki list — Products tab banner + Dashboard card. */
 function renderLowStock(){
   const out = (PRODUCTS_CACHE || []).filter(pr => pr.stock === "out");
+  /* [LOW-STOCK-QTY] quantity likhi ho aur 5 ya kam ho to bhi alert.
+     Quantity khaali walay products par kabhi alert nahi. */
+  const low = (PRODUCTS_CACHE || []).filter(pr => { const q = stockQty(pr); return q !== null && q <= 5 && pr.stock !== "out"; });
+  const lowHtml = low.length ? `<p class="msg err" style="margin:6px 0 0">⚠️ <strong>Low stock:</strong> ${low.map(pr => escapeHtml(pr.name || ("#" + pr.id)) + " (" + stockQty(pr) + " reh gaye)").join(", ")}</p>` : "";
   const banner = $("#lowStockBanner");
   if (banner){
-    if (out.length){
+    if (out.length || low.length){
       banner.hidden = false;
-      banner.innerHTML = `<p class="msg err" style="margin:0">⚠️ <strong>${out.length} product(s) out of stock</strong> — ${out.map(pr => escapeHtml(pr.name || ("#" + pr.id))).join(", ")}</p>`;
+      banner.innerHTML = (out.length ? `<p class="msg err" style="margin:0">⚠️ <strong>${out.length} product(s) out of stock</strong> — ${out.map(pr => escapeHtml(pr.name || ("#" + pr.id))).join(", ")}</p>` : "") + lowHtml;
     } else { banner.hidden = true; banner.innerHTML = ""; }
   }
   const dash = $("#dashLowStock");
   if (dash){
-    if (out.length){
+    if (out.length || low.length){
       dash.hidden = false;
-      dash.innerHTML = `<h3 style="margin-bottom:6px">⚠️ Low Stock Alert</h3><p class="msg err" style="margin:0"><strong>${out.length} product(s) out of stock:</strong> ${out.map(pr => escapeHtml(pr.name || ("#" + pr.id))).join(", ")}</p>`;
+      dash.innerHTML = `<h3 style="margin-bottom:6px">⚠️ Low Stock Alert</h3>` + (out.length ? `<p class="msg err" style="margin:0"><strong>${out.length} product(s) out of stock:</strong> ${out.map(pr => escapeHtml(pr.name || ("#" + pr.id))).join(", ")}</p>` : "") + lowHtml;
     } else { dash.hidden = true; dash.innerHTML = ""; }
   }
 }
