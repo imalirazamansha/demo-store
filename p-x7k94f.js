@@ -615,6 +615,51 @@ async function compressImage(file, folder){
       return new File([blob], file.name.replace(/\.[^.]+$/, "") + "." + ext, { type: outType });
    } catch (e) { return file; }
 }
+async function lightenAllImages(){
+  const msg = $("#lightenMsg"), btn = $("#lightenImagesBtn");
+  if (!confirm("Saari product images + logo halki (WebP) kar dein? Sirf images badlengi, title/price/URL sab same rahega.")) return;
+  btn.disabled = true;
+  try {
+    const { data: prods, error } = await sb.from("products").select("id,img,gallery").eq("store_id", STORE_ID);
+    if (error) throw error;
+    const s = SETTINGS_STATE || {};
+    const logoOld = s.logo_url || (s.profile && s.profile.logo_url) || "";
+    const favOld = s.favicon_url || "";
+    const jobs = new Map();
+    const add = (u, folder) => { if (u && String(u).indexOf("/product-images/") >= 0 && !/\.webp(\?|$)/i.test(u)) jobs.set(u, folder); };
+    (prods || []).forEach(p => { add(p.img, "products/" + p.id); (Array.isArray(p.gallery) ? p.gallery : []).forEach(g => add(g, "products/" + p.id)); });
+    add(logoOld, "profile"); add(favOld, "profile");
+    const map = {}; let done = 0, before = 0, after = 0;
+    for (const [url, folder] of jobs){
+      done++; if (msg) msg.textContent = "Image " + done + "/" + jobs.size + " halki ho rahi hai…";
+      try {
+        const blob = await (await fetch(url)).blob();
+        const name = url.split("/").pop().split("?")[0] || "image.jpg";
+        const file = new File([blob], name, { type: blob.type || "image/jpeg" });
+        const up = await compressImage(file, folder);
+        if (up.size >= blob.size) continue;
+        const newUrl = await uploadImage(up, folder);
+        map[url] = newUrl; before += blob.size; after += up.size;
+      } catch (e) {}
+    }
+    let updated = 0;
+    for (const p of (prods || [])){
+      const img = map[p.img] || p.img;
+      const gallery = (Array.isArray(p.gallery) ? p.gallery : []).map(g => map[g] || g);
+      if (img !== p.img || JSON.stringify(gallery) !== JSON.stringify(p.gallery || [])){
+        const { error: uErr } = await sb.from("products").update({ img, gallery }).eq("id", p.id).eq("store_id", STORE_ID);
+        if (!uErr) updated++;
+      }
+    }
+    const payload = {};
+    if (map[logoOld]){ payload.logo_url = map[logoOld]; payload.profile = Object.assign({}, s.profile || {}, { logo_url: map[logoOld] }); }
+    if (map[favOld]) payload.favicon_url = map[favOld];
+    if (Object.keys(payload).length) await sb.rpc("update_store_settings", { p_store_id: STORE_ID, p_data: payload });
+    if (msg) msg.textContent = "Done: " + Object.keys(map).length + " images halki (" + fmtSize(before) + " -> " + fmtSize(after) + "), " + updated + " products update.";
+  } catch (e) {
+    if (msg) msg.textContent = "Masla: " + (e && e.message ? e.message : e);
+  } finally { btn.disabled = false; }
+}
 function fmtSize(b){
      b = Number(b || 0);
      if (b < 1024) return b + " B";
@@ -3970,6 +4015,7 @@ if (_expO) _expO.onclick = () => {
   downloadCSV(`orders-${STORE_SLUG || "store"}-${csvDate()}.csv`, rows);
 };
 const _expP = $("#exportProductsBtn");
+  const _lb = $("#lightenImagesBtn"); if (_lb) _lb.onclick = lightenAllImages;
 if (_expP) _expP.onclick = () => {
   const rows = [["ID", "Name", "Category", "Price", "Old Price", "Stock", "Live", "Featured"]];
   PRODUCTS_CACHE.forEach(pr => {
