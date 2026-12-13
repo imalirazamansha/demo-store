@@ -1653,6 +1653,8 @@ const META_CAPI_URL = SUPABASE_URL + "/functions/v1/meta-capi";
 const META_PURCHASE_URL = SUPABASE_URL + "/functions/v1/meta-purchase"; /* Meta CAPI fix: order-bound Purchase dispatch (§2.3). */
 const META_LOG_KEY = "sn_meta_log_v1";
 let __metaInit = false;
+let __metaReady = false; /* [DEDUP-FIX] pixel init mukammal honay tak events queue */
+const __metaQueue = []; /* [DEDUP-FIX] cap 20, purana drop */
 function metaEventId(){ try { if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID(); } catch (e){} return "evt_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10); }
 function metaFbpFbc(){ const out = {}; try { const m = document.cookie.match(/(?:^|; )_fbp=([^;]*)/); if (m) out.fbp = decodeURIComponent(m[1]); const c = document.cookie.match(/(?:^|; )_fbc=([^;]*)/); if (c) out.fbc = decodeURIComponent(c[1]); } catch (e){} return out; }
 function metaLog(entry){ try { const arr = JSON.parse(localStorage.getItem(META_LOG_KEY) || "[]"); if (!Array.isArray(arr)) throw 0; arr.unshift({ t: new Date().toISOString(), ...entry }); localStorage.setItem(META_LOG_KEY, JSON.stringify(arr.slice(0, 20))); } catch (e){} }
@@ -1691,12 +1693,24 @@ function metaTrack(name, params, opts){
   opts = opts || {};
   try {
     const eid = opts.eventId || metaEventId();
+    /* [DEDUP-FIX] Pixel configured hai lekin init nahi hua to event queue
+       karein — warna server event akela jata hai aur browser jora nahi
+       milta (dedup warning). Init ke baad dono taraf SAME eid jayega.
+       Pixel hi nahi hai to purana behaviour (CAPI-only store server bhejta
+       hai, dedup ka sawal hi nahi). Queue cap 20 — zyada ho to purana drop,
+       checkout kabhi nahi rukta. */
+    if (metaPixelId() && !__metaReady){
+      __metaQueue.push({ name: name, params: params || {}, opts: opts, eid: eid,
+        url: String(location.href || "").slice(0, 500), time: Math.floor(Date.now() / 1000) });
+      while (__metaQueue.length > 20) __metaQueue.shift();
+      return;
+    }
     const m = (SETTINGS && SETTINGS.meta) || {};
     /* Browser Pixel (agar load hai aur ID save hai). */
     if (typeof window.fbq === "function" && metaPixelId()){ try { window.fbq("track", name, params || {}, { eventID: eid }); } catch (e){} }
     /* Server CAPI (agar ON hai + token save hai) — fire-and-forget, checkout kabhi nahi rukta. */
     if (metaCapiOn()){
-      const payload = { store_slug: STORE_SLUG, event_name: name, event_time: Math.floor(Date.now() / 1000), event_id: eid, action_source: "website", user_data: metaFbpFbc(), custom_data: params || {} };
+      const payload = { store_slug: STORE_SLUG, event_name: name, event_time: opts.time || Math.floor(Date.now() / 1000), event_id: eid, action_source: "website", event_source_url: opts.url || String(location.href || "").slice(0, 500), user_data: metaFbpFbc(), custom_data: params || {} }; /* [DEDUP-FIX] page URL har event par */
       if (opts.phone) payload.user_data.ph = opts.phone;
       if (m.testEventCode) payload.test_event_code = m.testEventCode;
       sendCapiEvent(payload);
@@ -1899,13 +1913,24 @@ function initMetaTracking(){
     if (cc.body) injectRawHtml(document.body, cc.body);
     initWebTools(); /* [WEB-TOOLS] GA4/TikTok/GTM/Clarity/GSC — ID ho to load, warna kuch nahi. */
     const pid = metaPixelId();
-    if (pid && typeof window.fbq !== "function"){
+    if (pid){
       /* Meta Pixel base code (Meta ka official snippet — verbatim). */
       !function(f,b,e,v,n,t,s){ if(f.fbq) return; n=f.fbq=function(){ n.callMethod ? n.callMethod.apply(n,arguments) : n.queue.push(arguments); }; if(!f._fbq) f._fbq=n; n.push=n; n.loaded=!0; n.version="2.0"; n.queue=[]; t=b.createElement(e); t.async=!0; t.src=v; s=b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t,s); }(window, document, "script", "https://connect.facebook.net/en_US/fbevents.js");
-      try { window.fbq("init", pid); } catch (e){}
+      /* [DEDUP-FIX] Automatic events band — sirf hamaray coded events jayein,
+         bina event ID walay automatic events dedup nahi hotay. autoConfig
+         init se PEHLE set hota hai (Meta docs). */
+      try { window.fbq("set", "autoConfig", false, pid); window.fbq("init", pid); } catch (e){}
     }
+    /* [DEDUP-FIX] Queue flush: init se pehle walay events ab dono taraf
+       SAME eid ke saath. Queue mein PageView pehle se ho to neeche wala
+       initial PageView dobara nahi bhejna (double count). */
+    __metaReady = true;
+    const queued = __metaQueue.splice(0, __metaQueue.length);
+    let queuedPageView = false;
+    queued.forEach(function(q){ if (q.name === "PageView") queuedPageView = true;
+      metaTrack(q.name, q.params, Object.assign({}, q.opts, { eventId: q.eid, url: q.url, time: q.time })); });
     /* Pehli view ka PageView — loadSettings mein ?page= ke baad chalta hai, is liye current view settled hai. */
-    metaPageView();
+    if (!queuedPageView) metaPageView();
   } catch (e){}
 }
 /* [PDP-SLUG] (2026-12-09): product page clean slug URL - /<slug> (product name se auto). Purana #product/<id> hash abhi bhi chalta hai (backwards compat) - slug path par replace ho jata hai. Store routing (?store= / custom domain) ko path se kuch nahi hota. */
