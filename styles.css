@@ -1277,7 +1277,7 @@ body.theme-luxury .rv-star-pick button.on{color:#8A6D3B}
 .card[data-card]{cursor:pointer}
 .cart-float{position:fixed;left:16px;bottom:18px;z-index:80;background:var(--navy,#0B1F3A);color:#fff;border:0;border-radius:999px;padding:14px 20px;font-weight:900;font-size:15px;box-shadow:0 10px 26px rgba(0,0,0,.28);cursor:pointer}
 body.pdp-sticky-on .cart-float{bottom:88px}
-@media(max-width:760px){.wrap{padding-left:10px;padding-right:10px}}
+@media(max-width:760px){.wrap{padding-left:6px;padding-right:6px}.grid{gap:8px}}
 
 
 
