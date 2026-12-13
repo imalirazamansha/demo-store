@@ -3435,7 +3435,7 @@ function hideStoreLoader(){
   };
   /* Tap-tap FIXED 2.6s: 2600ms se pehle kabhi na hatayein — sequence fixed hai (tap 2.6s -> skeleton -> store). */
   const e = Date.now() - __loaderT0;
-  if (e < 2600) setTimeout(go, 2600 - e); else go();
+  if (e < 900) setTimeout(go, 900 - e); else go();
 }
    function showSkeletons(n){
      const g = document.getElementById("grid");
