@@ -265,13 +265,77 @@ function buildSitemapXml(data, url) {
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "\n</urlset>\n";
 }
 
+// [LLMS] (2026-12-13): llms.txt — AI tools ke liye saaf text list. Site
+// JavaScript se banti hai jo AI robots nahi chalate, is liye store,
+// categories aur products (naam + price + link) yahan database se
+// dynamic bante hain. Naya product khud shamil ho jata hai.
+function buildLlmsTxt(data, url) {
+  const base = sitemapBase(data, url);
+  const settings = (data && data.settings) || {};
+  const store = storeName(data);
+  const desc = cleanText(settings.seo_description) ||
+    "Online store in Pakistan with Cash on Delivery (COD) across Pakistan.";
+  const lines = [];
+  lines.push("# " + store);
+  lines.push("");
+  lines.push("> " + desc);
+  lines.push("");
+  lines.push("- Website: " + base.origin + "/" + base.suffix);
+  lines.push("- Delivery: Cash on Delivery (COD) across Pakistan");
+  const wa = String(settings.whatsapp_number || "").replace(/[^0-9]/g, "");
+  if (wa) lines.push("- WhatsApp: " + wa);
+  lines.push("");
+  const cats = Array.isArray(data.categories) ? data.categories : [];
+  const catNames = cats.filter(function (c) { return c && c.visible !== false && slugify(c.name); });
+  if (catNames.length) {
+    lines.push("## Categories");
+    catNames.forEach(function (c) {
+      lines.push("- [" + cleanText(c.name) + "](" + base.origin + "/category/" + slugify(c.name) + base.suffix + ")");
+    });
+    lines.push("");
+  }
+  const products = Array.isArray(data.products) ? data.products : [];
+  const slugMap = buildSlugMap(products);
+  const items = Object.keys(slugMap).filter(function (slug) {
+    const p = slugMap[slug];
+    return p && p.active !== false && p.seo_noindex !== true;
+  });
+  if (items.length) {
+    lines.push("## Products");
+    items.forEach(function (slug) {
+      const p = slugMap[slug];
+      const price = Number(p.price) || 0;
+      const cat = cleanText(p.cat);
+      lines.push("- [" + cleanText(p.name) + "](" + base.origin + "/" + slug + base.suffix + ")" +
+        (price ? ": Rs " + price.toLocaleString("en-PK") : "") +
+        (cat ? " (" + cat + ")" : ""));
+    });
+    lines.push("");
+  }
+  lines.push("## Policies");
+  Object.keys(POLICY_TITLES).forEach(function (slug) {
+    lines.push("- [" + POLICY_TITLES[slug] + "](" + base.origin + "/" + slug + base.suffix + ")");
+  });
+  lines.push("");
+  return lines.join("\n");
+}
+
 async function handleSitemapRobots(url) {
   const data = await resolveStorefront(url);
   if (!data) return null; // fail-open: SPA fallback
   const base = sitemapBase(data, url);
   if (url.pathname === "/robots.txt") {
-    const body = "User-agent: *\nAllow: /\n\nSitemap: " + base.origin + "/sitemap.xml" + base.suffix + "\n";
+    // [AI-BOTS] AI tools (ChatGPT/Claude/Gemini/Perplexity) ko naam le kar
+    // allow — taake wo site parh kar logon ko refer kar sakein.
+    const aiBots = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-User", "Google-Extended", "PerplexityBot", "Perplexity-User", "CCBot", "Applebot-Extended", "Meta-ExternalAgent"];
+    const aiBlock = aiBots.map(function (b) { return "User-agent: " + b + "\nAllow: /\n"; }).join("\n");
+    const body = "User-agent: *\nAllow: /\n\n" + aiBlock + "\nSitemap: " + base.origin + "/sitemap.xml" + base.suffix + "\n";
     return new Response(body, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" } });
+  }
+  if (url.pathname === "/llms.txt") {
+    return new Response(buildLlmsTxt(data, url), {
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" }
+    });
   }
   return new Response(buildSitemapXml(data, url), {
     headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" }
@@ -307,7 +371,7 @@ export async function onRequest(context) {
     if (context.request.method !== "GET") return context.next();
     // [SITEMAP] sitemap.xml / robots.txt pehle — parseRoute inhein asset
     // samajh kar chhor deta hai. Fail-open: data na mile to asal behaviour.
-    if (url.pathname === "/sitemap.xml" || url.pathname === "/robots.txt") {
+    if (url.pathname === "/sitemap.xml" || url.pathname === "/robots.txt" || url.pathname === "/llms.txt") {
       const sm = await handleSitemapRobots(url);
       if (sm) return sm;
       return context.next();
