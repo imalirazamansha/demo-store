@@ -327,7 +327,7 @@ async function handleSitemapRobots(url) {
   if (url.pathname === "/robots.txt") {
     // [AI-BOTS] AI tools (ChatGPT/Claude/Gemini/Perplexity) ko naam le kar
     // allow — taake wo site parh kar logon ko refer kar sakein.
-    const aiBots = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-User", "Google-Extended", "PerplexityBot", "Perplexity-User", "CCBot", "Applebot-Extended", "Meta-ExternalAgent"];
+    const aiBots = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "Amazonbot", "Google-Extended", "PerplexityBot", "Perplexity-User", "CCBot", "Applebot-Extended", "Meta-ExternalAgent"];
     const aiBlock = aiBots.map(function (b) { return "User-agent: " + b + "\nAllow: /\n"; }).join("\n");
     const body = "User-agent: *\nAllow: /\n\n" + aiBlock + "\nSitemap: " + base.origin + "/sitemap.xml" + base.suffix + "\n";
     return new Response(body, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" } });
