@@ -578,7 +578,7 @@ async function loadAll(){
             bhi masle par original file hi upload hoti hai, upload kabhi nahi rukta. */
 async function compressImage(file, folder){
    const f = String(folder || "");
-   const MAX = f === "profile" ? 480 : (f.indexOf("products") === 0 || f === "categories" ? 800 : (f.indexOf("hero") === 0 ? 1200 : 1000));
+   const MAX = f === "profile" ? 480 : (f.indexOf("products") === 0 || f === "categories" ? 640 : (f.indexOf("hero") === 0 ? 1200 : 1000));
    const QUALITY = 0.8;
    try {
       if (!file || !String(file.type || "").startsWith("image/")) return file;
@@ -626,7 +626,7 @@ async function lightenAllImages(){
     const logoOld = s.logo_url || (s.profile && s.profile.logo_url) || "";
     const favOld = s.favicon_url || "";
     const jobs = new Map();
-    const add = (u, folder) => { if (u && String(u).indexOf("/product-images/") >= 0 && !/\.webp(\?|$)/i.test(u)) jobs.set(u, folder); };
+    const add = (u, folder) => { if (u && String(u).indexOf("/product-images/") >= 0) jobs.set(u, folder); };
     (prods || []).forEach(p => { add(p.img, "products/" + p.id); (Array.isArray(p.gallery) ? p.gallery : []).forEach(g => add(g, "products/" + p.id)); });
     add(logoOld, "profile"); add(favOld, "profile");
     const map = {}; let done = 0, before = 0, after = 0;
