@@ -1980,6 +1980,7 @@ window.addEventListener("popstate", function(e){
   if (id !== "homeView") window.scrollTo({ top: 0 });
   if (typeof updatePdpSticky === "function") updatePdpSticky();
   if (typeof updateBackTop === "function") updateBackTop();
+  if (typeof updateCartFloat === "function") updateCartFloat();
   if (PAGE_TRACK[id]) trackPage(PAGE_TRACK[id]);
   metaPageView(); /* V5 Phase 5: Meta PageView (har view par). */
 }
@@ -2369,9 +2370,11 @@ function setQty(key, q){
   if (q <= 0) delete cart[key]; else cart[key] = Math.min(99, q); /* F-4: qty cap 1–99 */
   saveCart(); renderCart();
 }
+function updateCartFloat(n){ var b=document.getElementById("cartFloat"); if(!b) return; if(n===undefined) n=cartCount(); var hide=["cartPage","checkoutPage","successPage"].some(function(id){ var el=document.getElementById(id); return el && !el.hidden; }); b.hidden = !(n>0) || hide; b.innerHTML = "Cart ("+n+") &bull; Checkout &rarr;"; b.onclick = function(){ openCartPage(); }; }
 function renderCart(){
   const n = cartCount();
   $("#cartCount").textContent = n;
+  updateCartFloat(n);
   const entries = cartEntries();
   $("#cartEmptyMsg").hidden = entries.length !== 0;
   $("#cartRows").innerHTML = entries.map(([k,q]) => { const { id, size, color } = parseCartKey(k); const p = findP(id);
