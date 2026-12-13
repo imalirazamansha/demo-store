@@ -372,20 +372,20 @@ async function handleSitemapRobots(url) {
     const aiBots = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "Amazonbot", "Google-Extended", "PerplexityBot", "Perplexity-User", "CCBot", "Applebot-Extended", "Meta-ExternalAgent"];
     const aiBlock = aiBots.map(function (b) { return "User-agent: " + b + "\nAllow: /\n"; }).join("\n");
     const body = "User-agent: *\nAllow: /\n\n" + aiBlock + "\nSitemap: " + base.origin + "/sitemap.xml" + base.suffix + "\n";
-    return new Response(body, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" } });
+    return new Response(body, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=0, must-revalidate" } });
   }
   if (url.pathname === "/llms.txt") {
     return new Response(buildLlmsTxt(data, url), {
-      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" }
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=0, must-revalidate" }
     });
   }
   if (url.pathname === "/feed.xml") {
     return new Response(buildMerchantFeed(data, url), {
-      headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" }
+      headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=0, must-revalidate" }
     });
   }
   return new Response(buildSitemapXml(data, url), {
-    headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" }
+    headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=0, must-revalidate" }
   });
 }
 
