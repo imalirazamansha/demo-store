@@ -576,8 +576,10 @@ async function loadAll(){
       Supabase storage + bandwidth ~10 guna kam lage. PNG ki transparency
          mehfooz rehti hai; GIF/SVG ko haath nahi lagaya jata. FAIL-OPEN: kisi
             bhi masle par original file hi upload hoti hai, upload kabhi nahi rukta. */
-async function compressImage(file){
-   const MAX = 1200, QUALITY = 0.82;
+async function compressImage(file, folder){
+   const f = String(folder || "");
+   const MAX = f === "profile" ? 480 : (f.indexOf("products") === 0 || f === "categories" ? 800 : (f.indexOf("hero") === 0 ? 1200 : 1000));
+   const QUALITY = 0.8;
    try {
       if (!file || !String(file.type || "").startsWith("image/")) return file;
       if (file.type === "image/gif" || file.type === "image/svg+xml") return file;
@@ -605,10 +607,11 @@ async function compressImage(file){
       ctx.drawImage(src, 0, 0, cw, ch);
       if (src && src.close) src.close();
       if (objUrl) URL.revokeObjectURL(objUrl);
-      const outType = file.type === "image/png" ? "image/png" : "image/jpeg";
-      const blob = await new Promise(res => cv.toBlob(res, outType, QUALITY));
+      let outType = "image/webp";
+      let blob = await new Promise(res => cv.toBlob(res, outType, QUALITY));
+      if (!blob || blob.type !== "image/webp"){ outType = file.type === "image/png" ? "image/png" : "image/jpeg"; blob = await new Promise(res => cv.toBlob(res, outType, QUALITY)); }
       if (!blob || blob.size >= file.size) return file;
-      const ext = outType === "image/png" ? "png" : "jpg";
+      const ext = outType === "image/webp" ? "webp" : (outType === "image/png" ? "png" : "jpg");
       return new File([blob], file.name.replace(/\.[^.]+$/, "") + "." + ext, { type: outType });
    } catch (e) { return file; }
 }
@@ -628,7 +631,7 @@ async function uploadImage(file, folder){
      foran saaf message ke saath roka jata hai. */
   if (/\.hei[cf]$/i.test(file.name || "") || file.type === "image/heic" || file.type === "image/heif") throw new Error("Ye photo HEIC format mein hai (iPhone ki default setting) — browser isay dikha nahi sakta, is liye upload rok di gayi hai. iPhone par Settings → Camera → Formats → 'Most Compatible' select karein, ya photo ko JPG mein convert karke dobara upload karein.");
   if (!String(file.type || "").startsWith("image/")) throw new Error("Sirf image file select karein.");
-   const up = await compressImage(file);
+   const up = await compressImage(file, folder);
      LAST_UPLOAD_INFO = { before: file.size, after: up.size };
   /* DEC-20(c) / FE-P3: 2 MB max upload size — compression ke baad bhi
      2 MB se bara ho to upload rok dein (storage + mobile load). Original
