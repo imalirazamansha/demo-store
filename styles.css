@@ -1271,5 +1271,9 @@ body.theme-luxury .rv-date,body.theme-luxury .rv-empty,body.theme-luxury .rv-hin
 body.theme-luxury .rv-form input,body.theme-luxury .rv-form textarea{border-color:#EAE2D2;border-radius:4px;color:#16130E}
 body.theme-luxury .rv-star-pick button.on{color:#8A6D3B}
 
+/* Success page fix 2026-12-13 */
+.success-box .success-title{font-size:clamp(26px,6vw,38px);white-space:nowrap;line-height:1.15}
+.success-box .success-wa-btn:not([hidden]){display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;height:auto;min-height:56px;padding:14px 18px;background:#25D366;color:#fff;text-decoration:none;white-space:normal;text-align:center;line-height:1.35;margin:6px 0 14px;border-radius:16px}
+
 
 
