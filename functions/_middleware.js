@@ -210,6 +210,74 @@ function injectMeta(html, meta, url) {
   return out;
 }
 
+// [SITEMAP] (2026-12-13): Dynamic sitemap.xml + robots.txt. Har request par
+// database (get_public_storefront RPC) se banta hai — admin se naya product
+// add ho to sitemap mein khud aa jata hai, dobara banana nahi parta.
+// Har store ka apna sitemap: custom domain ho to wahi origin, warna
+// request origin (+ ?store= suffix jab store param se resolve hua ho).
+function xmlEsc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+}
+
+function sitemapBase(data, url) {
+  const domain = cleanText(data && data.store && data.store.custom_domain).toLowerCase();
+  if (domain && /^[a-z0-9.-]+$/.test(domain)) return { origin: "https://" + domain, suffix: "" };
+  const param = (url.searchParams.get("store") || "").trim().toLowerCase();
+  return { origin: url.origin, suffix: param ? "?store=" + encodeURIComponent(param) : "" };
+}
+
+function buildSitemapXml(data, url) {
+  const base = sitemapBase(data, url);
+  const entries = [];
+  const seen = {};
+  function add(path, lastmod, priority) {
+    const loc = base.origin + path + base.suffix;
+    if (seen[loc]) return;
+    seen[loc] = true;
+    entries.push({ loc: loc, lastmod: lastmod || "", priority: priority });
+  }
+  add("/", "", "1.0");
+  const cats = Array.isArray(data.categories) ? data.categories : [];
+  cats.forEach(function (c) {
+    if (!c || c.visible === false) return;
+    const s = slugify(c.name);
+    if (s) add("/category/" + s, "", "0.8");
+  });
+  const products = Array.isArray(data.products) ? data.products : [];
+  const slugMap = buildSlugMap(products);
+  Object.keys(slugMap).forEach(function (slug) {
+    const p = slugMap[slug];
+    if (!p || p.active === false || p.seo_noindex === true) return;
+    let lastmod = "";
+    const created = String(p.created_at || "").slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(created)) lastmod = created;
+    add("/" + slug, lastmod, "0.9");
+  });
+  Object.keys(POLICY_TITLES).forEach(function (slug) { add("/" + slug, "", "0.5"); });
+  const urls = entries.map(function (e) {
+    return "<url><loc>" + xmlEsc(e.loc) + "</loc>" +
+      (e.lastmod ? "<lastmod>" + e.lastmod + "</lastmod>" : "") +
+      "<priority>" + e.priority + "</priority></url>";
+  }).join("\n");
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "\n</urlset>\n";
+}
+
+async function handleSitemapRobots(url) {
+  const data = await resolveStorefront(url);
+  if (!data) return null; // fail-open: SPA fallback
+  const base = sitemapBase(data, url);
+  if (url.pathname === "/robots.txt") {
+    const body = "User-agent: *\nAllow: /\n\nSitemap: " + base.origin + "/sitemap.xml" + base.suffix + "\n";
+    return new Response(body, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" } });
+  }
+  return new Response(buildSitemapXml(data, url), {
+    headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" }
+  });
+}
+
 function parseRoute(pathname) {
   const path = String(pathname || "/");
   if (path === "/" || path === "/index.html") return { kind: "home" };
@@ -237,6 +305,13 @@ export async function onRequest(context) {
   }
   try {
     if (context.request.method !== "GET") return context.next();
+    // [SITEMAP] sitemap.xml / robots.txt pehle — parseRoute inhein asset
+    // samajh kar chhor deta hai. Fail-open: data na mile to asal behaviour.
+    if (url.pathname === "/sitemap.xml" || url.pathname === "/robots.txt") {
+      const sm = await handleSitemapRobots(url);
+      if (sm) return sm;
+      return context.next();
+    }
     const route = parseRoute(url.pathname);
     if (!route) return context.next();
 
