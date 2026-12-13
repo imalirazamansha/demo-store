@@ -2306,6 +2306,9 @@ function updatePdpSticky(){
   if (!bar) return;
   const show = !$("#productPage").hidden && window.scrollY > 560;
   bar.classList.toggle("show", show);
+  /* [WA-STICKY-FIX] (2026-12-13): sticky bar aaye to WhatsApp float oopar
+     uth jaye — warna wo BUY NOW button ke oopar aa kar click rok deta tha. */
+  document.body.classList.toggle("pdp-sticky-on", show);
   /* V3.3: buy bar aate hi dikhta hua popup hata do (timers chalte rehte hain,
      agli cycle waise hi aayegi) — popup kabhi buy buttons par nahi chadhega. */
   if (show && typeof spEl !== "undefined" && spEl) spEl.classList.remove("show");
