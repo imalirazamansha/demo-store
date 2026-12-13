@@ -1668,17 +1668,19 @@ async function sendCapiEvent(payload){
     metaLog({ kind: "capi", name: payload.event_name, ok: !!j.events_received, detail: j.events_received ? ("events_received=" + j.events_received) : (j.error || ("http " + r.status)) });
   } catch (e){ metaLog({ kind: "capi", name: payload.event_name, ok: false, detail: "send fail: " + (e && e.message ? e.message : "network") }); }
 }
-/* Meta CAPI fix: order-bound Purchase dispatch (§2.3). Sends ONLY
-   {order_id, store_slug, tracking_token}; the server builds the event
-   from the canonical order row. Fire-and-forget, fail-open — never
-   awaited, never blocks the success page. */
+/* Meta CAPI fix: order-bound Purchase dispatch (§2.3). Sends
+   {order_id, store_slug, tracking_token} + browser identifiers
+   (fbp/fbc cookies + page URL) for Event Match Quality [EMQ]
+   (2026-12-12); the server builds the event from the canonical
+   order row and validates every extra field. Fire-and-forget,
+   fail-open — never awaited, never blocks the success page. */
 async function sendMetaPurchase(orderId, token){
   try {
     const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
     const to = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e){} }, 8000) : null;
     const r = await fetch(META_PURCHASE_URL, { method: "POST",
       headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY },
-      body: JSON.stringify({ order_id: orderId, store_slug: STORE_SLUG, tracking_token: token }),
+      body: JSON.stringify(Object.assign({ order_id: orderId, store_slug: STORE_SLUG, tracking_token: token }, metaFbpFbc(), { event_source_url: String(location.href || "").slice(0, 500) })), /* [EMQ] fbp/fbc + page URL, missing cookie = key omitted */
       signal: ctrl ? ctrl.signal : undefined });
     if (to) clearTimeout(to);
     const j = await r.json().catch(() => ({}));
