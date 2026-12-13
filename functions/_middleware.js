@@ -320,6 +320,48 @@ function buildLlmsTxt(data, url) {
   return lines.join("\n");
 }
 
+// [MERCHANT-FEED] (2026-12-13): Google Merchant Center product feed
+// (/feed.xml). Database se dynamic — naya product/price khud update.
+// Merchant Center mein ye URL aik dafa feed ke tor par de dein.
+function buildMerchantFeed(data, url) {
+  const base = sitemapBase(data, url);
+  const store = storeName(data);
+  const products = Array.isArray(data.products) ? data.products : [];
+  const slugMap = buildSlugMap(products);
+  const items = [];
+  Object.keys(slugMap).forEach(function (slug) {
+    const p = slugMap[slug];
+    if (!p || p.active === false || p.seo_noindex === true) return;
+    const price = Number(p.price) || 0;
+    if (!price) return;
+    const old = Number(p.old) || 0;
+    const img = absoluteImage(p.img, base.origin);
+    const desc = truncate(cleanText(p.desc) || (cleanText(p.name) + " — " + store), 500);
+    const stock = (p.stock === null || p.stock === undefined) ? null : Number(p.stock);
+    const availability = (stock !== null && stock <= 0) ? "out_of_stock" : "in_stock";
+    let item = "<item>" +
+      "<g:id>" + xmlEsc(String(p.id)) + "</g:id>" +
+      "<g:title>" + xmlEsc(truncate(cleanText(p.name), 150)) + "</g:title>" +
+      "<g:description>" + xmlEsc(desc) + "</g:description>" +
+      "<g:link>" + xmlEsc(base.origin + "/" + slug + base.suffix) + "</g:link>" +
+      (img ? "<g:image_link>" + xmlEsc(img) + "</g:image_link>" : "") +
+      "<g:availability>" + availability + "</g:availability>" +
+      "<g:price>" + (old > price ? old : price).toFixed(2) + " PKR</g:price>" +
+      (old > price ? "<g:sale_price>" + price.toFixed(2) + " PKR</g:sale_price>" : "") +
+      "<g:brand>" + xmlEsc(store) + "</g:brand>" +
+      "<g:condition>new</g:condition>" +
+      (cleanText(p.cat) ? "<g:product_type>" + xmlEsc(cleanText(p.cat)) + "</g:product_type>" : "") +
+      "</item>";
+    items.push(item);
+  });
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel>' +
+    "<title>" + xmlEsc(store) + "</title>" +
+    "<link>" + xmlEsc(base.origin + "/" + base.suffix) + "</link>" +
+    "<description>" + xmlEsc(store + " products") + "</description>" +
+    items.join("\n") + "</channel></rss>\n";
+}
+
 async function handleSitemapRobots(url) {
   const data = await resolveStorefront(url);
   if (!data) return null; // fail-open: SPA fallback
@@ -335,6 +377,11 @@ async function handleSitemapRobots(url) {
   if (url.pathname === "/llms.txt") {
     return new Response(buildLlmsTxt(data, url), {
       headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" }
+    });
+  }
+  if (url.pathname === "/feed.xml") {
+    return new Response(buildMerchantFeed(data, url), {
+      headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" }
     });
   }
   return new Response(buildSitemapXml(data, url), {
@@ -371,7 +418,7 @@ export async function onRequest(context) {
     if (context.request.method !== "GET") return context.next();
     // [SITEMAP] sitemap.xml / robots.txt pehle — parseRoute inhein asset
     // samajh kar chhor deta hai. Fail-open: data na mile to asal behaviour.
-    if (url.pathname === "/sitemap.xml" || url.pathname === "/robots.txt" || url.pathname === "/llms.txt") {
+    if (url.pathname === "/sitemap.xml" || url.pathname === "/robots.txt" || url.pathname === "/llms.txt" || url.pathname === "/feed.xml") {
       const sm = await handleSitemapRobots(url);
       if (sm) return sm;
       return context.next();
