@@ -122,13 +122,14 @@ function metaForRoute(route, data, url) {
   const settings = (data && data.settings) || {};
   const store = storeName(data);
   const logo = absoluteImage(settings.logo_url, url.origin);
+  const favicon = absoluteImage(settings.favicon_url, url.origin) || logo;
   if (route.kind === "home") {
     return {
       kind: "home",
       title: cleanText(settings.seo_title) || (store + " — Pakistan Ka Smart Store"),
       desc: truncate(cleanText(settings.seo_description) ||
         "Smart gadgets and everyday essentials with Cash on Delivery across Pakistan.", 200),
-      image: logo, noindex: false
+      image: logo, favicon: favicon, noindex: false
     };
   }
   if (route.kind === "policy") {
@@ -137,7 +138,7 @@ function metaForRoute(route, data, url) {
       kind: "policy",
       title: t + " — " + store,
       desc: t + " — " + store + ". Cash on Delivery across Pakistan.",
-      image: logo, noindex: false
+      image: logo, favicon: favicon, noindex: false
     };
   }
   if (route.kind === "category") {
@@ -159,7 +160,7 @@ function metaForRoute(route, data, url) {
       kind: "category",
       title: name + " — " + store,
       desc: truncate(name + " products — " + store + " par Cash on Delivery ke saath order karein.", 200),
-      image: absoluteImage(cat.image, url.origin) || logo, noindex: false
+      image: absoluteImage(cat.image, url.origin) || logo, favicon: favicon, noindex: false
     };
   }
   // product
@@ -176,7 +177,7 @@ function metaForRoute(route, data, url) {
   return {
     kind: "product", title: title, desc: desc,
     image: absoluteImage(p.img, url.origin) || logo,
-    noindex: p.seo_noindex === true
+    favicon: favicon, noindex: p.seo_noindex === true
   };
 }
 
@@ -185,6 +186,7 @@ function injectMeta(html, meta, url) {
   const title = escAttr(meta.title);
   const desc = escAttr(meta.desc);
   const img = escAttr(meta.image || "");
+  const fav = escAttr(meta.favicon || "");
   const pageUrl = escAttr(url.origin + url.pathname);
   let out = html;
   if (/<title>[\s\S]*?<\/title>/i.test(out)) {
@@ -204,7 +206,8 @@ function injectMeta(html, meta, url) {
     '<meta name="twitter:title" content="' + title + '">',
     '<meta name="twitter:description" content="' + desc + '">',
     img ? '<meta name="twitter:image" content="' + img + '">' : "",
-    meta.noindex ? '<meta name="robots" content="noindex, nofollow">' : ""
+    fav ? '<link rel="icon" href="' + fav + '">' : "",
+  meta.noindex ? '<meta name="robots" content="noindex, nofollow">' : ""
   ].filter(Boolean).join("\n");
   out = out.replace("</head>", tags + "\n</head>");
   return out;
