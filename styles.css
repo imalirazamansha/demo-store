@@ -1152,6 +1152,12 @@ body.theme-general .footer-contact .ic,body.theme-fashion .footer-contact .ic,bo
 .blog-post-body ul{margin:0 0 14px;padding-left:20px}
 .blog-post-body li{margin:0 0 6px}
 .blog-post-body a{font-weight:700}
+.blog-crumb{font-size:13.5px;color:#64748B;margin:10px 0 6px}
+.blog-crumb a{color:inherit;font-weight:700;text-decoration:none}
+.blog-author{display:flex;gap:14px;align-items:center;max-width:760px;margin:28px 0 10px;padding:16px;border:1px solid var(--line,#E2E8F0);border-radius:16px;background:#fff}
+.blog-author img{width:64px;height:64px;border-radius:50%;object-fit:cover;flex:none}
+.blog-author strong{display:block;font-size:16px}
+.blog-author span{display:block;font-size:13.5px;color:#64748B;margin-top:2px}
 .policy-page-body{color:#475569}
 .policy-contact{margin-top:22px;padding-top:18px;border-top:1.5px solid var(--line,#E2E8F0)}
 .policy-contact p{margin:0 0 10px}
