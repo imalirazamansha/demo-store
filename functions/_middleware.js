@@ -126,7 +126,7 @@ function blogPostsOf(data) {
     let slug = slugify(b.slug) || slugify(b.title) || "post";
     while (used[slug]) slug = slug + "-2";
     used[slug] = true;
-    return { title: cleanText(b.title), excerpt: cleanText(b.excerpt), img: b.img || "", body: String(b.body || ""), date: cleanText(b.date), slug: slug };
+    return { title: cleanText(b.title), excerpt: cleanText(b.excerpt), img: b.img || "", body: String(b.body || ""), date: cleanText(b.date), slug: slug, seoTitle: cleanText(b.seoTitle), imgAlt: cleanText(b.imgAlt), authorName: cleanText(b.authorName), authorRole: cleanText(b.authorRole), authorImg: b.authorImg || "" };
   });
 }
 
@@ -186,7 +186,7 @@ function metaForRoute(route, data, url) {
     const post = blogPostsOf(data).find(function (b) { return b.slug === route.slug; });
     if (!post) return null;
     return {
-      kind: "blogpost", title: truncate(post.title, 70) + " | " + store,
+      kind: "blogpost", title: truncate(post.seoTitle || post.title, 70) + " | " + store,
       desc: truncate(post.excerpt || cleanText(post.body) || post.title, 200),
       image: absoluteImage(post.img, url.origin) || logo,
       favicon: favicon, schema: schemaFor(route, data, url, store, logo), noindex: false
@@ -230,7 +230,7 @@ function schemaFor(route, data, url, store, logo) {
   } else if (route.kind === "blogpost") {
     const post = blogPostsOf(data).find(function (b) { return b.slug === route.slug; });
     if (post) {
-      const art = { "@type": "Article", "headline": truncate(post.title, 110), "description": truncate(post.excerpt || cleanText(post.body), 300), "image": absoluteImage(post.img, origin) || logo || undefined, "author": { "@type": "Organization", "name": store }, "publisher": { "@type": "Organization", "name": store, "logo": logo ? { "@type": "ImageObject", "url": logo } : undefined }, "mainEntityOfPage": origin + url.pathname };
+      const art = { "@type": "Article", "headline": truncate(post.seoTitle || post.title, 110), "description": truncate(post.excerpt || cleanText(post.body), 300), "image": absoluteImage(post.img, origin) || logo || undefined, "author": post.authorName ? { "@type": "Person", "name": post.authorName, "jobTitle": post.authorRole || undefined, "image": absoluteImage(post.authorImg, origin) || undefined } : { "@type": "Organization", "name": store }, "publisher": { "@type": "Organization", "name": store, "logo": logo ? { "@type": "ImageObject", "url": logo } : undefined }, "mainEntityOfPage": origin + url.pathname };
       if (/^\d{4}-\d{2}-\d{2}$/.test(post.date)) art.datePublished = post.date;
       graph.push(art);
       graph.push(crumb([["Home", "/"], ["Blog", "/blog"], [post.title, url.pathname]]));
