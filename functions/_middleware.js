@@ -129,7 +129,7 @@ function metaForRoute(route, data, url) {
       title: cleanText(settings.seo_title) || (store + " — Pakistan Ka Smart Store"),
       desc: truncate(cleanText(settings.seo_description) ||
         "Smart gadgets and everyday essentials with Cash on Delivery across Pakistan.", 200),
-      image: logo, favicon: favicon, noindex: false
+      image: logo, favicon: favicon, schema: schemaFor(route, data, url, store, logo), noindex: false
     };
   }
   if (route.kind === "policy") {
@@ -138,7 +138,7 @@ function metaForRoute(route, data, url) {
       kind: "policy",
       title: t + " — " + store,
       desc: t + " — " + store + ". Cash on Delivery across Pakistan.",
-      image: logo, favicon: favicon, noindex: false
+      image: logo, favicon: favicon, schema: schemaFor(route, data, url, store, logo), noindex: false
     };
   }
   if (route.kind === "category") {
@@ -160,7 +160,7 @@ function metaForRoute(route, data, url) {
       kind: "category",
       title: name + " — " + store,
       desc: truncate(name + " products — " + store + " par Cash on Delivery ke saath order karein.", 200),
-      image: absoluteImage(cat.image, url.origin) || logo, favicon: favicon, noindex: false
+      image: absoluteImage(cat.image, url.origin) || logo, favicon: favicon, schema: schemaFor(route, data, url, store, logo), noindex: false
     };
   }
   // product
@@ -177,8 +177,41 @@ function metaForRoute(route, data, url) {
   return {
     kind: "product", title: title, desc: desc,
     image: absoluteImage(p.img, url.origin) || logo,
-    favicon: favicon, noindex: p.seo_noindex === true
+    favicon: favicon, schema: schemaFor(route, data, url, store, logo), noindex: p.seo_noindex === true
   };
+}
+
+function schemaFor(route, data, url, store, logo) {
+  const settings = (data && data.settings) || {};
+  const origin = url.origin;
+  const crumb = (items) => ({ "@type": "BreadcrumbList", "itemListElement": items.map((it, i) => ({ "@type": "ListItem", "position": i + 1, "name": it[0], "item": origin + it[1] })) });
+  const graph = [];
+  if (route.kind === "home") {
+    graph.push({ "@type": "WebSite", "name": store, "url": origin + "/" });
+    graph.push({ "@type": "Organization", "name": store, "url": origin + "/", "logo": logo || undefined });
+    const faqs = Array.isArray(settings.faqs) ? settings.faqs.filter(f => f && cleanText(f.q) && cleanText(f.a)) : [];
+    if (faqs.length) graph.push({ "@type": "FAQPage", "mainEntity": faqs.slice(0, 10).map(f => ({ "@type": "Question", "name": cleanText(f.q), "acceptedAnswer": { "@type": "Answer", "text": cleanText(f.a) } })) });
+  } else if (route.kind === "category") {
+    const cats = Array.isArray(data.categories) ? data.categories : [];
+    let cat = cats.find(c => c && slugify(c.name) === route.slug);
+    if (!cat) { const pr = (data.products || []).find(p => p && slugify(p.cat) === route.slug); if (pr) cat = { name: pr.cat }; }
+    if (cat) graph.push(crumb([["Home", "/"], [cleanText(cat.name), "/category/" + route.slug]]));
+  } else if (route.kind === "product") {
+    const p = buildSlugMap(Array.isArray(data.products) ? data.products : [])[route.slug];
+    if (p) {
+      const price = Number(p.price) || 0;
+      const prod = { "@type": "Product", "name": cleanText(p.name), "description": truncate(cleanText(p.desc) || cleanText(p.name), 300), "image": absoluteImage(p.img, origin) || logo || undefined, "sku": String(p.id || route.slug), "brand": { "@type": "Brand", "name": store }, "offers": { "@type": "Offer", "url": origin + url.pathname, "priceCurrency": "PKR", "price": price, "availability": (p.stock === "out" || Number(p.stock) === 0 && p.stock !== null && p.stock !== undefined && p.stock !== "") ? "https://schema.org/OutOfStock" : "https://schema.org/InStock" } };
+      const rating = Number(p.rating) || 0, reviews = Number(p.reviews) || 0;
+      if (rating > 0 && reviews > 0) prod.aggregateRating = { "@type": "AggregateRating", "ratingValue": rating, "reviewCount": reviews };
+      graph.push(prod);
+      const items = [["Home", "/"]];
+      if (p.cat) items.push([cleanText(p.cat), "/category/" + slugify(p.cat)]);
+      items.push([cleanText(p.name), url.pathname]);
+      graph.push(crumb(items));
+    }
+  }
+  if (!graph.length) return "";
+  return JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\u003c");
 }
 
 function injectMeta(html, meta, url) {
@@ -208,6 +241,7 @@ function injectMeta(html, meta, url) {
     img ? '<meta name="twitter:image" content="' + img + '">' : "",
     '<link rel="canonical" href="' + pageUrl + '">',
     fav ? '<link rel="icon" href="' + fav + '">' : "",
+    meta.schema ? '<script type="application/ld+json">' + meta.schema + '</script>' : "",
   meta.noindex ? '<meta name="robots" content="noindex, nofollow">' : ""
   ].filter(Boolean).join("\n");
   out = out.replace("</head>", tags + "\n</head>");
