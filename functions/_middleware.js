@@ -15,7 +15,7 @@ const RPC_TIMEOUT_MS = 1500;
 const CACHE_TTL_SECONDS = 120;
 const PLATFORM_HOSTS = ["localhost", "127.0.0.1", "imalirazamansha.github.io"];
 // script.js SLUG_RESERVED ki exact copy — in slugs ko product nahi samajhna.
-const SLUG_RESERVED = ["admin", "cart", "checkout", "search", "login", "api", "pages", "product", "category", "categories", "home", "shop", "account", "track", "order", "orders", "wishlist", "compare", "sitemap", "robots", "shipping-policy", "refund-policy", "privacy-policy", "terms-of-service", "contact-us"];
+const SLUG_RESERVED = ["admin", "cart", "checkout", "search", "login", "api", "pages", "product", "category", "categories", "home", "shop", "account", "track", "order", "orders", "wishlist", "compare", "sitemap", "robots", "shipping-policy", "refund-policy", "privacy-policy", "terms-of-service", "contact-us", "blog"];
 const POLICY_TITLES = {
   "shipping-policy": "Shipping Policy",
   "refund-policy": "Refund Policy",
@@ -118,6 +118,18 @@ function storeName(data) {
   return cleanText(s.store_name) || cleanText(data && data.store && data.store.name) || "ShopNest";
 }
 
+function blogPostsOf(data) {
+  const s = (data && data.settings) || {};
+  const list = Array.isArray(s.blogPosts) ? s.blogPosts : [];
+  const used = {};
+  return list.filter(function (b) { return b && cleanText(b.title); }).map(function (b) {
+    let slug = slugify(b.slug) || slugify(b.title) || "post";
+    while (used[slug]) slug = slug + "-2";
+    used[slug] = true;
+    return { title: cleanText(b.title), excerpt: cleanText(b.excerpt), img: b.img || "", body: String(b.body || ""), date: cleanText(b.date), slug: slug };
+  });
+}
+
 function metaForRoute(route, data, url) {
   const settings = (data && data.settings) || {};
   const store = storeName(data);
@@ -163,6 +175,23 @@ function metaForRoute(route, data, url) {
       image: absoluteImage(cat.image, url.origin) || logo, favicon: favicon, schema: schemaFor(route, data, url, store, logo), noindex: false
     };
   }
+  if (route.kind === "blog") {
+    return {
+      kind: "blog", title: "Blog | " + store,
+      desc: truncate("Buying guides aur tips | " + store + ". Cash on Delivery across Pakistan.", 200),
+      image: logo, favicon: favicon, schema: schemaFor(route, data, url, store, logo), noindex: false
+    };
+  }
+  if (route.kind === "blogpost") {
+    const post = blogPostsOf(data).find(function (b) { return b.slug === route.slug; });
+    if (!post) return null;
+    return {
+      kind: "blogpost", title: truncate(post.title, 70) + " | " + store,
+      desc: truncate(post.excerpt || cleanText(post.body) || post.title, 200),
+      image: absoluteImage(post.img, url.origin) || logo,
+      favicon: favicon, schema: schemaFor(route, data, url, store, logo), noindex: false
+    };
+  }
   // product
   const products = Array.isArray(data.products) ? data.products : [];
   const p = buildSlugMap(products)[route.slug];
@@ -196,6 +225,16 @@ function schemaFor(route, data, url, store, logo) {
     let cat = cats.find(c => c && slugify(c.name) === route.slug);
     if (!cat) { const pr = (data.products || []).find(p => p && slugify(p.cat) === route.slug); if (pr) cat = { name: pr.cat }; }
     if (cat) graph.push(crumb([["Home", "/"], [cleanText(cat.name), "/category/" + route.slug]]));
+  } else if (route.kind === "blog") {
+    graph.push(crumb([["Home", "/"], ["Blog", "/blog"]]));
+  } else if (route.kind === "blogpost") {
+    const post = blogPostsOf(data).find(function (b) { return b.slug === route.slug; });
+    if (post) {
+      const art = { "@type": "Article", "headline": truncate(post.title, 110), "description": truncate(post.excerpt || cleanText(post.body), 300), "image": absoluteImage(post.img, origin) || logo || undefined, "author": { "@type": "Organization", "name": store }, "publisher": { "@type": "Organization", "name": store, "logo": logo ? { "@type": "ImageObject", "url": logo } : undefined }, "mainEntityOfPage": origin + url.pathname };
+      if (/^\d{4}-\d{2}-\d{2}$/.test(post.date)) art.datePublished = post.date;
+      graph.push(art);
+      graph.push(crumb([["Home", "/"], ["Blog", "/blog"], [post.title, url.pathname]]));
+    }
   } else if (route.kind === "product") {
     const p = buildSlugMap(Array.isArray(data.products) ? data.products : [])[route.slug];
     if (p) {
@@ -230,7 +269,7 @@ function injectMeta(html, meta, url) {
       '<meta name="description" content="' + desc + '">');
   }
   const tags = [
-    '<meta property="og:type" content="' + (meta.kind === "product" ? "product" : "website") + '">',
+    '<meta property="og:type" content="' + (meta.kind === "product" ? "product" : (meta.kind === "blogpost" ? "article" : "website")) + '">',
     '<meta property="og:title" content="' + title + '">',
     '<meta property="og:description" content="' + desc + '">',
     img ? '<meta property="og:image" content="' + img + '">' : "",
@@ -294,6 +333,11 @@ function buildSitemapXml(data, url) {
     add("/" + slug, lastmod, "0.9");
   });
   Object.keys(POLICY_TITLES).forEach(function (slug) { add("/" + slug, "", "0.5"); });
+  const posts = blogPostsOf(data);
+  if (posts.length) {
+    add("/blog", "", "0.7");
+    posts.forEach(function (b) { add("/blog/" + b.slug, /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? b.date : "", "0.8"); });
+  }
   const urls = entries.map(function (e) {
     return "<url><loc>" + xmlEsc(e.loc) + "</loc>" +
       (e.lastmod ? "<lastmod>" + e.lastmod + "</lastmod>" : "") +
@@ -433,6 +477,10 @@ function parseRoute(pathname) {
   const seg = path.replace(/^\/+|\/+$/g, "");
   if (!seg) return { kind: "home" };
   const parts = seg.split("/");
+  if (parts.length === 1 && parts[0].toLowerCase() === "blog") return { kind: "blog" };
+  if (parts.length === 2 && parts[0].toLowerCase() === "blog" && parts[1] && parts[1].indexOf(".") === -1) {
+    return { kind: "blogpost", slug: parts[1].toLowerCase() };
+  }
   if (parts.length === 2 && parts[0] === "category" && parts[1] && parts[1].indexOf(".") === -1) {
     return { kind: "category", slug: parts[1].toLowerCase() };
   }
