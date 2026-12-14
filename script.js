@@ -1469,9 +1469,9 @@ function blogBodyHTML(body){
   function inline(t){ return esc(t).replace(/\[([^\]]+)\]\((\/[^)\s]+|https?:\/\/[^)\s]+)\)/g, function(m, txt, url){ var ext = /^https?:/i.test(url); return '<a href="' + url + '"' + (ext ? ' target="_blank" rel="noopener"' : "") + ">" + txt + "</a>"; }); }
   lines.forEach(function(raw){ var line = raw.trim();
     if (!line){ if (inList){ html += "</ul>"; inList = false; } return; }
-    if (line.indexOf("- ") === 0){ if (!inList){ html += "<ul>"; inList = true; } html += "<li>" + inline(line.slice(2)) + "</li>"; return; }
+    if (/^-\s*/.test(line) && line.length > 1 && !/^--/.test(line)){ if (!inList){ html += "<ul>"; inList = true; } html += "<li>" + inline(line.replace(/^-\s*/, "")) + "</li>"; return; }
     if (inList){ html += "</ul>"; inList = false; }
-    if (line.indexOf("## ") === 0) html += "<h2>" + inline(line.slice(3)) + "</h2>";
+    if (/^#{2,3}\s*/.test(line)) html += "<h2>" + inline(line.replace(/^#{2,3}\s*/, "")) + "</h2>";
     else html += "<p>" + inline(line) + "</p>";
   });
   if (inList) html += "</ul>";
