@@ -1471,7 +1471,7 @@ function blogBodyHTML(body){
     if (!line){ if (inList){ html += "</ul>"; inList = false; } return; }
     if (/^-\s*/.test(line) && line.length > 1 && !/^--/.test(line)){ if (!inList){ html += "<ul>"; inList = true; } html += "<li>" + inline(line.replace(/^-\s*/, "")) + "</li>"; return; }
     if (inList){ html += "</ul>"; inList = false; }
-    if (/^#{2,3}\s*/.test(line)) html += "<h2>" + inline(line.replace(/^#{2,3}\s*/, "")) + "</h2>";
+    var __im = line.match(/^!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)$/); if (__im) html += '<figure class="blog-fig"><img src="' + safeUrl(__im[2]) + '" alt="' + esc(__im[1]) + '" loading="lazy"></figure>'; else if (/^#{2,3}\s*/.test(line)) html += "<h2>" + inline(line.replace(/^#{2,3}\s*/, "")) + "</h2>";
     else html += "<p>" + inline(line) + "</p>";
   });
   if (inList) html += "</ul>";
