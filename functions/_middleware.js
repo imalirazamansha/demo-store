@@ -206,6 +206,7 @@ function injectMeta(html, meta, url) {
     '<meta name="twitter:title" content="' + title + '">',
     '<meta name="twitter:description" content="' + desc + '">',
     img ? '<meta name="twitter:image" content="' + img + '">' : "",
+    '<link rel="canonical" href="' + pageUrl + '">',
     fav ? '<link rel="icon" href="' + fav + '">' : "",
   meta.noindex ? '<meta name="robots" content="noindex, nofollow">' : ""
   ].filter(Boolean).join("\n");
