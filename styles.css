@@ -1332,3 +1332,7 @@ body.pdp-sticky-on .cart-float{bottom:88px}
 .hero-content p{font-size:15px!important;font-weight:400!important;line-height:1.5}
 .hero-pill,.hero-badge,.pill{white-space:nowrap!important;font-size:11px!important;padding:7px 14px!important}
 @media(max-width:640px){.hero-inner{min-height:320px}.hero-img{object-position:72% center}.hero-content{max-width:72%;padding:16px 12px 16px 5%}.hero-content p{font-size:13px!important}}
+.hero-slider,.hero-slide{padding:0!important;margin:0!important;background:none!important}
+.hero-inner{width:100%!important;max-width:none!important;margin:0!important;border-radius:0!important}
+
+
