@@ -126,7 +126,7 @@ function metaForRoute(route, data, url) {
   if (route.kind === "home") {
     return {
       kind: "home",
-      title: cleanText(settings.seo_title) || (store + " — Pakistan Ka Smart Store"),
+      title: cleanText(settings.seo_title) || (store + " | Pakistan Ka Smart Store"),
       desc: truncate(cleanText(settings.seo_description) ||
         "Smart gadgets and everyday essentials with Cash on Delivery across Pakistan.", 200),
       image: logo, favicon: favicon, schema: schemaFor(route, data, url, store, logo), noindex: false
@@ -136,8 +136,8 @@ function metaForRoute(route, data, url) {
     const t = POLICY_TITLES[route.slug];
     return {
       kind: "policy",
-      title: t + " — " + store,
-      desc: t + " — " + store + ". Cash on Delivery across Pakistan.",
+      title: t + " | " + store,
+      desc: t + " | " + store + ". Cash on Delivery across Pakistan.",
       image: logo, favicon: favicon, schema: schemaFor(route, data, url, store, logo), noindex: false
     };
   }
@@ -158,8 +158,8 @@ function metaForRoute(route, data, url) {
     const name = cleanText(cat.name);
     return {
       kind: "category",
-      title: name + " — " + store,
-      desc: truncate(name + " products — " + store + " par Cash on Delivery ke saath order karein.", 200),
+      title: name + " | " + store,
+      desc: truncate(name + " products | " + store + " par Cash on Delivery ke saath order karein.", 200),
       image: absoluteImage(cat.image, url.origin) || logo, favicon: favicon, schema: schemaFor(route, data, url, store, logo), noindex: false
     };
   }
@@ -169,11 +169,11 @@ function metaForRoute(route, data, url) {
   if (!p) return null;
   const customTitle = cleanText(p.seo_title);
   const title = customTitle ? truncate(customTitle, 70)
-    : ((cleanText(p.name) || "Product") + " — " + store);
+    : ((cleanText(p.name) || "Product") + " | " + store);
   const customDesc = cleanText(p.seo_description);
   const desc = customDesc ? truncate(customDesc, 200)
     : (cleanText(p.desc) ? truncate(cleanText(p.desc), 155)
-      : ((cleanText(p.name) || "Product") + " — " + store + " par Cash on Delivery ke saath order karein."));
+      : ((cleanText(p.name) || "Product") + " | " + store + " par Cash on Delivery ke saath order karein."));
   return {
     kind: "product", title: title, desc: desc,
     image: absoluteImage(p.img, url.origin) || logo,
@@ -374,7 +374,7 @@ function buildMerchantFeed(data, url) {
     if (!price) return;
     const old = Number(p.old) || 0;
     const img = absoluteImage(p.img, base.origin);
-    const desc = truncate(cleanText(p.desc) || (cleanText(p.name) + " — " + store), 500);
+    const desc = truncate(cleanText(p.desc) || (cleanText(p.name) + " | " + store), 500);
     const stock = (p.stock === null || p.stock === undefined) ? null : Number(p.stock);
     const availability = (stock !== null && stock <= 0) ? "out_of_stock" : "in_stock";
     let item = "<item>" +
