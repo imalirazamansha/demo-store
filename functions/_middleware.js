@@ -233,6 +233,11 @@ function schemaFor(route, data, url, store, logo) {
       const art = { "@type": "Article", "headline": truncate(post.seoTitle || post.title, 110), "description": truncate(post.excerpt || cleanText(post.body), 300), "image": absoluteImage(post.img, origin) || logo || undefined, "author": post.authorName ? { "@type": "Person", "name": post.authorName, "jobTitle": post.authorRole || undefined, "image": absoluteImage(post.authorImg, origin) || undefined } : { "@type": "Organization", "name": store }, "publisher": { "@type": "Organization", "name": store, "logo": logo ? { "@type": "ImageObject", "url": logo } : undefined }, "mainEntityOfPage": origin + url.pathname };
       if (/^\d{4}-\d{2}-\d{2}$/.test(post.date)) art.datePublished = post.date;
       graph.push(art);
+      var __faq = []; var __lines = String(post.body || "").split(/\r?\n/); var __inFaq = false; var __q = ""; var __a = [];
+      var __flush = function () { if (__q && __a.length) __faq.push({ "@type": "Question", "name": __q, "acceptedAnswer": { "@type": "Answer", "text": truncate(__a.join(" "), 500) } }); __q = ""; __a = []; };
+      __lines.forEach(function (ln) { var t = ln.trim(); if (/^##\s*/.test(t) && !/^###/.test(t)) { __flush(); __inFaq = /sawal|faq/i.test(t); return; } if (!__inFaq) return; if (/^###\s*/.test(t)) { __flush(); __q = cleanText(t.replace(/^###\s*/, "")); return; } if (__q && t && !/^-/.test(t) && !/^!/.test(t)) __a.push(cleanText(t.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1"))); });
+      __flush();
+      if (__faq.length) graph.push({ "@type": "FAQPage", "mainEntity": __faq });
       graph.push(crumb([["Home", "/"], ["Blog", "/blog"], [post.title, url.pathname]]));
     }
   } else if (route.kind === "product") {
