@@ -1440,13 +1440,15 @@ function scrollToId(id){
    Product image naam se match karke lagti hai; match na ho to glyph. */
 function renderReviews(){
   const list = (SETTINGS && Array.isArray(SETTINGS.reviews)) ? SETTINGS.reviews : [];
-  $("#reviewTrack").innerHTML = list.map(r => {
-    const p = PRODUCTS.find(x => x.name === r.product);
-    const media = (p && p.img) ? `<img src="${safeUrl(p.img)}" alt="${esc(r.product)}" loading="lazy" width="200" height="200">` : `<span class="review-glyph">${icon("bag")}</span>`;
+  const pool = PRODUCTS.filter(x => x.active !== false && x.img);
+  $("#reviewTrack").innerHTML = list.map((r, i) => {
+    const p = PRODUCTS.find(x => x.name === r.product) || pool[i % Math.max(pool.length, 1)];
+    const pname = p ? p.name : r.product;
+    const media = (p && p.img) ? `<img src="${safeUrl(p.img)}" alt="${esc(pname)}" loading="lazy" width="200" height="200">` : `<span class="review-glyph">${icon("bag")}</span>`;
     const who = r.city ? `${esc(r.name)} — ${esc(r.city)}` : esc(r.name);
     const rt = Number(r.rating) || 0;
     return `<article class="review-card reveal">
-    <div class="review-product">${media}<strong>${esc(r.product)}</strong></div>
+    <div class="review-product">${media}<strong>${esc(pname)}</strong></div>
     <p class="stars">${stars(rt)} <small>${rt.toFixed(1)}</small></p>
     <p>${esc(r.text)}</p>
     <p class="reviewer">${who}</p>
