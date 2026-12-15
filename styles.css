@@ -1318,3 +1318,22 @@ body.pdp-sticky-on .cart-float{bottom:88px}
 
 
 
+/* Mobile spacing fix 2026-12-16: tighter section tops, centered Trending heading, one-line All Products, smaller softer Sort, tighter Budget/Category. Rollback: rollback/before-mobile-spacing-2026-12-16 */
+@media(max-width:760px){
+body #homeView .section{padding-top:24px;padding-bottom:32px}
+body #homeView .section .eyebrow{margin-bottom:6px}
+body #homeView .section-title{margin-bottom:16px}
+#hotSection .section-head-row{flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+#hotSection .section-head-row .eyebrow,#hotSection .section-title.left{text-align:center;margin-left:auto;margin-right:auto}
+#hotSection .carousel-arrows{justify-content:center;margin:0 auto}
+#featuredSection #shopTitle{white-space:nowrap;overflow-wrap:normal;word-break:normal;font-size:clamp(24px,7vw,34px);letter-spacing:.01em;margin-bottom:6px}
+#featuredSection .shop-heading{margin-bottom:10px}
+#featuredSection .toolbar{gap:8px;margin-bottom:14px}
+#featuredSection label.sort{font-size:12px;font-weight:700;color:var(--muted);gap:6px}
+#featuredSection label.sort select{font-size:13px;font-weight:600;color:var(--navy);background-color:var(--soft);border:1px solid var(--line);border-radius:999px;padding:7px 30px 7px 11px;box-shadow:none;max-width:170px}
+body #homeView #categoriesSection,body #homeView #budgetSection{padding-top:20px;padding-bottom:24px}
+#categoriesSection .section-title,#budgetSection .section-title{margin-bottom:12px}
+#categoriesSection .cat-track{gap:12px;padding:4px 2px 10px;scroll-padding-left:2px}
+#budgetSection .budget-grid{gap:10px}
+#budgetSection .budget-tile{padding:14px 10px;gap:4px}
+}
