@@ -12,7 +12,7 @@
 const SUPABASE_URL = "https://vyiwiqcbituttdjgsuwe.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5aXdpcWNiaXR1dHRkamdzdXdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1MTQ0MTYsImV4cCI6MjEwODA5MDQxNn0.fQDW8_b27GzTpu5XBi_Nqw12mmJlJodE0yB3Ei1KLNo";
 const RPC_TIMEOUT_MS = 1500;
-const CACHE_TTL_SECONDS = 120;
+const CACHE_TTL_SECONDS = 120;const INDEXNOW_KEY = "a7f3c9e21b4d48f0a6c5e9d2b8173f4a";
 const PLATFORM_HOSTS = ["localhost", "127.0.0.1", "imalirazamansha.github.io"];
 // script.js SLUG_RESERVED ki exact copy — in slugs ko product nahi samajhna.
 const SLUG_RESERVED = ["admin", "cart", "checkout", "search", "login", "api", "pages", "product", "category", "categories", "home", "shop", "account", "track", "order", "orders", "wishlist", "compare", "sitemap", "robots", "shipping-policy", "refund-policy", "privacy-policy", "terms-of-service", "contact-us", "blog"];
@@ -500,7 +500,7 @@ function parseRoute(pathname) {
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   // Purana behaviour: pages.dev hamesha asal domain par redirect.
-  if (url.hostname.endsWith(".pages.dev") && url.hostname.split(".").length === 3) {
+  if (url.pathname === "/" + INDEXNOW_KEY + ".txt") { return new Response(INDEXNOW_KEY, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" } }); } if (url.hostname.endsWith(".pages.dev") && url.hostname.split(".").length === 3) {
     url.hostname = "tapkart.store";
     url.protocol = "https:";
     return Response.redirect(url.toString(), 301);

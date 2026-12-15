@@ -2179,11 +2179,11 @@ async function loadDashboard(){
 
 /* ---------- Store Settings ---------- */
 function normalizeHeroSlides(rawHero){
-  const blank = { pill: "", title: "", subtitle: "", button: "", image: "", visible: true };
+  const blank = { pill: "", title: "", subtitle: "", button: "", image: "", mobile_image: "", visible: true };
   if (!Array.isArray(rawHero) || !rawHero.length) return JSON.parse(JSON.stringify(ADMIN_DEFAULT_SETTINGS.hero));
   return rawHero.slice(0, 4).map(s => {
     const d = { ...blank };
-    if (s && typeof s === "object") ["pill", "title", "subtitle", "button", "image"].forEach(k => { if (typeof s[k] === "string") d[k] = s[k]; });
+    if (s && typeof s === "object") ["pill", "title", "subtitle", "button", "image", "mobile_image"].forEach(k => { if (typeof s[k] === "string") d[k] = s[k]; });
     if (s && typeof s === "object") d.visible = s.visible !== false;
     return d;
   });
@@ -2495,10 +2495,10 @@ function renderHeroEditor(){
         </div>
         <div>
           <label>Subtitle</label><textarea data-hf="subtitle" rows="2">${esc(h.subtitle || "")}</textarea>
-          <label>Image URL</label><input data-hf="image" value="${esc(h.image || "")}">
+          <label>Desktop Banner Image URL</label><input data-hf="image" value="${esc(h.image || "")}">
           <label>Ya apni hero image upload karein</label>
           <div class="upload-row"><input type="file" data-hfile accept="image/*"></div>
-          <p class="upload-msg" data-hmsg></p>
+          <p class="upload-msg" data-hmsg></p><label>Mobile Banner Image URL</label><input data-hf="mobile_image" value="${esc(h.mobile_image || h.image_mobile || "")}" placeholder="https://... (mobile banner: 1080x1080 ya 1080x1350)"><label>Ya mobile banner upload karein</label><div class="upload-row"><input type="file" data-hfile-mobile accept="image/*"></div>
         </div>
       </div>
     </div>`).join("");
@@ -2514,7 +2514,7 @@ function syncHeroFromDom(){
   if (!boxes.length) return;
   heroState = boxes.map(box => {
     const get = f => box.querySelector(`[data-hf="${f}"]`).value;
-    return { pill: get("pill"), title: get("title"), subtitle: get("subtitle"), button: get("button"), image: get("image"), visible: box.querySelector("[data-hvis]").checked };
+    return { pill: get("pill"), title: get("title"), subtitle: get("subtitle"), button: get("button"), image: get("image"), mobile_image: get("mobile_image"), visible: box.querySelector("[data-hvis]").checked };
   });
 }
 async function collectHeroSlides(){
@@ -2524,7 +2524,7 @@ async function collectHeroSlides(){
   const slides = [];
   for (const box of boxes){
     const get = f => box.querySelector(`[data-hf="${f}"]`).value.trim();
-    let image = get("image");
+    let image = get("image"); let mobile_image = get("mobile_image");
     const file = box.querySelector("[data-hfile]").files[0];
     if (file){
       const msg = box.querySelector("[data-hmsg]");
@@ -2534,7 +2534,7 @@ async function collectHeroSlides(){
       box.querySelector("[data-hfile]").value = "";
       setUploadMsg(msg, "✅ Hero image upload complete.", "ok");
     }
-    slides.push({ pill: get("pill"), title: get("title"), subtitle: get("subtitle"), button: get("button"), image, visible: box.querySelector("[data-hvis]").checked });
+    const mobileFile = box.querySelector("[data-hfile-mobile]").files[0]; if (mobileFile){ const msg = box.querySelector("[data-hmsg]"); setUploadMsg(msg, "Mobile banner upload ho raha hai..."); mobile_image = await uploadImage(mobileFile, `hero/slide-${slides.length + 1}-mobile`); box.querySelector('[data-hf="mobile_image"]').value = mobile_image; box.querySelector("[data-hfile-mobile]").value = ""; setUploadMsg(msg, "Mobile banner upload complete.", "ok"); } slides.push({ pill: get("pill"), title: get("title"), subtitle: get("subtitle"), button: get("button"), image, mobile_image, visible: box.querySelector("[data-hvis]").checked });
   }
   return slides.length ? slides : JSON.parse(JSON.stringify(ADMIN_DEFAULT_SETTINGS.hero));
 }
@@ -3344,7 +3344,7 @@ function blogReadComposer(){ var o = {}; BLOG_FIELDS.forEach(function(f){ var el
 function blogAuthorDefaults(){ var last = BLOG_STATE.find(function(b){ return b.authorName; }); return last ? { authorName: last.authorName, authorRole: last.authorRole, authorImg: last.authorImg } : {}; } function blogFillComposer(o){ var src = Object.assign({}, blogAuthorDefaults(), o || {}); if (o && o.title) src = o; BLOG_FIELDS.forEach(function(f){ var el = document.getElementById("blogNew_" + f[0]); if (el) el.value = src[f[0]] || ""; }); var af = document.getElementById("blogNew_authorImgFile"); if (af) af.value = ""; var imf = document.getElementById("blogNew_imgFile"); if (imf) imf.value = ""; var b = document.getElementById("blogPublishBtn"); if (b) b.textContent = BLOG_EDIT >= 0 ? "Update + Publish karein" : "Publish karein"; }
 function blogRenderAuthorSelect(){ var sel = document.getElementById("blogAuthorSelect"); if (!sel) return; var seen = {}, authors = []; BLOG_STATE.forEach(function(b){ if (b.authorName && !seen[b.authorName]){ seen[b.authorName] = true; authors.push(b); } }); sel.innerHTML = '<option value="">Naya author likhein neeche</option>' + authors.map(function(b, i){ return '<option value="' + i + '">' + esc(b.authorName) + (b.authorRole ? " | " + esc(b.authorRole) : "") + '</option>'; }).join(""); sel.onchange = function(){ if (sel.value === "") return; var a = authors[+sel.value]; if (!a) return; ["authorName", "authorRole", "authorImg"].forEach(function(k){ var el = document.getElementById("blogNew_" + k); if (el) el.value = a[k] || ""; }); }; }
 function blogRenderList(){ blogRenderAuthorSelect(); var box = document.getElementById("blogListAdmin"); if (!box) return; box.innerHTML = BLOG_STATE.length ? BLOG_STATE.map(function(b, i){ return '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px"><div><strong>' + esc(b.title || "Untitled") + '</strong><div style="color:var(--muted);font-size:12.5px">' + esc(b.date || "") + (b.slug ? " | /blog/" + esc(b.slug) : "") + '</div></div><div style="display:flex;gap:6px"><button class="btn small ghost" type="button" data-blog-edit="' + i + '">Edit</button><button class="btn small danger" type="button" data-blog-del="' + i + '">Delete</button></div></div>'; }).join("") : '<p style="color:var(--muted);font-size:13.5px">Abhi koi article nahi. Upar likh kar Publish dabayein.</p>'; box.querySelectorAll("[data-blog-edit]").forEach(function(btn){ btn.onclick = function(){ BLOG_EDIT = +btn.dataset.blogEdit; blogFillComposer(BLOG_STATE[BLOG_EDIT]); document.getElementById("cntBlogWrap").scrollIntoView({ behavior: "smooth" }); }; }); box.querySelectorAll("[data-blog-del]").forEach(function(btn){ btn.onclick = function(){ /* delete confirm removed */ BLOG_STATE.splice(+btn.dataset.blogDel, 1); BLOG_EDIT = -1; blogFillComposer({}); blogRenderList(); var s = document.getElementById("saveContentBtn"); if (s) s.click(); }; }); }
-async function blogPublish(){ var o = blogReadComposer(); var fileEl = document.getElementById("blogNew_imgFile"); if (fileEl && fileEl.files && fileEl.files[0]){ var m0 = document.getElementById("blogUiMsg"); if (m0) m0.textContent = "Image upload ho rahi hai..."; try { o.img = await uploadImage(fileEl.files[0], "blog"); } catch (e){ alert("Image upload nahi hui, dobara try karein."); return; } } var aFileEl = document.getElementById("blogNew_authorImgFile"); if (aFileEl && aFileEl.files && aFileEl.files[0]){ try { o.authorImg = await uploadImage(aFileEl.files[0], "blog-author"); } catch (e){ alert("Author image upload nahi hui, dobara try karein."); return; } } if (!o.title){ alert("Pehle Post title likhein."); return; } if (!o.body || o.body.trim().split(/\s+/).length < 100){ alert("Article body khaali ya bohat choti hai. Pehle poora article likhein, phir Publish karein."); return; } if (!o.date) o.date = new Date().toISOString().slice(0, 10); if (BLOG_EDIT >= 0) BLOG_STATE[BLOG_EDIT] = o; else BLOG_STATE.unshift(o); BLOG_EDIT = -1; blogFillComposer({}); blogRenderList(); var m = document.getElementById("blogUiMsg"); if (m) m.textContent = "Article publish ho raha hai..."; var s = document.getElementById("saveContentBtn"); if (s) s.click(); }
+const INDEXNOW_KEY = "a7f3c9e21b4d48f0a6c5e9d2b8173f4a"; async function pingIndexNow(slugOrTitle){ try{ var slug = slugifyPageTitle(slugOrTitle || ""); if (!slug) return; var host = ""; try{ var r = await sb.from("stores").select("custom_domain").eq("id", STORE_ID).maybeSingle(); host = ((r.data && r.data.custom_domain) || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, ""); }catch(e){} if (!host) host = location.hostname; if (!host || host === "localhost") return; var urls = ["https://" + host + "/blog/" + encodeURIComponent(slug), "https://" + host + "/blog", "https://" + host + "/sitemap.xml"]; var res = await fetch("https://api.indexnow.org/indexnow", { method: "POST", headers: { "Content-Type": "application/json; charset=utf-8" }, body: JSON.stringify({ host: host, key: INDEXNOW_KEY, keyLocation: "https://" + host + "/" + INDEXNOW_KEY + ".txt", urlList: urls }) }); if (res.ok || res.status === 202) showToast("✅ Bing (IndexNow) ko article ki khabar bhej di.", "ok"); }catch(e){} } async function blogPublish(){ var o = blogReadComposer(); window.__indexNowPending = (o.slug || o.title || ""); var fileEl = document.getElementById("blogNew_imgFile"); if (fileEl && fileEl.files && fileEl.files[0]){ var m0 = document.getElementById("blogUiMsg"); if (m0) m0.textContent = "Image upload ho rahi hai..."; try { o.img = await uploadImage(fileEl.files[0], "blog"); } catch (e){ alert("Image upload nahi hui, dobara try karein."); return; } } var aFileEl = document.getElementById("blogNew_authorImgFile"); if (aFileEl && aFileEl.files && aFileEl.files[0]){ try { o.authorImg = await uploadImage(aFileEl.files[0], "blog-author"); } catch (e){ alert("Author image upload nahi hui, dobara try karein."); return; } } if (!o.title){ alert("Pehle Post title likhein."); return; } if (!o.body || o.body.trim().split(/\s+/).length < 100){ alert("Article body khaali ya bohat choti hai. Pehle poora article likhein, phir Publish karein."); return; } if (!o.date) o.date = new Date().toISOString().slice(0, 10); if (BLOG_EDIT >= 0) BLOG_STATE[BLOG_EDIT] = o; else BLOG_STATE.unshift(o); BLOG_EDIT = -1; blogFillComposer({}); blogRenderList(); var m = document.getElementById("blogUiMsg"); if (m) m.textContent = "Article publish ho raha hai..."; var s = document.getElementById("saveContentBtn"); if (s) s.click(); }
 function initBlogAdmin(list){ BLOG_STATE = (Array.isArray(list) ? list : []).map(function(b){ var o = {}; BLOG_FIELDS.forEach(function(f){ o[f[0]] = String((b && b[f[0]]) || ""); }); return o; }).filter(function(b){ return b.title.trim(); }); BLOG_EDIT = -1; var wrap = document.getElementById("cntBlogWrap"); if (!wrap) return; wrap.innerHTML = blogHelperHTML() + blogComposerHTML(); ["blogNew_body", "blogNew_seoTitle", "blogNew_excerpt", "blogNew_img", "blogNew_imgAlt", "blogNew_authorName"].forEach(function(id){ var e = document.getElementById(id); if (e) e.addEventListener("input", blogUpdateCounts); }); wrap.querySelectorAll("[data-blog-ins]").forEach(function(b){ b.onclick = function(){ blogInsert(b.dataset.blogIns); }; }); var blogBodyImgFile = document.getElementById("blogBodyImgFile"); if (blogBodyImgFile) blogBodyImgFile.onchange = function(){ var f = blogBodyImgFile.files && blogBodyImgFile.files[0]; if (f) blogInsertImageFile(f); }; blogUpdateCounts(); blogFillComposer({}); blogRenderList(); var p = document.getElementById("blogPublishBtn"); if (p) p.onclick = blogPublish; var c = document.getElementById("blogClearBtn"); if (c) c.onclick = function(){ BLOG_EDIT = -1; blogFillComposer({}); }; }
 function blogAdminCollect(){ var o = blogReadComposer(); if (o.title && o.body && o.body.trim().split(/\s+/).length >= 100){ if (!o.date) o.date = new Date().toISOString().slice(0, 10); if (BLOG_EDIT >= 0) BLOG_STATE[BLOG_EDIT] = o; else if (!BLOG_STATE.some(function(b){ return b.title === o.title && b.body === o.body; })) BLOG_STATE.unshift(o); BLOG_EDIT = -1; blogFillComposer({}); blogRenderList(); } return BLOG_STATE; }
 const LUX_TILE_FIELDS = [["label", "Tile label (FESTIVE WEAR)", "text"], ["cat", "Category naam (bilkul store jaisa)", "text"], ["img", "Image URL (khaali ho to category ki pehli product image)", "text"]]; const LUX_TAB_FIELDS = [["label", "Tab label (Luxury)", "text"], ["cat", "Category naam (bilkul store jaisa)", "text"]]; const LUX_BANNER_FIELDS = [["img", "Banner image URL", "text"], ["eyebrow", "Upar wala chhota text (eyebrow)", "text"], ["title", "Bara heading", "text"], ["button", "Button label (khaali ho to button nahi dikhega)", "text"], ["cat", "Button kholta hai (category naam)", "text"]]; const COLL_PAGE_FIELDS = [["cat", "Category naam (bilkul store jaisa)", "text"], ["title", "Page title (khaali ho to collection ka naam)", "text"], ["subtitle", "Page subtitle (khaali ho to product count)", "text"], ["img", "Collection banner image URL", "text"]];
@@ -3981,7 +3981,7 @@ async function persistAllSettings(){
         tokenSaveError = tokErr;
       }
     }
-    SETTINGS_STATE = saved || data; metaDirty = false; webtoolsDirty = false; /* save ke baad snapshot fresh hai — agla save dobara sirf chhooe gaye Meta par likhega. */ /* (A) Luxury auto-seed — theme save ho gaya, ab categories (agar khaali hon). Seed apni ghalti khud pakarta hai (toast) — save is se fail nahi hota. */ await seedLuxuryCategories(data);
+    SETTINGS_STATE = saved || data; metaDirty = false; webtoolsDirty = false; if (window.__indexNowPending){ var _inp = window.__indexNowPending; window.__indexNowPending = null; pingIndexNow(_inp); } /* save ke baad snapshot fresh hai — agla save dobara sirf chhooe gaye Meta par likhega. */ /* (A) Luxury auto-seed — theme save ho gaya, ab categories (agar khaali hon). Seed apni ghalti khud pakarta hai (toast) — save is se fail nahi hota. */ await seedLuxuryCategories(data);
     renderHeroEditor();
 /* V4 Phase 2: theme badla ho to Content/builder/Style dobara dikhayein. */
 applyThemeVisibility();
