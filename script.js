@@ -1502,7 +1502,7 @@ function openBlogPost(slug, push){
   showPage("blogPostPage"); if (typeof updateLuxNav === "function") updateLuxNav(); return true;
 }
 function blogPath(){ var parts = String(location.pathname || "/").split("/").filter(function(x){ return x; }); if (parts.length === 1 && parts[0].toLowerCase() === "blog") return { list: true }; if (parts.length === 2 && parts[0].toLowerCase() === "blog") return { slug: parts[1].toLowerCase() }; return null; }
-function blogNavHTML(){ return (SETTINGS.showBlog !== false && blogList().length) ? '<button type="button" data-blognav="1">Blog</button>' : ""; }
+/* showBlog sirf homepage blog section hide/show karta hai; header/footer Blog link posts honay par hamesha dikhe. */ function blogNavHTML(){ return (blogList().length) ? '<button type="button" data-blognav="1">Blog</button>' : ""; }
 function bindBlogNav(root){ (root || document).querySelectorAll("[data-blognav]").forEach(function(b){ b.onclick = function(){ openBlog(true); }; }); } /* ---------- V3.12 helpers ---------- */
 function isNewP(p){ return [...PRODUCTS].sort((a, b) => b.id - a.id).slice(0, 20).some(x => x.id === p.id); }
 function pcsOf(p){ const t = String((p.name || "") + " " + (p.desc || "")).toLowerCase(); if (/3\s?pc/.test(t)) return "3pc"; if (/2\s?pc/.test(t)) return "2pc"; if (/1\s?pc/.test(t)) return "1pc"; return null; }
