@@ -18,7 +18,7 @@ html{scroll-behavior:smooth;overflow-x:hidden} /* R8 (§14): mobile par html-lev
 body{font-family:var(--font-body,'Archivo',Arial,sans-serif);background:var(--page-bg,#fff);color:var(--text-color,var(--ink));overflow-x:visible}
 h1,h2,h3,.logo,.section-title,.budget-tile strong{font-family:var(--font-head,'Oswald','Archivo',Arial,sans-serif);letter-spacing:.02em}
 button{font-family:inherit;cursor:pointer} input,select,textarea{font-family:inherit;font-size:16px}
-img{display:block;max-width:100%} a{color:inherit}
+img{display:block;max-width:100%;height:auto}/* PageSpeed Phase 1 (safe): reserve space before JS fills hero/sections so content below does not jump (CLS). :empty only, so no permanent extra space once rendered; hidden sections stay hidden. */#heroTrack:empty{min-height:500px}#catTiles:empty{min-height:180px}#bestGrid:empty,#grid:empty,#newGrid:empty,#dealGrid:empty,#promoGrid:empty,#reviewTrack:empty{min-height:340px}.logo-img,.footer-logo-img{aspect-ratio:3/1}.hero-img{aspect-ratio:1054/675}.card-imgwrap img,.cat-imgwrap img{aspect-ratio:1/1}@media(max-width:760px){#heroTrack:empty{min-height:580px}#catTiles:empty{min-height:150px}#bestGrid:empty,#grid:empty,#newGrid:empty,#dealGrid:empty,#promoGrid:empty,#reviewTrack:empty{min-height:420px}} a{color:inherit}
 .wrap{max-width:1180px;margin:0 auto;padding-left:16px;padding-right:16px}
 .grid>*,.cart-layout>*,.co-grid>*,.pdp-grid>*{min-width:0}
 .section{padding-top:52px;padding-bottom:52px}.section-alt{background:var(--soft)}
