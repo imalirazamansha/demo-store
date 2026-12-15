@@ -593,7 +593,7 @@ async function loadSettings(){ /* PageSpeed Phase 2: hero data page ke saath (mi
   if (!__policyPageOpened){ __policyPageOpened = true; try { var polKey2 = policySlugPath(); if (polKey2){ policySetupLoadStack(polKey2); openPolicyPage(polKey2, false); } } catch (e){} }
   /* [BLOG] Direct load /blog ya /blog/<slug> par wahi page kholein. */
   try { var bp = blogPath(); if (bp){ history.replaceState({ pdpHome: true, view: "home", scroll: 0 }, "", pdpHomeUrl()); if (bp.list) openBlog(true); else if (!openBlogPost(bp.slug, true)) openBlog(true); } } catch (e){}
-  /* PageSpeed Phase 2: third-party defer (idle, LCP ke baad). */ (window.requestIdleCallback?requestIdleCallback(()=>initMetaTracking(),{timeout:3000}):setTimeout(initMetaTracking,1500)); /* V5 Phase 5: Pixel + custom code init (settings load ke baad, ?page= ke baad — taa ke pehli view sahi ho). */
+  initMetaTracking(); /* V5 Phase 5: Pixel + custom code init (settings load ke baad, ?page= ke baad — taa ke pehli view sahi ho). */
 }
 function applyFavicon(){
   /* FAVICON (2026-12-11): admin ka favicon_url ho to browser tab icon lagayein;
