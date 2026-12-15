@@ -2179,11 +2179,11 @@ async function loadDashboard(){
 
 /* ---------- Store Settings ---------- */
 function normalizeHeroSlides(rawHero){
-  const blank = { pill: "", title: "", subtitle: "", button: "", image: "", visible: true };
+  const blank = { pill: "", title: "", subtitle: "", button: "", image: "", mobile_image: "", visible: true };
   if (!Array.isArray(rawHero) || !rawHero.length) return JSON.parse(JSON.stringify(ADMIN_DEFAULT_SETTINGS.hero));
   return rawHero.slice(0, 4).map(s => {
     const d = { ...blank };
-    if (s && typeof s === "object") ["pill", "title", "subtitle", "button", "image"].forEach(k => { if (typeof s[k] === "string") d[k] = s[k]; });
+    if (s && typeof s === "object") ["pill", "title", "subtitle", "button", "image", "mobile_image"].forEach(k => { if (typeof s[k] === "string") d[k] = s[k]; });
     if (s && typeof s === "object") d.visible = s.visible !== false;
     return d;
   });
@@ -2495,10 +2495,10 @@ function renderHeroEditor(){
         </div>
         <div>
           <label>Subtitle</label><textarea data-hf="subtitle" rows="2">${esc(h.subtitle || "")}</textarea>
-          <label>Image URL</label><input data-hf="image" value="${esc(h.image || "")}">
+          <label>Desktop Banner Image URL</label><input data-hf="image" value="${esc(h.image || "")}">
           <label>Ya apni hero image upload karein</label>
           <div class="upload-row"><input type="file" data-hfile accept="image/*"></div>
-          <p class="upload-msg" data-hmsg></p>
+          <p class="upload-msg" data-hmsg></p><label>Mobile Banner Image URL</label><input data-hf="mobile_image" value="${esc(h.mobile_image || h.image_mobile || "")}" placeholder="https://... (mobile banner: 1080x1080 ya 1080x1350)"><label>Ya mobile banner upload karein</label><div class="upload-row"><input type="file" data-hfile-mobile accept="image/*"></div>
         </div>
       </div>
     </div>`).join("");
@@ -2514,7 +2514,7 @@ function syncHeroFromDom(){
   if (!boxes.length) return;
   heroState = boxes.map(box => {
     const get = f => box.querySelector(`[data-hf="${f}"]`).value;
-    return { pill: get("pill"), title: get("title"), subtitle: get("subtitle"), button: get("button"), image: get("image"), visible: box.querySelector("[data-hvis]").checked };
+    return { pill: get("pill"), title: get("title"), subtitle: get("subtitle"), button: get("button"), image: get("image"), mobile_image: get("mobile_image"), visible: box.querySelector("[data-hvis]").checked };
   });
 }
 async function collectHeroSlides(){
@@ -2524,7 +2524,7 @@ async function collectHeroSlides(){
   const slides = [];
   for (const box of boxes){
     const get = f => box.querySelector(`[data-hf="${f}"]`).value.trim();
-    let image = get("image");
+    let image = get("image"); let mobile_image = get("mobile_image");
     const file = box.querySelector("[data-hfile]").files[0];
     if (file){
       const msg = box.querySelector("[data-hmsg]");
@@ -2534,7 +2534,7 @@ async function collectHeroSlides(){
       box.querySelector("[data-hfile]").value = "";
       setUploadMsg(msg, "✅ Hero image upload complete.", "ok");
     }
-    slides.push({ pill: get("pill"), title: get("title"), subtitle: get("subtitle"), button: get("button"), image, visible: box.querySelector("[data-hvis]").checked });
+    const mobileFile = box.querySelector("[data-hfile-mobile]").files[0]; if (mobileFile){ const msg = box.querySelector("[data-hmsg]"); setUploadMsg(msg, "Mobile banner upload ho raha hai..."); mobile_image = await uploadImage(mobileFile, `hero/slide-${slides.length + 1}-mobile`); box.querySelector('[data-hf="mobile_image"]').value = mobile_image; box.querySelector("[data-hfile-mobile]").value = ""; setUploadMsg(msg, "Mobile banner upload complete.", "ok"); } slides.push({ pill: get("pill"), title: get("title"), subtitle: get("subtitle"), button: get("button"), image, mobile_image, visible: box.querySelector("[data-hvis]").checked });
   }
   return slides.length ? slides : JSON.parse(JSON.stringify(ADMIN_DEFAULT_SETTINGS.hero));
 }
