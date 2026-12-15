@@ -46,7 +46,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   } catch (e) {}
   var data = null;
   try { var raw = localStorage.getItem("sn_theme_" + slug); if (raw) data = JSON.parse(raw); } catch (e) { data = null; }
-  if (data && data.classes) {
+  if (data && data.classes && !document.body.classList.contains("theme-ready")) {
     for (var i = 0; i < data.classes.length; i++) document.body.classList.add(data.classes[i]);
     if (data.vars) { var r = document.documentElement; for (var k in data.vars) r.style.setProperty(k, data.vars[k]); }
        document.body.classList.add("theme-ready");
