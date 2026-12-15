@@ -442,7 +442,7 @@ function mergeSettings(raw){
     out.hero = raw.hero.slice(0, 4).map(s => {
       const d = { pill: "", title: "", subtitle: "", button: "", image: "", visible: true };
       if (!s || typeof s !== "object") return d;
-      ["pill", "title", "subtitle", "button", "image"].forEach(k => { if (typeof s[k] === "string") d[k] = s[k]; });
+      ["pill", "title", "subtitle", "button", "image", "mobile_image", "image_mobile"].forEach(k => { if (typeof s[k] === "string") d[k] = s[k]; });
       d.visible = s.visible !== false;
       return d;
     });
