@@ -500,7 +500,7 @@ function parseRoute(pathname) {
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   // Purana behaviour: pages.dev hamesha asal domain par redirect.
-  if (url.hostname.endsWith(".pages.dev") && url.hostname.split(".").length === 3) {
+  if (url.pathname === "/" + INDEXNOW_KEY + ".txt") { return new Response(INDEXNOW_KEY, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" } }); } if (url.hostname.endsWith(".pages.dev") && url.hostname.split(".").length === 3) {
     url.hostname = "tapkart.store";
     url.protocol = "https:";
     return Response.redirect(url.toString(), 301);
