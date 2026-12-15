@@ -292,7 +292,7 @@ function injectMeta(html, meta, url) {
   return out;
 }
 
-// [SITEMAP] (2026-12-13): Dynamic sitemap.xml + robots.txt. Har request par
+/* [SERVER-THEME] Phase 1 first-paint theme injection, parity with script.js applyTheme. Palette/layout copied from themes.js SHOPNEST_THEMES - KEEP IN SYNC. Only hardcoded whitelist values are interpolated; settings input is never output raw. Fail-open: any error returns original HTML. */ const SERVER_THEMES={general:{palette:{primary:"#0A2B4E",accent:"#22C55E",header:"#0A2B4E",footer:"#081F38",price:"#15803D",badge:"#22C55E"},heroStyle:"slider",cardStyle:"rounded",categoryStyle:"tiles",layout:{hero:"slider",header:"standard",grid:"dense",card:"compact",cats:"tiles",deals:"strip"}},fashion:{palette:{primary:"#7F1D1D",accent:"#C9A227",header:"#471515",footer:"#2B0A0A",price:"#7F1D1D",badge:"#C9A227"},heroStyle:"banner",cardStyle:"rounded",categoryStyle:"tiles",layout:{hero:"editorial",header:"centered",grid:"large",card:"large",cats:"circles",deals:"grid",footer:"centered",button:"pill-gold",heading:"serif-upper"}},beauty:{palette:{primary:"#BE185D",accent:"#EC4899",header:"#9D174D",footer:"#500724",price:"#BE185D",badge:"#EC4899"},heroStyle:"banner",cardStyle:"soft",categoryStyle:"pills",layout:{hero:"banner",header:"standard",grid:"standard",card:"standard",cats:"pills",deals:"strip",footer:"tinted",button:"pill-pink",heading:"soft"}},electronics:{palette:{primary:"#0F172A",accent:"#0EA5E9",header:"#0F172A",footer:"#020617",price:"#0284C7",badge:"#0EA5E9"},heroStyle:"minimal",cardStyle:"sharp",categoryStyle:"list",layout:{hero:"compact",header:"search-first",grid:"standard",card:"spec",cats:"bar",deals:"grid",footer:"dark",button:"sharp",heading:"condensed-upper"}},food:{palette:{primary:"#C2410C",accent:"#F59E0B",header:"#7C2D12",footer:"#431407",price:"#C2410C",badge:"#F59E0B"},heroStyle:"banner",cardStyle:"soft",categoryStyle:"tiles",layout:{hero:"banner",header:"standard",grid:"dense",card:"compact",cats:"bar",deals:"grid",footer:"warm",button:"rounded",heading:"bold-rounded"}},playful:{palette:{primary:"#241A4D",accent:"#FF7A1A",header:"#1B1440",footer:"#120D2E",price:"#241A4D",badge:"#FF7A1A"},heroStyle:"banner",cardStyle:"soft",categoryStyle:"tiles",layout:{hero:"banner",header:"standard",grid:"standard",card:"standard",cats:"circles",deals:"grid",footer:"dark",button:"rounded",heading:"bold-rounded"}},luxury:{palette:{primary:"#0B3D2E",accent:"#D92D20",header:"transparent",footer:"#FFFFFF",price:"#000000",badge:"#D92D20"},heroStyle:"banner",cardStyle:"sharp",categoryStyle:"tiles",layout:{hero:"image-only",header:"overlay",grid:"large",card:"aj",cats:"tiles",deals:"grid",footer:"light",button:"rounded",heading:"sans-title"}}}; function shadeColorServer(hex,amt){let n=parseInt(hex.slice(1),16);let r=(n>>16)&255,g=(n>>8)&255,b=n&255;const t=amt<0?0:255,p=Math.abs(amt);r=Math.round((t-r)*p)+r;g=Math.round((t-g)*p)+g;b=Math.round((t-b)*p)+b;return "#"+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);} function resolveServerTheme(data){try{const settings=(data&&data.settings)||{};const store=(data&&data.store)||{};const allowedRaw=Array.isArray(store.allowed_themes)?store.allowed_themes.filter(function(k){return SERVER_THEMES[k];}):[];const allowed=allowedRaw.length?allowedRaw:Object.keys(SERVER_THEMES);const pick=function(k){return (k&&SERVER_THEMES[k]&&allowed.indexOf(k)!==-1)?k:null;};const settingsKey=String(settings.theme==null?"":settings.theme).trim().toLowerCase();const key=pick(settingsKey)||pick(store.theme)||"general";const th=SERVER_THEMES[key],p=th.palette,l=th.layout;const classes=["theme-"+key,"hero-"+(th.heroStyle||"slider"),"cards-"+(th.cardStyle||"rounded"),"cats-"+(th.categoryStyle||"tiles"),"layout-hero-"+(l.hero||"slider"),"layout-header-"+(l.header||"standard"),"layout-grid-"+(l.grid||"standard"),"layout-card-"+(l.card||"standard"),"layout-cats-"+(l.cats||"tiles"),"layout-deals-"+(l.deals||"strip")];if(l.footer)classes.push("layout-footer-"+l.footer);if(l.button)classes.push("layout-button-"+l.button);if(l.heading)classes.push("layout-heading-"+l.heading);const custom=String(settings.theme_color==null?"":settings.theme_color).trim();const accent=/^#[0-9a-fA-F]{6}$/.test(custom)?custom:p.accent;const vars={"--theme-primary":p.primary,"--theme-accent":p.accent,"--theme-header":p.header,"--theme-footer":p.footer,"--theme-price":p.price,"--theme-badge":p.badge,"--green":accent,"--mint":shadeColorServer(accent,0.3),"--green-dark":shadeColorServer(accent,-0.3),"--accent":accent};return {key:key,classes:classes,vars:vars};}catch(e){return null;}} function injectTheme(html,theme){try{if(!html||!theme||html.indexOf('id="sn-server-theme"')!==-1)return html;const css=":root{"+Object.keys(theme.vars).map(function(k){return k+":"+theme.vars[k];}).join(";")+"}";let out=html.replace(/<\/head>/i,'<style id="sn-server-theme">'+css+"</style></head>");if(out===html)return html;const cls=theme.classes.join(" ")+" theme-ready";const bodyRe=/<body(\s[^>]*)?>/i;const m=out.match(bodyRe);if(!m)return html;const attrs=m[1]||"";const newAttrs=/class\s*=\s*"([^"]*)"/i.test(attrs)?attrs.replace(/class\s*=\s*"([^"]*)"/i,function(s,c){return 'class="'+(c?c+" ":"")+cls+'"';}):attrs+' class="'+cls+'"';out=out.replace(bodyRe,"<body"+newAttrs+' data-server-theme="'+theme.key+'">');return out;}catch(e){return html;}} // [SITEMAP] (2026-12-13): Dynamic sitemap.xml + robots.txt. Har request par
 // database (get_public_storefront RPC) se banta hai — admin se naya product
 // add ho to sitemap mein khud aa jata hai, dobara banana nahi parta.
 // Har store ka apna sitemap: custom domain ho to wahi origin, warna
@@ -500,7 +500,7 @@ function parseRoute(pathname) {
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   // Purana behaviour: pages.dev hamesha asal domain par redirect.
-  if (url.hostname.endsWith(".pages.dev")) {
+  if (url.hostname.endsWith(".pages.dev") && url.hostname.split(".").length === 3) {
     url.hostname = "tapkart.store";
     url.protocol = "https:";
     return Response.redirect(url.toString(), 301);
@@ -520,7 +520,7 @@ export async function onRequest(context) {
     // Cache: host + path + store param key hai — doosri store ka meta
     // kabhi mix nahi hoga. Sirf kamyab injection cache hoti hai.
     const cacheKeyUrl = url.origin + url.pathname +
-      (url.searchParams.get("store") ? "?store=" + url.searchParams.get("store") : "");
+      (url.searchParams.get("store") ? "?store=" + url.searchParams.get("store") : "") + (url.searchParams.get("store") ? "&" : "?") + "__v=theme1";
     const cache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
     if (cache) {
       const hit = await cache.match(cacheKeyUrl);
@@ -536,13 +536,13 @@ export async function onRequest(context) {
     const contentType = original.headers.get("content-type") || "";
     if (!original.ok || contentType.indexOf("text/html") === -1) return original;
     const html = await original.clone().text();
-    const injected = injectMeta(html, meta, url);
+    const serverTheme = resolveServerTheme(data);     const injected = injectTheme(injectMeta(html, meta, url), serverTheme);
     if (!injected) return original; // fail-open
 
     const headers = new Headers(original.headers);
     headers.delete("content-length");
     headers.set("cache-control", "public, max-age=0, must-revalidate");
-    headers.set("x-server-meta", meta.kind);
+    headers.set("x-server-meta", meta.kind); if (serverTheme) headers.set("x-server-theme", serverTheme.key); if (url.hostname.endsWith(".pages.dev")) headers.set("X-Robots-Tag", "noindex");
     const response = new Response(injected, { status: original.status, headers: headers });
 
     if (cache) {
