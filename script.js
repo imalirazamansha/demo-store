@@ -565,7 +565,7 @@ function mergeSettings(raw){
   return out;
 }
 let __customPageOpened = false; /* V5 Phase 4: ?page= sirf aik dafa khulta hai. */
-async function loadSettings(){
+async function loadSettings(){ /* PageSpeed Phase 2: hero data page ke saath (middleware inline) — RPC wait kiye baghair hero render. */ try{ if(Array.isArray(window.__SN_HERO__)&&window.__SN_HERO__.length){ SETTINGS.hero=window.__SN_HERO__; HERO_SLIDES=window.__SN_HERO__.filter(s=>s&&(s.image||s.title)); if(HERO_SLIDES.length) renderHero(); } }catch(e){}
   try {
     /* Module 4: fail-closed — store ID ke baghair settings query na karein;
        defaults use hon (kisi aur store ki settings nahi). */
@@ -593,7 +593,7 @@ async function loadSettings(){
   if (!__policyPageOpened){ __policyPageOpened = true; try { var polKey2 = policySlugPath(); if (polKey2){ policySetupLoadStack(polKey2); openPolicyPage(polKey2, false); } } catch (e){} }
   /* [BLOG] Direct load /blog ya /blog/<slug> par wahi page kholein. */
   try { var bp = blogPath(); if (bp){ history.replaceState({ pdpHome: true, view: "home", scroll: 0 }, "", pdpHomeUrl()); if (bp.list) openBlog(true); else if (!openBlogPost(bp.slug, true)) openBlog(true); } } catch (e){}
-  initMetaTracking(); /* V5 Phase 5: Pixel + custom code init (settings load ke baad, ?page= ke baad — taa ke pehli view sahi ho). */
+  /* PageSpeed Phase 2: third-party defer (idle, LCP ke baad). */ (window.requestIdleCallback?requestIdleCallback(()=>initMetaTracking(),{timeout:3000}):setTimeout(initMetaTracking,1500)); /* V5 Phase 5: Pixel + custom code init (settings load ke baad, ?page= ke baad — taa ke pehli view sahi ho). */
 }
 function applyFavicon(){
   /* FAVICON (2026-12-11): admin ka favicon_url ho to browser tab icon lagayein;
