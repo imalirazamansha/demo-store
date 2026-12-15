@@ -578,7 +578,7 @@ async function loadAll(){
             bhi masle par original file hi upload hoti hai, upload kabhi nahi rukta. */
 async function compressImage(file, folder){
    const f = String(folder || "");
-   const MAX = f === "profile" ? 480 : (f.indexOf("products") === 0 || f === "categories" ? 640 : (f.indexOf("hero") === 0 ? 1200 : 1000));
+   const MAX = f === "profile" ? 480 : (f.indexOf("products") === 0 || f === "categories" ? 640 : (f.indexOf("hero") === 0 ? 1920 : 1000));
    const QUALITY = 0.8;
    try {
       if (!file || !String(file.type || "").startsWith("image/")) return file;
