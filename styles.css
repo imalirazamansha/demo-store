@@ -1337,3 +1337,10 @@ body #homeView #categoriesSection,body #homeView #budgetSection{padding-top:20px
 #budgetSection .budget-grid{gap:10px}
 #budgetSection .budget-tile{padding:14px 10px;gap:4px}
 }
+/* Category slider fix 2026-12-16: no up/down movement, smooth auto-scroll, swipe then auto-resume. Rollback: rollback/before-category-slider-2026-12-16 */
+#categoriesSection #catTiles{overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scroll-snap-type:none;scroll-behavior:auto;-webkit-overflow-scrolling:touch}
+#categoriesSection #catTiles .cat-rail{align-items:flex-start}
+#categoriesSection #catTiles .cat-tile{scroll-snap-align:none;transform:none;-webkit-user-select:none;user-select:none}
+#categoriesSection #catTiles .cat-tile.reveal{opacity:1;transform:none;transition:none}
+#categoriesSection #catTiles .cat-tile:hover{transform:none}
+#categoriesSection #catTiles .cat-tile img{pointer-events:none;-webkit-user-drag:none}

@@ -1235,13 +1235,13 @@ function setupCatRail(){
    (55px/s = 60fps par 0.92px/frame, 120fps par 0.46px/frame), aur dt
    clamp (max 50ms) tab-switch ke baad jump rokta hai. Scroll-snap auto ke
    dauran "none" rehta hai (warna snap har chhoti advance wapas kheench
-   leta hai — S6b wala trap); user interaction par snap wapas CSS par.
-   Finger swipe / wheel / focus par 2.5s pause, hover / off-screen /
+   leta hai — S6b wala trap); user interaction par bhi snap "none" rehta hai taake swipe atke na.
+   Finger swipe ke dauran pause, chhorne par 0.9s mein auto resume; hover / off-screen /
    hidden tab par pause, phir khud resume. Duplicate sets ki wajah se
    loop width par wrap seamless hai. */
 function slideRailState(vp){
   if (!vp._slide4){
-    vp._slide4 = { raf: null, last: 0, pos: null, userAt: 0, hover: false, focus: false, inView: true, loop: 0, repeats: 2, railSel: "", onClass: "", bound: false, io: null };
+    vp._slide4 = { raf: null, last: 0, pos: null, userAt: 0, hover: false, focus: false, touching: false, inView: true, loop: 0, repeats: 2, railSel: "", onClass: "", bound: false, io: null };
   }
   return vp._slide4;
 }
@@ -1258,7 +1258,7 @@ function slideRailFrame(vp, now){
   if (!vp.isConnected || !vp.classList.contains(st.onClass)){ stopSlideRail(vp); return; }
   const dt = st.last ? Math.min(50, Math.max(0, now - st.last)) : 16.7;
   st.last = now;
-  if (st.hover || st.focus || !st.inView || document.hidden || (now - st.userAt <= 2500)){ st.pos = vp.scrollLeft; return; }
+  if (st.hover || st.focus || st.touching || !st.inView || document.hidden || (now - st.userAt <= 900)){ st.pos = vp.scrollLeft; return; }
   if (st.pos === null || Math.abs(vp.scrollLeft - st.pos) > 2) st.pos = vp.scrollLeft;
   const loop = slideRailLoop(vp, st);
   if (!(loop > 0)) return;
@@ -1272,15 +1272,15 @@ function bindSlideRail(vp){
   const st = slideRailState(vp);
   if (st.bound) return;
   st.bound = true;
-  const user = function(){ st.userAt = performance.now(); vp.style.scrollSnapType = ""; st.pos = vp.scrollLeft; };
-  ["pointerdown", "touchstart", "wheel"].forEach(function(ev){ vp.addEventListener(ev, user, { passive: true }); });
-  ["pointerup", "pointercancel", "touchend", "touchcancel"].forEach(function(ev){ vp.addEventListener(ev, user, { passive: true }); });
+  const user = function(){ st.userAt = performance.now(); vp.style.scrollSnapType = "none"; st.pos = vp.scrollLeft; };  const down = function(){ st.touching = true; user(); };  const up = function(){ st.touching = false; user(); };
+  ["pointerdown", "touchstart"].forEach(function(ev){ vp.addEventListener(ev, down, { passive: true }); }); vp.addEventListener("wheel", user, { passive: true });
+  ["pointerup", "pointercancel", "touchend", "touchcancel"].forEach(function(ev){ vp.addEventListener(ev, up, { passive: true }); });
   vp.addEventListener("scroll", function(){
-    if (st.pos !== null && Math.abs(vp.scrollLeft - st.pos) > 2){ st.userAt = performance.now(); st.pos = vp.scrollLeft; }
+    if (st.touching){ st.pos = vp.scrollLeft; }
   }, { passive: true });
-  vp.addEventListener("mouseenter", function(){ if (window.matchMedia && window.matchMedia("(hover: hover)").matches) st.hover = true; });
+  vp.addEventListener("mouseenter", function(){ if (window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches) st.hover = true; });
   vp.addEventListener("mouseleave", function(){ st.hover = false; });
-  vp.addEventListener("focusin", function(){ st.focus = true; });
+  vp.addEventListener("focusin", function(e){ try { st.focus = !!(e.target && e.target.matches && e.target.matches(":focus-visible")); } catch (err) { st.focus = false; } });
   vp.addEventListener("focusout", function(){ st.focus = false; st.userAt = performance.now(); });
   window.addEventListener("resize", function(){ st.loop = 0; st.pos = vp.scrollLeft; }, { passive: true });
   if ("IntersectionObserver" in window){
@@ -1300,7 +1300,7 @@ function startSlideRail(vp, railSel, onClass, repeats){
   st.loop = 0;
   st.pos = vp.scrollLeft;
   st.last = 0;
-  st.userAt = performance.now() - 2501;
+  st.userAt = performance.now() - 901;
   bindSlideRail(vp);
   if (st.raf === null) st.raf = requestAnimationFrame(function(t){ slideRailFrame(vp, t); });
 }
