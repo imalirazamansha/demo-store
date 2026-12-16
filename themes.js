@@ -34,9 +34,9 @@
       business: "General / local shopkeeper",
       tagline: "Har qisam ki dukaan ke liye — friendly aur bharosemand look",
       palette: { primary: "#0A2B4E", accent: "#22C55E", header: "#0A2B4E", footer: "#081F38", price: "#15803D", badge: "#22C55E" },
-      /* general = aaj ka look: fonts EMPTY, taa ke Archivo/Oswald defaults
-         hi chalein aur general theme bilkul pehle jaisa dikhe. */
-      fonts: { head: F("", "", ""), body: F("", "", "") },
+      /* general fonts (2026-12-16): Poppins headings / Inter body,
+         styles.css defaults bhi yahi hain. */
+      fonts: { head: F("Poppins", "'Poppins', system-ui, sans-serif", "Poppins:wght@500;600;700;800"), body: F("Inter", "'Inter', system-ui, sans-serif", "Inter:wght@400;500;600;700;800") },
       heroStyle: "slider", cardStyle: "rounded", categoryStyle: "tiles"
     },
     {
