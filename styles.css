@@ -1344,3 +1344,12 @@ body #homeView #categoriesSection,body #homeView #budgetSection{padding-top:20px
 #categoriesSection #catTiles .cat-tile.reveal{opacity:1;transform:none;transition:none}
 #categoriesSection #catTiles .cat-tile:hover{transform:none}
 #categoriesSection #catTiles .cat-tile img{pointer-events:none;-webkit-user-drag:none}
+
+/* CLS fix 2026-12-16: final layout mein bhi wahi reserve jo critical CSS mein hai */
+.marquee{height:32px}
+.marquee-group span{line-height:16px}
+.catnav{min-height:32px}
+#heroTrack:empty{min-height:33.333vw}
+.hero-slide.is-image-only picture{aspect-ratio:3/1}
+.hero-slide.is-image-only .hero-banner-img{aspect-ratio:3/1}
+@media(max-width:760px){#heroTrack:empty{min-height:56.25vw}.hero-slide.is-image-only picture{aspect-ratio:16/9}.hero-slide.is-image-only .hero-banner-img{aspect-ratio:16/9}}
