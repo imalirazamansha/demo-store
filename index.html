@@ -23,13 +23,45 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
      body:not(.theme-ready){visibility:hidden}
 /* PageSpeed Phase 2: critical CSS inline (above-the-fold only); full styles.css loads async. */
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:#fff;color:#171717}img{max-width:100%}.marquee{overflow:hidden;white-space:nowrap}.marquee-track{display:inline-flex}.site-header{position:sticky;top:0;z-index:50;background:#fff}.logo-img{height:40px;width:auto;display:block}.hero{overflow:hidden}.hero-track{display:flex;transition:transform .5s ease}.hero-slide{min-width:100%}.hero-inner{max-width:1180px;width:100%;margin:0 auto;padding:42px 16px;display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:24px}.hero-copy h1{font-family:Poppins,Inter,sans-serif;font-size:clamp(34px,5vw,64px);line-height:1.02;margin:10px 0}.hero-img{width:100%;height:360px;object-fit:cover;border-radius:20px;display:block}body .hero-slide.is-image-only{min-height:0!important;height:auto!important;padding:0!important;background:none!important;background-image:none!important;align-self:flex-start}body .hero-slide.is-image-only::before,body .hero-slide.is-image-only::after{content:none!important;background:none!important}.hero-slide.is-image-only picture{display:block;width:100%;line-height:0}.hero-slide.is-image-only .hero-banner-img{width:100%!important;max-width:none}.hero-banner-img{display:block;width:100%;height:auto;object-fit:contain;object-position:center}@media(max-width:760px){.hero-banner-img{height:auto}}@media(max-width:640px){.hero-inner{grid-template-columns:1fr;padding-top:32px;padding-bottom:48px}.hero-copy h1{font-size:32px}.hero-img{height:200px}.logo-img{height:34px}}
+/* CLS fix 2026-12-16: pehli paint par hi final layout ki jagah reserve —
+   styles.css async aata hai aur hero/marquee/catnav JS se bharte hain,
+   reserve na ho to poora homepage neeche dhakel jata tha (CLS 0.67). */
+:root{--announce-h:32px;--navy:#0B1F3A;--line:#E2E8F0}
+body:not(.theme-luxury){padding-top:var(--announce-h,32px)}
+.marquee{position:fixed;top:0;left:0;right:0;z-index:46;height:32px;padding:8px 0;background:var(--marquee-bg,var(--navy));color:#fff}
+.marquee-group{display:flex;white-space:nowrap}.marquee-group span{font-size:12.5px;font-weight:800;letter-spacing:.07em;line-height:16px;padding:0 34px}
+body.theme-luxury .marquee{display:none}
+.site-header{position:static;padding:10px 12px 8px;box-shadow:0 5px 22px rgba(10,43,78,.08)}
+.header-pill{max-width:1180px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 10px;box-shadow:0 5px 18px rgba(10,43,78,.07)}
+.icon-btn{position:relative;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:#fff;display:inline-flex;align-items:center;justify-content:center}
+.logo{display:flex;align-items:center;gap:8px;text-decoration:none;white-space:nowrap}
+.catnav{max-width:1180px;margin:8px auto 0;display:flex;gap:5px;overflow-x:auto;padding:2px 4px;min-height:32px;scrollbar-width:none}
+body.theme-luxury .catnav{display:none}
+.hero-slider{position:relative}
+#heroTrack:empty{min-height:33.333vw}
+.hero-slide.is-image-only picture{aspect-ratio:3/1}
+.hero-slide.is-image-only .hero-banner-img{aspect-ratio:3/1;height:auto}
+.trust-strip{background:var(--navy);color:#fff}
+.trust-grid{max-width:1180px;margin:0 auto;padding:18px 16px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.trust-grid div{text-align:center;padding:3px 8px}
+.trust-grid strong{display:block;font-size:13px;letter-spacing:.06em}
+.trust-grid span{display:block;font-size:12.5px;margin-top:4px}
+.wrap{max-width:1180px;margin:0 auto;padding-left:16px;padding-right:16px}
+.section{padding-top:52px;padding-bottom:52px}
+.eyebrow{font-size:12.5px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;text-align:center;margin:0 0 8px}
+.section-title{font-size:clamp(26px,5.2vw,42px);line-height:1.08;text-align:center;text-transform:uppercase;margin:0 0 26px}
+.float-stack{position:fixed;right:17px;bottom:19px;z-index:80;display:flex;flex-direction:column;gap:10px}
+.float-btn{width:53px;height:53px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+@media(max-width:760px){#heroTrack:empty{min-height:56.25vw}.hero-slide.is-image-only picture{aspect-ratio:16/9}.hero-slide.is-image-only .hero-banner-img{aspect-ratio:16/9}.trust-grid{grid-template-columns:repeat(2,1fr)}.section{padding-top:38px;padding-bottom:38px}}
+@media(max-width:520px){.header-pill{padding:6px}.icon-btn{width:38px;height:38px}}
+
 </style>
      <noscript><style>body{visibility:visible !important}</style></noscript>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://vyiwiqcbituttdjgsuwe.supabase.co" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
-<link rel="preload" as="image" fetchpriority="high" href="https://vyiwiqcbituttdjgsuwe.supabase.co/storage/v1/object/public/product-images/ad027191-c785-414f-a19c-8f3be277783c/profile/1797189803895-1jfh5il3.webp"><!-- PageSpeed Phase 1: preload current logo (LCP element on mobile; update if logo changes) + first hero slide; update this URL if slide 1 changes in admin. Supabase image transforms return 403, so a smaller mobile variant is not available yet (script.js will use mobile_image when a slide provides one). --><link rel="preload" as="image" fetchpriority="high" href="https://vyiwiqcbituttdjgsuwe.supabase.co/storage/v1/object/public/product-images/ad027191-c785-414f-a19c-8f3be277783c/hero/slide-1/1797303589386-wjxj4rg4.webp"><link rel="preload" as="style" href="/styles.css?v=poppinsinter1" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="/styles.css?v=poppinsinter1"></noscript>
+<link rel="preload" as="image" fetchpriority="high" href="https://vyiwiqcbituttdjgsuwe.supabase.co/storage/v1/object/public/product-images/ad027191-c785-414f-a19c-8f3be277783c/profile/1797189803895-1jfh5il3.webp"><!-- PageSpeed Phase 1: preload current logo (LCP element on mobile; update if logo changes) + first hero slide; update this URL if slide 1 changes in admin. Supabase image transforms return 403, so a smaller mobile variant is not available yet (script.js will use mobile_image when a slide provides one). --><link rel="preload" as="image" fetchpriority="high" media="(max-width:760px)" href="https://vyiwiqcbituttdjgsuwe.supabase.co/storage/v1/object/public/product-images/ad027191-c785-414f-a19c-8f3be277783c/hero/slide-1-mobile/1797369367013-3buciley.webp"><link rel="preload" as="image" fetchpriority="high" media="(min-width:761px)" href="https://vyiwiqcbituttdjgsuwe.supabase.co/storage/v1/object/public/product-images/ad027191-c785-414f-a19c-8f3be277783c/hero/slide-1/1797367326751-n3buxhyh.webp"><link rel="preload" as="style" href="/styles.css?v=clsfix1" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="/styles.css?v=clsfix1"></noscript>
 </head>
 <body>
      <div id="storeLoader" class="store-loader" aria-hidden="true"><div class="tap-stage"><div class="tap-ripple"></div><div class="tap-ripple r2"></div><svg class="tap-bag" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 22h36l-3.2 26.2a5 5 0 0 1-5 4.3H22.2a5 5 0 0 1-5-4.3L14 22Z" fill="#FF6A00"/><path d="M23 22v-3a9 9 0 0 1 18 0v3" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="36" r="4.5" fill="#fff"/></svg><div class="tap-point"></div><div class="tap-hand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z" fill="#FFFFFF" stroke="#0B1F3A" stroke-width=".65" stroke-linejoin="round"/></svg></div></div><div class="tap-word"><span>T</span><span>A</span><span>P</span><span>K</span><span>A</span><span>R</span><span>T</span></div><div class="tap-sub">Jo Chahiye, Aik Tap Par</div></div>
@@ -150,6 +182,27 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <div id="homeView">
   <section class="hero-slider" id="heroSection" data-section="hero" aria-label="Featured offers">
     <div class="hero-track" id="heroTrack"></div>
+    <script>/* CLS/LCP fix 2026-12-16: server hero data (__SN_HERO__) se banner slides
+       parse ke waqt hi laga dein — script.js baad mein waisa hi render karke badal
+       deta hai, jagah reserve hai is liye kuch hilta nahi aur LCP image jaldi shuru hoti hai.
+       Playful Pop ka apna hero hai, wahan ye nahi chalta. */
+    (function(){try{
+      if(document.body.classList.contains("theme-playful"))return;
+      var slides=window.__SN_HERO__; if(!Array.isArray(slides))return;
+      var vis=slides.filter(function(s){return s&&s.visible!==false&&(s.image||s.mobile_image||s.image_mobile);});
+      if(!vis.length)return;
+      var track=document.getElementById("heroTrack"); if(!track||track.children.length)return;
+      vis.forEach(function(s,i){
+        var art=document.createElement("article"); art.className="hero-slide is-image-only";
+        var pic=document.createElement("picture");
+        var mob=s.mobile_image||s.image_mobile;
+        if(mob&&mob!==s.image){var src=document.createElement("source");src.media="(max-width:760px)";src.srcset=mob;pic.appendChild(src);}
+        var img=document.createElement("img"); img.className="hero-banner-img";
+        img.src=s.image||mob; img.alt=s.title||""; img.width=1920; img.height=640; img.decoding="async";
+        if(i===0){img.fetchPriority="high";}else{img.loading="lazy";}
+        pic.appendChild(img); art.appendChild(pic); track.appendChild(art);
+      });
+    }catch(e){}})();</script>
     <div class="hero-dots" id="heroDots"></div>
   </section>
 
@@ -497,8 +550,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous"></script>
   <script>if(!window.supabase){document.write('<script src="/js/supabase.min.js"><\/script>')}</script>
   <script>if(!window.supabase){var _ce=document.getElementById("cdnError");if(_ce)_ce.hidden=false;}</script>
-<script src="/themes.js?v=poppinsinter1"></script>
+<script src="/themes.js?v=clsfix1"></script>
      <script src="/themes-v4.js?v=bf47blogfields"></script>
 
-<script src="/script.js?v=poppinsinter1"></script> </body>
+<script src="/script.js?v=clsfix1"></script> </body>
 </html>
