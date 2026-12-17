@@ -186,7 +186,7 @@ function metaForRoute(route, data, url) {
     const post = blogPostsOf(data).find(function (b) { return b.slug === route.slug; });
     if (!post) return null;
     return {
-      kind: "blogpost", title: truncate(post.seoTitle || post.title, 70) + " | " + store,
+      kind: "blogpost", title: (function(){ var bt = truncate(post.seoTitle || post.title, 70); return bt.toLowerCase().endsWith("| " + String(store).toLowerCase()) ? bt : bt + " | " + store; })(),
       desc: truncate(post.excerpt || cleanText(post.body) || post.title, 200),
       image: absoluteImage(post.img, url.origin) || logo,
       favicon: favicon, schema: schemaFor(route, data, url, store, logo), noindex: false
