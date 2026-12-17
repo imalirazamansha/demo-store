@@ -1466,7 +1466,7 @@ function bindBlogCards(root){ (root || document).querySelectorAll("[data-blogpos
 function renderBlog(){ const el = document.getElementById("blogSection"); if (!el) return; const list = blogList(); const show = SETTINGS.showBlog !== false && list.length > 0; el.hidden = !show; if (!show) return; document.getElementById("blogGrid").innerHTML = list.slice(0, 6).map(blogCardHTML).join(""); bindBlogCards(el); }
 function blogBodyHTML(body){
   var lines = String(body || "").split(/\r?\n/); var html = ""; var inList = false;
-  function inline(t){ return esc(t).replace(/\[([^\]]+)\]\((\/[^)\s]+|https?:\/\/[^)\s]+)\)/g, function(m, txt, url){ var ext = /^https?:/i.test(url); return '<a href="' + url + '"' + (ext ? ' target="_blank" rel="noopener"' : "") + ">" + txt + "</a>"; }); }
+  function inline(t){ return esc(t).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\[([^\]]+)\]\((\/[^)\s]+|https?:\/\/[^)\s]+)\)/g, function(m, txt, url){ var ext = /^https?:/i.test(url); return '<a href="' + url + '"' + (ext ? ' target="_blank" rel="noopener"' : "") + ">" + txt + "</a>"; }); }
   lines.forEach(function(raw){ var line = raw.trim();
     if (!line){ if (inList){ html += "</ul>"; inList = false; } return; }
     if (/^-\s*/.test(line) && line.length > 1 && !/^--/.test(line)){ if (!inList){ html += "<ul>"; inList = true; } html += "<li>" + inline(line.replace(/^-\s*/, "")) + "</li>"; return; }
@@ -1495,7 +1495,7 @@ function openBlogPost(slug, push){
   var im = document.getElementById("blogPostImg"); if (im){ var __bim=blogImgOf(post); if (__bim){ im.src = safeUrl(__bim); im.alt = post.imgAlt || post.title; im.hidden = false; } else im.hidden = true; }
   var b = document.getElementById("blogPostBody"); if (b) b.innerHTML = blogBodyHTML(post.body || post.excerpt);
   var name = SETTINGS.store_name || DEFAULT_SETTINGS.store_name;
-  blogSetMeta((post.seoTitle || post.title) + " | " + name, String(post.excerpt || post.title).slice(0, 200));
+  blogSetMeta((function(){ var bt = String(post.seoTitle || post.title || ""); return bt.toLowerCase().endsWith("| " + String(name).toLowerCase()) ? bt : bt + " | " + name; })(), String(post.excerpt || post.title).slice(0, 200));
   if (push !== false){ __saveHomeScroll(); var url = "/blog/" + post.__slug + (location.search || ""); if ((location.pathname + location.search) !== url){ try { history.pushState({ view: "blogpost", slug: post.__slug }, "", url); } catch (e) {} } }
   var cr = document.getElementById("blogCrumb"); if (cr){ cr.innerHTML = '<a href="/" data-crumb-home="1">Home</a> &gt; <a href="/blog" data-crumb-blog="1">Blog</a> &gt; <span>' + esc(post.title) + "</span>"; var ch = cr.querySelector("[data-crumb-home]"); if (ch) ch.onclick = function(e){ e.preventDefault(); showHome(); }; var cb = cr.querySelector("[data-crumb-blog]"); if (cb) cb.onclick = function(e){ e.preventDefault(); openBlog(true); }; }
   var au = document.getElementById("blogAuthor"); if (au){ var aName = post.authorName || name; var aRole = post.authorRole || "Store team"; var aImg = post.authorImg || SETTINGS.logo_url || ""; au.innerHTML = (aImg ? '<img src="' + safeUrl(aImg) + '" alt="' + esc(aName) + '">' : "") + "<div><strong>" + esc(aName) + "</strong><span>" + esc(aRole) + "</span></div>"; au.hidden = false; }
