@@ -185,7 +185,7 @@ const DEFAULT_SETTINGS = {
    live_interval_sec: 5,
    live_stock_show: true,
    live_stock_limit: 5,
-  /* --- V3.6 Playful Pop layout: Instagram reels + blog (Content tab se) --- */ instaHandle: "", instaReels: [], blogPosts: [], showReels: true, showBlog: true, /* --- V3.9 Fashion options + editable section/PDP text --- */ showSizes: true, showColors: true, showDisclaimer: true, sectionText: {}, pdpText: { details: "", related: "", delivery: "" }, /* --- V3.10 Luxury theme content (Festive tiles, Collection tabs, Editorial banner) --- */ luxuryTiles: [], luxuryTabs: [], luxuryBanner: { img: "", eyebrow: "", title: "", button: "", cat: "" }, /* --- V3.11 Luxury: Ready To Wear tabs + Editorial slider --- */ luxuryRtwTabs: [], luxuryBanners: [], collectionPages: [], /* --- V5 Phase 4: custom pages (har theme, menu + SEO) --- */ customPages: [], /* --- V5 Phase 5: Meta (Pixel + CAPI) + custom code (har theme) --- */ meta: { pixelId: "", capiEnabled: false, testEventCode: "", hasCapiToken: false, capiTokenLast4: "" }, customCode: { head: "", body: "" }, webtools: { ga4Id: "", tiktokPixelId: "", gtmId: "", clarityId: "", gscVerification: "" }, waMessages: { orderConfirm: "", greeting: "", confirmEnabled: true }, reviewsEnabled: true, /* [REVIEWS-TOGGLE] default on */ /* --- V2 keys (Part A admin contract) --- */
+  /* --- V3.6 Playful Pop layout: Instagram reels + blog (Content tab se) --- */ instaHandle: "", instaReels: [], blogPosts: [], showReels: true, showBlog: true, /* --- V3.9 Fashion options + editable section/PDP text --- */ showSizes: true, showColors: true, showDisclaimer: true, sectionText: {}, pdpText: { details: "", related: "", delivery: "" }, /* --- V3.10 Luxury theme content (Festive tiles, Collection tabs, Editorial banner) --- */ luxuryTiles: [], luxuryTabs: [], luxuryBanner: { img: "", eyebrow: "", title: "", button: "", cat: "" }, /* --- V3.11 Luxury: Ready To Wear tabs + Editorial slider --- */ luxuryRtwTabs: [], luxuryBanners: [], collectionPages: [], /* --- V5 Phase 4: custom pages (har theme, menu + SEO) --- */ customPages: [], funnelPages: [], /* --- V5 Phase 5: Meta (Pixel + CAPI) + custom code (har theme) --- */ meta: { pixelId: "", capiEnabled: false, testEventCode: "", hasCapiToken: false, capiTokenLast4: "" }, customCode: { head: "", body: "" }, webtools: { ga4Id: "", tiktokPixelId: "", gtmId: "", clarityId: "", gscVerification: "" }, waMessages: { orderConfirm: "", greeting: "", confirmEnabled: true }, reviewsEnabled: true, /* [REVIEWS-TOGGLE] default on */ /* --- V2 keys (Part A admin contract) --- */
   font_family: { name: "", stack: "", google: "" },
   theme_color: "",
   logo_url: "",
@@ -460,7 +460,7 @@ function mergeSettings(raw){
     return { product: cleanStr(x.product), name: cleanStr(x.name), city: cleanStr(x.city), rating: Number.isFinite(r) ? Math.min(5, Math.max(1, r)) : 5, text: cleanStr(x.text) };
   });
   if (Array.isArray(raw.budgetTiles)) out.budgetTiles = raw.budgetTiles.filter(x => x && typeof x === "object").map(x => ({ label: cleanStr(x.label), amount: cleanStr(x.amount), note: cleanStr(x.note), budget: cleanStr(x.budget) }));
-  if (Array.isArray(raw.trustItems)) out.trustItems = raw.trustItems.filter(x => x && typeof x === "object").map(x => ({ title: cleanStr(x.title), sub: cleanStr(x.sub) })); /* V3.6: Instagram reels + blog — key maujood ho to wahi (khaali = delete). */ if (typeof raw.instaHandle === "string") out.instaHandle = raw.instaHandle.trim(); if (Array.isArray(raw.instaReels)) out.instaReels = raw.instaReels.filter(x => x && typeof x === "object").map(x => ({ user: cleanStr(x.user), avatar: cleanStr(x.avatar), video: cleanStr(x.video), poster: cleanStr(x.poster), title: cleanStr(x.title) })); if (Array.isArray(raw.blogPosts)) out.blogPosts = raw.blogPosts.filter(x => x && typeof x === "object").map(x => ({ title: cleanStr(x.title), excerpt: cleanStr(x.excerpt), img: cleanStr(x.img), link: cleanStr(x.link), slug: cleanStr(x.slug), body: cleanStr(x.body), date: cleanStr(x.date), seoTitle: cleanStr(x.seoTitle), imgAlt: cleanStr(x.imgAlt), authorName: cleanStr(x.authorName), authorRole: cleanStr(x.authorRole), authorImg: cleanStr(x.authorImg) })); if (typeof raw.showReels === "boolean") out.showReels = raw.showReels; if (typeof raw.showBlog === "boolean") out.showBlog = raw.showBlog; /* V3.9: fashion toggles + section/PDP text. */ if (typeof raw.showSizes === "boolean") out.showSizes = raw.showSizes; if (typeof raw.showColors === "boolean") out.showColors = raw.showColors; if (raw.sectionText && typeof raw.sectionText === "object"){ Object.keys(raw.sectionText).forEach(k => { const v = raw.sectionText[k]; if (v && typeof v === "object") out.sectionText[k] = { eyebrow: String(v.eyebrow || ""), title: String(v.title || "") }; }); } if (raw.pdpText && typeof raw.pdpText === "object"){ ["details", "related", "delivery"].forEach(k => { if (typeof raw.pdpText[k] === "string") out.pdpText[k] = raw.pdpText[k]; }); } const luxStr = v => String(v || ""); if (Array.isArray(raw.luxuryTiles)) out.luxuryTiles = raw.luxuryTiles.filter(x => x && typeof x === "object").map(x => ({ label: luxStr(x.label), cat: luxStr(x.cat), img: luxStr(x.img) })).filter(x => x.label || x.cat || x.img).slice(0, 4); if (Array.isArray(raw.luxuryTabs)) out.luxuryTabs = raw.luxuryTabs.filter(x => x && typeof x === "object").map(x => ({ label: luxStr(x.label), cat: luxStr(x.cat) })).filter(x => x.label || x.cat).slice(0, 4); if (raw.luxuryBanner && typeof raw.luxuryBanner === "object"){ ["img", "eyebrow", "title", "button", "cat"].forEach(k => { if (typeof raw.luxuryBanner[k] === "string") out.luxuryBanner[k] = raw.luxuryBanner[k]; }); } if (Array.isArray(raw.luxuryRtwTabs)) out.luxuryRtwTabs = raw.luxuryRtwTabs.filter(x => x && typeof x === "object").map(x => ({ label: luxStr(x.label), cat: luxStr(x.cat) })).filter(x => x.label || x.cat).slice(0, 4); if (Array.isArray(raw.luxuryBanners)) out.luxuryBanners = raw.luxuryBanners.filter(x => x && typeof x === "object").map(x => ({ img: luxStr(x.img), eyebrow: luxStr(x.eyebrow), title: luxStr(x.title), button: luxStr(x.button), cat: luxStr(x.cat) })).filter(x => x.img).slice(0, 4); if (Array.isArray(raw.collectionPages)) out.collectionPages = raw.collectionPages.filter(x => x && typeof x === "object").map(x => ({ cat: luxStr(x.cat), title: luxStr(x.title), subtitle: luxStr(x.subtitle), img: luxStr(x.img) })).filter(x => x.cat).slice(0, 12); if (Array.isArray(raw.customPages)) out.customPages = raw.customPages.filter(x => x && typeof x === "object").map(x => ({ slug: String(x.slug || "").trim().toLowerCase(), title: luxStr(x.title), body: String(x.body || "").slice(0, 20000), seoTitle: luxStr(x.seoTitle), showInHeader: x.showInHeader === true, showInFooter: x.showInFooter === true })).filter(x => x.slug).slice(0, 20); /* V5 Phase 5: Meta + custom code — whitelist rebuild; capiToken yahan KABHI nahi aata (wo store_meta_secrets mein hai, Part B). */ if (raw.meta && typeof raw.meta === "object"){ out.meta = { pixelId: String(raw.meta.pixelId || "").replace(/[^0-9]/g, "").slice(0, 20), capiEnabled: raw.meta.capiEnabled === true, testEventCode: String(raw.meta.testEventCode || "").slice(0, 64), hasCapiToken: raw.meta.hasCapiToken === true, capiTokenLast4: String(raw.meta.capiTokenLast4 || "").slice(-4) }; } if (raw.customCode && typeof raw.customCode === "object"){ out.customCode = { head: String(raw.customCode.head || "").slice(0, 50000), body: String(raw.customCode.body || "").slice(0, 50000) }; }
+  if (Array.isArray(raw.trustItems)) out.trustItems = raw.trustItems.filter(x => x && typeof x === "object").map(x => ({ title: cleanStr(x.title), sub: cleanStr(x.sub) })); /* V3.6: Instagram reels + blog — key maujood ho to wahi (khaali = delete). */ if (typeof raw.instaHandle === "string") out.instaHandle = raw.instaHandle.trim(); if (Array.isArray(raw.instaReels)) out.instaReels = raw.instaReels.filter(x => x && typeof x === "object").map(x => ({ user: cleanStr(x.user), avatar: cleanStr(x.avatar), video: cleanStr(x.video), poster: cleanStr(x.poster), title: cleanStr(x.title) })); if (Array.isArray(raw.blogPosts)) out.blogPosts = raw.blogPosts.filter(x => x && typeof x === "object").map(x => ({ title: cleanStr(x.title), excerpt: cleanStr(x.excerpt), img: cleanStr(x.img), link: cleanStr(x.link), slug: cleanStr(x.slug), body: cleanStr(x.body), date: cleanStr(x.date), seoTitle: cleanStr(x.seoTitle), imgAlt: cleanStr(x.imgAlt), authorName: cleanStr(x.authorName), authorRole: cleanStr(x.authorRole), authorImg: cleanStr(x.authorImg) })); if (typeof raw.showReels === "boolean") out.showReels = raw.showReels; if (typeof raw.showBlog === "boolean") out.showBlog = raw.showBlog; /* V3.9: fashion toggles + section/PDP text. */ if (typeof raw.showSizes === "boolean") out.showSizes = raw.showSizes; if (typeof raw.showColors === "boolean") out.showColors = raw.showColors; if (raw.sectionText && typeof raw.sectionText === "object"){ Object.keys(raw.sectionText).forEach(k => { const v = raw.sectionText[k]; if (v && typeof v === "object") out.sectionText[k] = { eyebrow: String(v.eyebrow || ""), title: String(v.title || "") }; }); } if (raw.pdpText && typeof raw.pdpText === "object"){ ["details", "related", "delivery"].forEach(k => { if (typeof raw.pdpText[k] === "string") out.pdpText[k] = raw.pdpText[k]; }); } const luxStr = v => String(v || ""); if (Array.isArray(raw.luxuryTiles)) out.luxuryTiles = raw.luxuryTiles.filter(x => x && typeof x === "object").map(x => ({ label: luxStr(x.label), cat: luxStr(x.cat), img: luxStr(x.img) })).filter(x => x.label || x.cat || x.img).slice(0, 4); if (Array.isArray(raw.luxuryTabs)) out.luxuryTabs = raw.luxuryTabs.filter(x => x && typeof x === "object").map(x => ({ label: luxStr(x.label), cat: luxStr(x.cat) })).filter(x => x.label || x.cat).slice(0, 4); if (raw.luxuryBanner && typeof raw.luxuryBanner === "object"){ ["img", "eyebrow", "title", "button", "cat"].forEach(k => { if (typeof raw.luxuryBanner[k] === "string") out.luxuryBanner[k] = raw.luxuryBanner[k]; }); } if (Array.isArray(raw.luxuryRtwTabs)) out.luxuryRtwTabs = raw.luxuryRtwTabs.filter(x => x && typeof x === "object").map(x => ({ label: luxStr(x.label), cat: luxStr(x.cat) })).filter(x => x.label || x.cat).slice(0, 4); if (Array.isArray(raw.luxuryBanners)) out.luxuryBanners = raw.luxuryBanners.filter(x => x && typeof x === "object").map(x => ({ img: luxStr(x.img), eyebrow: luxStr(x.eyebrow), title: luxStr(x.title), button: luxStr(x.button), cat: luxStr(x.cat) })).filter(x => x.img).slice(0, 4); if (Array.isArray(raw.collectionPages)) out.collectionPages = raw.collectionPages.filter(x => x && typeof x === "object").map(x => ({ cat: luxStr(x.cat), title: luxStr(x.title), subtitle: luxStr(x.subtitle), img: luxStr(x.img) })).filter(x => x.cat).slice(0, 12); if (Array.isArray(raw.funnelPages)) out.funnelPages = raw.funnelPages.filter(x => x && typeof x === "object").map(x => ({ slug: String(x.slug || "").trim().toLowerCase(), productId: Number(x.productId) || 0, productSlug: String(x.productSlug || "").trim().toLowerCase(), headline: cleanStr(x.headline), sub: cleanStr(x.sub), img: cleanStr(x.img), oldPrice: Number(x.oldPrice) || 0, desc: String(x.desc || "").slice(0, 2000), benefits: String(x.benefits || "").slice(0, 3000), steps: String(x.steps || "").slice(0, 2000), faqs: String(x.faqs || "").slice(0, 4000), active: x.active !== false })).filter(x => x.slug).slice(0, 20); if (Array.isArray(raw.customPages)) out.customPages = raw.customPages.filter(x => x && typeof x === "object").map(x => ({ slug: String(x.slug || "").trim().toLowerCase(), title: luxStr(x.title), body: String(x.body || "").slice(0, 20000), seoTitle: luxStr(x.seoTitle), showInHeader: x.showInHeader === true, showInFooter: x.showInFooter === true })).filter(x => x.slug).slice(0, 20); /* V5 Phase 5: Meta + custom code — whitelist rebuild; capiToken yahan KABHI nahi aata (wo store_meta_secrets mein hai, Part B). */ if (raw.meta && typeof raw.meta === "object"){ out.meta = { pixelId: String(raw.meta.pixelId || "").replace(/[^0-9]/g, "").slice(0, 20), capiEnabled: raw.meta.capiEnabled === true, testEventCode: String(raw.meta.testEventCode || "").slice(0, 64), hasCapiToken: raw.meta.hasCapiToken === true, capiTokenLast4: String(raw.meta.capiTokenLast4 || "").slice(-4) }; } if (raw.customCode && typeof raw.customCode === "object"){ out.customCode = { head: String(raw.customCode.head || "").slice(0, 50000), body: String(raw.customCode.body || "").slice(0, 50000) }; }
   if (raw.webtools && typeof raw.webtools === "object"){ out.webtools = wtSanitize(raw.webtools); } /* [WEB-TOOLS] */
   if (raw.waMessages && typeof raw.waMessages === "object"){ out.waMessages = waMsgSanitize(raw.waMessages); } /* [WA-MESSAGE] */
   if (raw.reviewsEnabled === false) out.reviewsEnabled = false; /* [REVIEWS-TOGGLE] sirf asal false band, missing/ghalat = on */
@@ -1181,6 +1181,7 @@ PRODUCTS = cachedProducts;
   renderCats(); renderHero(); applySections(); renderProductSections(); renderGrid(); renderLuxFooter(); renderCart();
   startSocialProof();
    /* [PDP-SLUG] (2026-12-09): refresh / shared link - slug path /<slug> ya purana #product/<id> ho to wahi product kholo; history stack bhi set karo taa ke back homepage par jaye. PDP pehle se khula ho to dobara na kholo. */
+   if (typeof funnelRoute === "function" && funnelRoute()) return;
    (function(){ var pp = document.getElementById("productPage"); if (pp && !pp.hidden) return; var hid = pdpHashId(); if (hid !== null){ var hp = null; try { hp = findP(hid); } catch (e) {} if (hp){ pdpSetupLoadStack(hp.id); openProduct(hp.id, false); return; } } var slug = pdpSlugPath(); if (slug === null) return; var sp = null; try { sp = findBySlug(slug); } catch (e) {} if (!sp) return; pdpSetupLoadStack(sp.id); openProduct(sp.id, false); })();
    /* [CATEGORY-PAGES-STEP7] Direct load / refresh category URL par (products + categories load ke baad, sirf aik dafa) — koi aur page pehle se khula ho to na chheerein; unknown category slug homepage par saaf URL ke saath. */
    (function(){ if (__categoryPageOpened) return; __categoryPageOpened = true; var cs = categorySlugPath(); if (cs === null) return; var anyOpen = ["productPage", "collectionPage", "customPage", "policyPage", "blogPage", "blogPostPage"].some(function(id){ var el = document.getElementById(id); return el && !el.hidden; }); if (anyOpen) return; var cat = findCategoryBySlug(cs); if (!cat){ cleanCategoryUrl(); return; } categorySetupLoadStack(cat, cat); openCategoryPage(cat, cat, false); })();
@@ -1696,7 +1697,7 @@ function trackPage(page){
 }
 
 /* ---------- Pages ---------- */
-const PAGE_IDS = ["homeView", "productPage", "collectionPage", "customPage", "policyPage", "blogPage", "blogPostPage", "cartPage", "checkoutPage", "successPage"];
+const PAGE_IDS = ["homeView", "productPage", "collectionPage", "customPage", "policyPage", "blogPage", "blogPostPage", "cartPage", "checkoutPage", "successPage", "funnelPage"];
 const PAGE_TRACK = { homeView: "home", productPage: "product", collectionPage: "collection", customPage: "custom", policyPage: "policy", blogPage: "blog", blogPostPage: "blogpost", cartPage: "cart", checkoutPage: "checkout" };
 /* ================= V5 Phase 5: Meta Pixel + Conversions API + custom code =================
    Data model: SETTINGS.meta { pixelId, capiEnabled, testEventCode, hasCapiToken, capiTokenLast4 }
@@ -3539,3 +3540,74 @@ const DEFAULT_HELP_HTML = $("#footerHelpLinks") ? $("#footerHelpLinks").innerHTM
 applySettings();
 renderFaq();
 boot();
+
+/* ===== [FUNNEL] Campaign landing pages (2026-12-19) =====
+   Admin Content tab se bante hain (SETTINGS.funnelPages). Sirf link se
+   khulte hain: /<slug> ya ?funnel=<slug>. Store navigation/menu/sitemap
+   mein nahi aate. Qeemat hamesha asal product ki hai (checkout wahi
+   leta hai), oldPrice sirf kata hua dikhane ke liye hai. */
+function funnelList(){ return ((SETTINGS && Array.isArray(SETTINGS.funnelPages)) ? SETTINGS.funnelPages : []).filter(function(f){ return f && f.slug && f.active !== false; }); }
+function findFunnel(slug){ slug = String(slug || "").trim().toLowerCase(); return funnelList().find(function(f){ return f.slug === slug; }) || null; }
+function funnelSlugFromUrl(){
+  try { var q = new URLSearchParams(location.search).get("funnel"); if (q) return q.trim().toLowerCase(); } catch (e) {}
+  var seg = String(location.pathname || "/").replace(/^\/+|\/+$/g, "");
+  if (!seg || seg.indexOf("/") !== -1) return null;
+  if (/\.[a-z0-9]+$/i.test(seg)) return null;
+  return seg.toLowerCase();
+}
+function funnelProduct(f){
+  if (!f) return null;
+  if (f.productId) { var p = findP(f.productId); if (p) return p; }
+  if (f.productSlug) return findBySlug(f.productSlug);
+  return null;
+}
+function funnelLines(t){ return String(t || "").split(/\n/).map(function(x){ return x.trim(); }).filter(Boolean); }
+function openFunnel(f){
+  var p = funnelProduct(f);
+  var el = document.getElementById("funnelPage");
+  if (!el || !p) return false;
+  var price = Number(p.price) || 0;
+  var old = Number(f.oldPrice) || 0;
+  var off = (old > price && price > 0) ? Math.round((1 - price / old) * 100) : 0;
+  var img = String(f.img || "").trim() || p.img || "";
+  var wa = String(SETTINGS.whatsapp_number || (SETTINGS.profile && SETTINGS.profile.phone) || (STORE && STORE.phone) || "").replace(/\D/g, "");
+  var waText = encodeURIComponent("Assalam o alaikum, mujhe " + p.name + " order karna hai (" + fmt(price) + ").");
+  var benefits = funnelLines(f.benefits);
+  var steps = funnelLines(f.steps);
+  var faqs = funnelLines(f.faqs).map(function(l){ var i = l.indexOf("|"); return i === -1 ? { q: l, a: "" } : { q: l.slice(0, i).trim(), a: l.slice(i + 1).trim() }; });
+  var priceHtml = '<span class="fn-now">' + fmt(price) + '</span>' + (old > price ? '<span class="fn-old">' + fmt(old) + '</span><span class="fn-save">' + fmt(old - price) + ' bachat</span>' : '');
+  el.innerHTML =
+    '<div class="fn-strip">CASH ON DELIVERY &nbsp;|&nbsp; FREE DELIVERY</div>' +
+    '<div class="fn-wrap">' +
+    '<div class="fn-head"><div class="fn-logo">' + esc(SETTINGS.store_name || "Store") + '</div></div>' +
+    '<div class="fn-hero"><h1>' + esc(f.headline || p.name) + '</h1>' + (f.sub ? '<p>' + esc(f.sub) + '</p>' : '') + '</div>' +
+    (img ? '<div class="fn-img"><img src="' + imgSrc(img) + '" alt="' + esc(p.name) + '">' + (off ? '<span class="fn-off">' + off + '% OFF</span>' : '') + '</div>' : '') +
+    '<div class="fn-body">' +
+    '<div class="fn-price">' + priceHtml + '</div>' +
+    '<div class="fn-free">Free Delivery hai, ghar baithe order karein aur paisay parcel milne par dein.</div>' +
+    '<div class="fn-trust"><div><span>💵</span>Cash on<br>Delivery</div><div><span>🚚</span>3–5 Days<br>Delivery</div><div><span>✅</span>Quality<br>Checked</div></div>' +
+    '<button class="fn-buy" type="button" data-fn-buy>Abhi Order Karein</button>' +
+    (wa ? '<a class="fn-wa" href="https://wa.me/' + wa + '?text=' + waText + '" target="_blank" rel="noopener">WhatsApp Par Order Karein</a>' : '') +
+    (f.desc ? '<p class="fn-desc">' + esc(f.desc) + '</p>' : '') +
+    '<p class="fn-note">Order ke baad WhatsApp par confirm hoga, phir parcel bheja jayega. Kharab nikle to replacement milegi.</p>' +
+    '</div>' +
+    (benefits.length ? '<div class="fn-sec"><h3>Ye kyun pasand kiya jata hai?</h3>' + benefits.map(function(b){ var i = b.indexOf("|"); var t = i === -1 ? b : b.slice(0, i).trim(); var d = i === -1 ? "" : b.slice(i + 1).trim(); return '<div class="fn-benefit"><i>✓</i><div><strong>' + esc(t) + '</strong>' + (d ? '<br>' + esc(d) : '') + '</div></div>'; }).join("") + '</div>' : '') +
+    (steps.length ? '<div class="fn-sec"><h3>Istemaal bohat asaan hai</h3>' + steps.map(function(s, i){ var j = s.indexOf("|"); var t = j === -1 ? s : s.slice(0, j).trim(); var d = j === -1 ? "" : s.slice(j + 1).trim(); return '<div class="fn-step"><b>' + (i + 1) + '</b><p><strong>' + esc(t) + '</strong>' + (d ? '<br>' + esc(d) : '') + '</p></div>'; }).join("") + '</div>' : '') +
+    '<div class="fn-sec"><div class="fn-offer"><div class="fn-offer-t">Aaj ki qeemat</div><div class="fn-price">' + priceHtml + '</div><p>Free Delivery ke saath. Paisay parcel milne par dein, pehle kuch nahi dena.</p><button class="fn-buy" type="button" data-fn-buy>Abhi Order Karein</button></div></div>' +
+    (faqs.length ? '<div class="fn-sec"><h3>Aksar poochay janay walay sawal</h3>' + faqs.map(function(x){ return '<div class="fn-faq"><b>' + esc(x.q) + '</b>' + (x.a ? '<p>' + esc(x.a) + '</p>' : '') + '</div>'; }).join("") + '</div>' : '') +
+    '<div class="fn-sticky"><div class="fn-sticky-p">' + fmt(price) + '</div><button type="button" data-fn-buy>Abhi Order Karein</button></div>' +
+    '</div>';
+  el.querySelectorAll("[data-fn-buy]").forEach(function(b){ b.onclick = function(){ buyNow(p.id, 1); }; });
+  document.title = (f.headline || p.name) + " | " + (SETTINGS.store_name || "");
+  document.body.classList.add("funnel-open");
+  showPage("funnelPage");
+  try { if (typeof metaViewContent === "function") metaViewContent(p); } catch (e) {}
+  return true;
+}
+function funnelRoute(){
+  var slug = funnelSlugFromUrl();
+  if (!slug) return false;
+  var f = findFunnel(slug);
+  if (!f) return false;
+  return openFunnel(f);
+}

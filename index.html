@@ -373,6 +373,50 @@ body.theme-luxury .catnav{display:none}
 </div>
 
 <section id="collectionPage" class="page wrap" hidden> <button class="back-btn" id="collBack" type="button">← Back to Shop</button> <img id="collImg" class="coll-img" hidden alt=""> <h1 class="section-title" id="collTitle">Collection</h1> <p class="section-sub" id="collSub"></p> <div class="coll-toolbar" id="collToolbar"> <select id="collSort" aria-label="Sort products"> <option value="newest">Newest</option> <option value="price-low">Price: Low to High</option> <option value="price-high">Price: High to Low</option> <option value="popular">Most Popular</option> </select> <button class="btn outline" id="collFilterBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg> Filter</button> </div> <div class="grid" id="collectionGrid"></div> </section> <section id="customPage" class="page wrap" hidden> <button class="back-btn" id="customPageBack" type="button">← Back to Shop</button> <h1 class="section-title" id="customPageTitle">Page</h1> <div class="custom-page-body" id="customPageBody"></div> </section> <section id="blogPage" class="page wrap" hidden> <button class="back-btn" id="blogBack" type="button">← Back to Shop</button> <h1 class="section-title">Blog &amp; Guides</h1> <div id="blogListGrid"></div> </section> <section id="blogPostPage" class="page wrap" hidden> <button class="back-btn" id="blogPostBack" type="button">← Blog</button> <nav class="blog-crumb" id="blogCrumb" aria-label="breadcrumb"></nav> <h1 class="section-title" id="blogPostTitle">Article</h1> <p class="blog-date" id="blogPostDate" hidden></p> <img id="blogPostImg" class="blog-post-img" hidden alt=""> <div class="blog-post-body" id="blogPostBody"></div> <div class="blog-author" id="blogAuthor" hidden></div> </section> <section id="policyPage" class="page wrap" hidden> <button class="back-btn" id="policyBack" type="button">← Back to Shop</button> <h1 class="section-title" id="policyPageTitle">Policy</h1> <div class="custom-page-body policy-page-body" id="policyPageBody"></div> </section> <!-- PRODUCT PAGE -->
+<style>
+body.funnel-open header,body.funnel-open footer,body.funnel-open #catNav,body.funnel-open .announce{display:none!important}
+#funnelPage{padding:0!important;max-width:none!important}
+.fn-strip{background:#FF6A00;color:#fff;text-align:center;font-size:12px;font-weight:800;padding:8px}
+.fn-wrap{max-width:520px;margin:auto;background:#fff}
+.fn-head{display:flex;align-items:center;padding:12px 16px}
+.fn-logo{font-family:Poppins,sans-serif;font-weight:800;font-size:20px;color:#0B1F3A}
+.fn-hero{padding:6px 18px 4px;text-align:center}
+.fn-hero h1{font-family:Poppins,sans-serif;font-size:26px;line-height:1.2;margin:6px 0;color:#0B1F3A}
+.fn-hero p{color:#5a6b82;font-size:15px}
+.fn-img{position:relative;margin:12px 14px 0;border-radius:18px;overflow:hidden;background:#f4f7fb}
+.fn-img img{width:100%;max-height:420px;object-fit:cover;display:block}
+.fn-off{position:absolute;top:12px;left:12px;background:#FF6A00;color:#fff;font-weight:800;font-size:13px;padding:5px 11px;border-radius:999px}
+.fn-body{padding:14px 18px 20px}
+.fn-price{text-align:center;margin-top:10px}
+.fn-now{font-family:Poppins,sans-serif;font-size:36px;font-weight:800;color:#0B1F3A}
+.fn-old{font-size:19px;color:#93a3b8;text-decoration:line-through;font-weight:600;margin-left:8px}
+.fn-save{display:inline-block;background:#e9f9ef;color:#0a7a3d;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;margin-left:8px;vertical-align:middle}
+.fn-free{margin-top:10px;background:#fff4ec;border:1px solid #ffd2b3;color:#8a3d00;border-radius:12px;padding:11px 13px;font-weight:700;font-size:14px;text-align:center;line-height:1.45}
+.fn-trust{display:flex;justify-content:space-between;gap:6px;margin:14px 0 4px;text-align:center}
+.fn-trust div{flex:1;background:#f4f7fb;border:1px solid #e3ebf5;border-radius:12px;padding:10px 4px;font-size:11.5px;font-weight:800;line-height:1.3;color:#0B1F3A}
+.fn-trust span{display:block;font-size:18px;margin-bottom:4px}
+.fn-buy{width:100%;background:#FF6A00;color:#fff;border:0;border-radius:14px;padding:16px;font-family:Poppins,sans-serif;font-size:18px;font-weight:800;box-shadow:0 8px 18px rgba(255,106,0,.35);margin-top:12px;cursor:pointer}
+.fn-wa{display:block;text-align:center;background:#25D366;color:#fff;text-decoration:none;border-radius:14px;padding:15px;font-family:Poppins,sans-serif;font-size:16px;font-weight:800;margin-top:10px}
+.fn-desc{font-size:14.5px;color:#42546c;line-height:1.6;margin:16px 0 0}
+.fn-note{font-size:12.5px;color:#71839b;text-align:center;margin:11px 0 0;line-height:1.5}
+.fn-sec{padding:18px;border-top:8px solid #f0f4f9}
+.fn-sec h3{font-family:Poppins,sans-serif;font-size:19px;margin:0 0 12px;color:#0B1F3A}
+.fn-benefit{display:flex;gap:11px;margin:12px 0;font-size:14.5px;line-height:1.5;color:#42546c}
+.fn-benefit i{flex:0 0 30px;height:30px;border-radius:50%;background:#fff0e4;color:#FF6A00;font-style:normal;font-weight:800;display:flex;align-items:center;justify-content:center}
+.fn-step{display:flex;gap:12px;margin:14px 0}
+.fn-step b{flex:0 0 34px;height:34px;border-radius:50%;background:#0B1F3A;color:#fff;display:flex;align-items:center;justify-content:center;font-family:Poppins,sans-serif}
+.fn-step p{margin:2px 0;font-size:14.5px;line-height:1.5;color:#42546c}
+.fn-faq{border:1px solid #e3ebf5;border-radius:12px;padding:13px 14px;margin:10px 0}
+.fn-faq b{font-size:14.5px;color:#0B1F3A}.fn-faq p{margin:6px 0 0;font-size:14px;color:#5a6b82;line-height:1.55}
+.fn-offer{background:#0B1F3A;color:#fff;border-radius:18px;padding:20px 18px;text-align:center}
+.fn-offer .fn-now{color:#fff}.fn-offer .fn-old{color:#9fb2c9}
+.fn-offer p{color:#c9d6e8;font-size:14px;line-height:1.55}
+.fn-offer-t{font-family:Poppins,sans-serif;font-weight:700;font-size:17px}
+.fn-sticky{position:sticky;bottom:0;background:#fff;padding:10px 14px 14px;border-top:1px solid #e3ebf5;display:flex;gap:10px;align-items:center}
+.fn-sticky-p{font-family:Poppins,sans-serif;font-weight:800;font-size:18px;white-space:nowrap;color:#0B1F3A}
+.fn-sticky button{flex:1;background:#FF6A00;color:#fff;border:0;border-radius:12px;padding:14px;font-family:Poppins,sans-serif;font-size:16px;font-weight:800;cursor:pointer}
+</style>
+<section id="funnelPage" class="page" hidden></section>
 <section id="productPage" class="page wrap" hidden>
   <nav class="breadcrumbs" aria-label="Breadcrumb"><button type="button" id="crumbHome">Home</button><span>›</span><button type="button" id="pdpCrumbCat">Category</button><span>›</span><strong id="pdpCrumbName">Product</strong></nav>
   <div class="pdp-grid">
@@ -555,5 +599,5 @@ body.theme-luxury .catnav{display:none}
 <script src="/themes.js?v=clsfix1"></script>
      <script src="/themes-v4.js?v=bf47blogfields"></script>
 
-<script src="/script.js?v=stagingfix1"></script> </body>
+<script src="/script.js?v=funnel1"></script> </body>
 </html>
