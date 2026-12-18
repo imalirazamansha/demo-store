@@ -715,6 +715,8 @@ function resetStoreTitle(){
 }
 function applySettings(){
   const name = SETTINGS.store_name || DEFAULT_SETTINGS.store_name;
+  /* [LOADER-STORE-NAME] asal store naam cache karo taake agli visit loader par yehi dikhe; loader abhi ho to foran badal do. */
+  try { if (name && name !== DEFAULT_SETTINGS.store_name) localStorage.setItem("sn_loader_name_" + (STORE_SLUG || "default"), name); var __lw = document.getElementById("loaderStoreName"); if (__lw && name && name !== DEFAULT_SETTINGS.store_name) { __lw.textContent = ""; String(name).toUpperCase().split("").forEach(function(ch, i){ var sp = document.createElement("span"); sp.textContent = ch; sp.style.animationDelay = (0.05 + i * 0.15) + "s"; __lw.appendChild(sp); }); } } catch (e) {}
   /* [TITLE-RESET-STEP7] settings baad mein load hon aur koi page (category/product/custom/policy) pehle se khula ho to us ka tab title/meta na bigaadein — store title sirf homepage par lage. */
   var __nonHomePage = ["productPage", "collectionPage", "customPage", "policyPage", "blogPage", "blogPostPage"].some(function(id){ var el = document.getElementById(id); return el && !el.hidden; });
   if (!__nonHomePage) resetStoreTitle();
@@ -1387,6 +1389,7 @@ function currentList(){
     (maxPrice === null || Number(p.price) <= maxPrice) && (luxMinPrice === null || Number(p.price) >= luxMinPrice) && (luxMaxPrice === null || Number(p.price) <= luxMaxPrice) && (!luxOnSale || effectivePct(p) > 0) && (!luxInStock || p.stock !== "out") && (!luxSize || (productOptions(p).sizes || []).includes(luxSize)) && (!luxCat || p.cat === luxCat) && (!luxFabric || String(p.fabric || "").trim() === luxFabric) && (!luxPcs || pcsOf(p) === luxPcs) &&
     (!q || String(p.name).toLowerCase().includes(q) || String(p.cat).toLowerCase().includes(q) || String(p.desc || "").toLowerCase().includes(q)));
   const s = $("#sortSelect").value;
+  if (s === "newest") list = [...list].sort((a,b) => (new Date(b.created_at || 0) - new Date(a.created_at || 0)) || (Number(b.id || 0) - Number(a.id || 0)));
   if (s === "price-low") list = [...list].sort((a,b) => a.price - b.price);
   if (s === "price-high") list = [...list].sort((a,b) => b.price - a.price);
   if (s === "rating") list = [...list].sort((a,b) => ratingOf(b) - ratingOf(a));
