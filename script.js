@@ -2032,7 +2032,7 @@ window.addEventListener("popstate", function(e){
                      function showPage(id){
   /* [BACKFLOW-STEP1] (2026-12-10): home se kahin aur jate waqt home ki scroll position save karein — back button par usi jagah wapas aane ke liye. Sirf home se nikalte waqt (homeView abhi visible ho). */
   if (id !== "homeView"){ var __hv = document.getElementById("homeView"); if (__hv && !__hv.hidden) __saveHomeScroll(); }
-  if (id !== "productPage"){ stopLiveTicker(); clearProductSeo(); if (id === "cartPage" || id === "checkoutPage" || id === "successPage") resetStoreTitle(); } /* [PRODUCT-SEO] PDP se nikalte hi product meta/schema hata dein */
+  if (id !== "productPage"){ if (typeof hideFloatVideo === "function") hideFloatVideo(); stopLiveTicker(); clearProductSeo(); if (id === "cartPage" || id === "checkoutPage" || id === "successPage") resetStoreTitle(); } /* [PRODUCT-SEO] PDP se nikalte hi product meta/schema hata dein */
   PAGE_IDS.forEach(pid => { document.getElementById(pid).hidden = pid !== id; }); /* V3.12 FIX F5: PDP par transparent header ke peeche koi hero nahi — white-on-white. lux-pdp class se header ko solid white + dark text milta hai (CSS). Collection page par bhi koi hero nahi, is liye wahi class wahan bhi lagti hai. */ document.body.classList.toggle("lux-pdp", id === "productPage" || id === "collectionPage" || id === "customPage" || id === "policyPage" || id === "cartPage" || id === "checkoutPage" || id === "successPage"); /* [CATEGORY-STEP3] (2026-12-10): category menu bar sirf home + cart par — product + checkout par #catNav chhupa dein. Har view change yahin se guzarta hai (in-app, back/forward, direct load, refresh), is liye ek hi jagah kaafi hai. */ document.body.classList.toggle("no-catnav", id === "productPage" || id === "checkoutPage");
   if (id !== "homeView") window.scrollTo({ top: 0 });
   if (typeof updatePdpSticky === "function") updatePdpSticky();
@@ -2101,6 +2101,7 @@ function dateText(days){
 }
 function openProduct(id, push){
   const p = findP(id); if (!p) return;
+  if (typeof showFloatVideo === "function") showFloatVideo(p);
   pdpId = id; pdpQty = 1;
   applyProductSeo(p); /* [PRODUCT-SEO] title + meta + og + JSON-LD */
 
@@ -3610,4 +3611,26 @@ function funnelRoute(){
   var f = findFunnel(slug);
   if (!f) return false;
   return openFunnel(f);
+}
+
+/* [PRODUCT-VIDEO] Floating video bottom-left, sirf product page par (funnel par nahi). */
+function hideFloatVideo(){ var el=document.getElementById("pdpFloatVideo"); if(el){ var v=el.querySelector("video"); if(v){ v.pause(); v.removeAttribute("src"); v.load(); } el.remove(); } }
+function showFloatVideo(p){
+  hideFloatVideo();
+  var url = p && p.options && typeof p.options.video_url === "string" ? p.options.video_url.trim() : "";
+  if (!url || !/^https?:\/\//i.test(url)) return;
+  var box=document.createElement("div"); box.id="pdpFloatVideo";
+  box.style.cssText="position:fixed;left:12px;bottom:84px;width:104px;aspect-ratio:9/16;max-height:190px;z-index:60;border-radius:14px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.35);background:#000;cursor:pointer";
+  var v=document.createElement("video"); v.src=url; v.muted=true; v.loop=true; v.playsInline=true; v.autoplay=true; v.preload="metadata";
+  v.style.cssText="width:100%;height:100%;object-fit:cover;display:block";
+  var close=document.createElement("button"); close.type="button"; close.textContent="✕"; close.setAttribute("aria-label","Video band karein");
+  close.style.cssText="position:absolute;top:4px;right:4px;width:24px;height:24px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:13px;line-height:1;cursor:pointer;z-index:2";
+  close.onclick=function(e){ e.stopPropagation(); hideFloatVideo(); };
+  box.onclick=function(){
+    if (box.dataset.big){ box.dataset.big=""; box.style.width="104px"; v.muted=true; }
+    else { box.dataset.big="1"; box.style.width="min(78vw,320px)"; v.muted=false; }
+    v.play().catch(function(){});
+  };
+  box.appendChild(v); box.appendChild(close); document.body.appendChild(box);
+  v.play().catch(function(){});
 }

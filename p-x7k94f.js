@@ -1536,7 +1536,7 @@ function prodCard(p){
     <p class="hint" data-discount-warn hidden style="color:#b45309">⚠️ Discount % likha hai lekin price kam nahi hua (old price nahi likha, ya price old price se kam nahi) — checkout par yehi price charge hoga, badge sirf % dikhayega.</p>
      <div class="row2"> <div><label>👗 Sizes (comma se alag — khaali = size nahi dikhega)</label><input data-f="sizes" value="${esc(sizesStr(p))}" placeholder="S, M, L, XL"></div> <div><label>🎨 Colors (naam + hex — khaali = color nahi dikhega)</label><input data-f="colors" value="${esc(colorsStr(p))}" placeholder="Maroon #7F1D1D, Green #0B3D2E"></div> </div> <p class="hint">Sizes/colors sirf is product ke liye hain — product page par pills/swatches banenge. Content tab se sizes ya colors poore store ke liye band bhi kiye ja sakte hain.</p> <div class="row2"> <div><label>🧵 Fabric (kapra — jaise Lawn, Chiffon)</label><input data-f="fabric" value="${esc(p.fabric || "")}" placeholder="Lawn"></div> </div> <label>📷 Product images upload (ek saath kai select karein)</label><input data-file="imgfile" type="file" accept="image/*" multiple>
     <p class="upload-msg" data-upload-msg>Files select karein to Save dabane par upload hongi. 1 file ho to sirf main image badlegi; 2 ya zyada hon to yehi poori image set ban jayegi (pehli main, baaki gallery). Koi file na ho to neeche wala URL use hoga.</p>
-    <label>Ya image URL paste karein</label><input data-f="img" value="${esc(p.img||"")}" placeholder="https://…">
+    <label>🎬 Product video upload (product page par floating chalegi)</label><input data-file="videofile" type="file" accept="video/mp4,video/webm,video/quicktime"><p class="hint">Video select karein to Save par upload hogi (MP4/WebM, 20 MB tak). Khaali chor dein to neeche wala video link use hoga. Dono khaali hon to video nahi dikhegi.</p><label>Ya video link paste karein</label><input data-f="video_url" value="${esc((p.options && p.options.video_url) || "")}" placeholder="https://…mp4"><label>Ya image URL paste karein</label><input data-f="img" value="${esc(p.img||"")}" placeholder="https://…">
     <label>🖼️ Extra images (card par swipe hongi — V3.6 gallery)</label><div data-gallery-wrap>${galleryInputs(p)}</div><p class="hint">Extra image ho to product card par image swipe hogi (dots + auto-rotate) — FunBug ke bestseller cards ki tarah. Khaali chor dein to sirf main image dikhegi.</p>
     <label>↕️ Images ki tartib (pehli = main)</label><div class="img-order" data-img-order style="display:flex;gap:8px;flex-wrap:wrap"></div>
     <p class="hint">Desktop par image ko drag karke aage-peeche karein, mobile par ▲▼ buttons dabayein; kisi image ko hatane ke liye us par ✕ dabayein — Save par pakki hogi (Storage se bhi delete ho jayegi). Pehli image main hogi, baaki gallery mein swipe hongi.</p><label>Description</label><textarea data-f="desc" rows="6">${esc(p.desc||"")}</textarea>
@@ -1754,6 +1754,26 @@ function bindProdCards(wrap){
         return;
       }
     }
+    let videoUrl = get("video_url").trim();
+    const vFileEl = card.querySelector('[data-file="videofile"]');
+    const vFile = vFileEl && vFileEl.files && vFileEl.files[0];
+    if (vFile){
+      try {
+        if (vFile.size > 20 * 1024 * 1024) throw new Error("Video 20 MB se bari hai — chhoti video use karein.");
+        setUploadMsg(msg, "Video upload ho rahi hai…");
+        const ext = (vFile.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
+        const vpath = `products/${b.dataset.save}/video-${Date.now()}.${ext}`;
+        const { error: vErr } = await sb.storage.from("product-images").upload(vpath, vFile, { upsert: true, contentType: vFile.type || "video/mp4" });
+        if (vErr) throw vErr;
+        videoUrl = sb.storage.from("product-images").getPublicUrl(vpath).data.publicUrl;
+        card.querySelector('[data-f="video_url"]').value = videoUrl;
+      } catch (e) {
+        setUploadMsg(msg, "Video upload fail: " + e.message, "err");
+        showToast("Video upload fail — product save nahi kiya gaya: " + e.message, "err");
+        b.disabled = false; b.textContent = oldLabel;
+        return;
+      }
+    }
     const discountRaw = get("discount_pct").trim();
     const discountNum = discountRaw === "" ? 0 : parseInt(discountRaw);
      const ilRaw = get("items_left").trim();
@@ -1775,7 +1795,7 @@ function bindProdCards(wrap){
       discount_pct: (!discountNum || discountNum <= 0) ? null : Math.min(90, Math.round(discountNum)),
       active: get("active") === "true",
       img: imageUrl, gallery: Array.from(card.querySelectorAll('[data-gallery-wrap] input')).map(el => el.value.trim()).filter(Boolean),
-      desc: get("desc").trim(), fabric: get("fabric").trim() || null, options: { sizes: parseSizes(get("sizes")), colors: parseColors(get("colors")), items_left: ilNum, stock_qty: sqNum },
+      desc: get("desc").trim(), fabric: get("fabric").trim() || null, options: { sizes: parseSizes(get("sizes")), colors: parseColors(get("colors")), items_left: ilNum, stock_qty: sqNum, video_url: videoUrl || null },
       seo_title: cleanSeoText(get("seo_title"), 70), seo_description: cleanSeoText(get("seo_description"), 200), seo_noindex: !!card.querySelector('[data-f="seo_noindex"]').checked,
     };
     const { error } = await sb.from("products").update(payload).eq("id", +b.dataset.save).eq("store_id", STORE_ID);
