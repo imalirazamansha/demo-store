@@ -1192,6 +1192,7 @@ async function loadProducts(){
   renderLowStock();
   refreshCatList();
   renderProductsList();
+  if (typeof refreshFunnelProductOptions === "function") refreshFunnelProductOptions();
   /* Edit form khula ho to usay fresh data se dobara bhar dein (save ke baad). */
   if (EDITING_PRODUCT_ID != null){
     const p = PRODUCTS_CACHE.find(x => x.id === EDITING_PRODUCT_ID);
@@ -4487,7 +4488,7 @@ function funnelRowHtml(f){
   f = f || {};
   const slug = escAttr(f.slug || "");
   const link = slug ? ("index.html?store=" + encodeURIComponent(STORE_SLUG || "shopnest") + "&funnel=" + encodeURIComponent(slug)) : "";
-  const prodOpts = (typeof PRODUCTS !== "undefined" ? PRODUCTS : []).map(function(p){ return '<option value="' + p.id + '"' + (Number(f.productId) === Number(p.id) ? " selected" : "") + '>' + escAttr(p.name) + '</option>'; }).join("");
+  const prodOpts = (typeof PRODUCTS_CACHE !== "undefined" ? PRODUCTS_CACHE : []).map(function(p){ return '<option value="' + p.id + '"' + (Number(f.productId) === Number(p.id) ? " selected" : "") + '>' + escAttr(p.name) + '</option>'; }).join("");
   return `<div class="cnt-row" data-funnel-row>
     <label style="font-size:13px;color:var(--muted)">Product chunein (qeemat isi product ki lagegi)</label>
     <select data-f="productId"><option value="0">— Product chunein —</option>${prodOpts}</select>
@@ -4552,4 +4553,12 @@ function readFunnelPages(){
     out.push({ slug: slug, productId: Number(get("productId")) || 0, productSlug: "", headline: get("headline"), sub: get("sub"), img: get("img"), oldPrice: Number(get("oldPrice")) || 0, desc: get("desc").slice(0, 2000), benefits: get("benefits").slice(0, 3000), steps: get("steps").slice(0, 2000), faqs: get("faqs").slice(0, 4000), active: actEl ? actEl.checked : true });
   });
   return out.slice(0, 20);
+}
+
+function refreshFunnelProductOptions(){
+  document.querySelectorAll('[data-funnel-row] select[data-f="productId"]').forEach(function(sel){
+    const cur = sel.value;
+    sel.innerHTML = '<option value="0">— Product chunein —</option>' + (PRODUCTS_CACHE||[]).map(function(p){ return '<option value="' + p.id + '">' + escAttr(p.name) + '</option>'; }).join("");
+    if (cur && cur !== "0") sel.value = cur;
+  });
 }
