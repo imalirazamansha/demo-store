@@ -3627,10 +3627,16 @@ function showFloatVideo(p){
   close.style.cssText="position:absolute;top:4px;right:4px;width:24px;height:24px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:13px;line-height:1;cursor:pointer;z-index:2";
   close.onclick=function(e){ e.stopPropagation(); hideFloatVideo(); };
   box.onclick=function(){
-    if (box.dataset.big){ box.dataset.big=""; box.style.width="104px"; box.style.maxHeight="190px"; v.muted=true; }
-    else { box.dataset.big="1"; box.style.width="min(78vw,320px)"; box.style.maxHeight="78vh"; v.muted=false; }
+    if (box.dataset.big){ box.dataset.big=""; box.style.width=(v.videoWidth>v.videoHeight)?"160px":"104px"; box.style.maxHeight="190px"; v.muted=true; }
+    else { box.dataset.big="1"; box.style.width=(v.videoWidth>v.videoHeight)?"min(92vw,560px)":"min(78vw,320px)"; box.style.maxHeight="78vh"; v.muted=false; }
     v.play().catch(function(){});
   };
+  v.addEventListener("loadedmetadata", function(){
+    if (v.videoWidth && v.videoHeight){
+      box.style.aspectRatio = v.videoWidth + "/" + v.videoHeight;
+      if (v.videoWidth > v.videoHeight && !box.dataset.big) box.style.width = "160px";
+    }
+  });
   box.appendChild(v); box.appendChild(close); document.body.appendChild(box);
   v.play().catch(function(){});
 }
