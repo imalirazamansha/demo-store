@@ -3637,6 +3637,12 @@ function showFloatVideo(p){
       if (v.videoWidth > v.videoHeight && !box.dataset.big) box.style.width = "160px";
     }
   });
+  box.style.touchAction="none";
+  var drag=null;
+  box.addEventListener("pointerdown",function(e){ if(e.target===close) return; var r=box.getBoundingClientRect(); drag={x:e.clientX-r.left,y:e.clientY-r.top,moved:false}; try{box.setPointerCapture(e.pointerId);}catch(err){} });
+  box.addEventListener("pointermove",function(e){ if(!drag) return; var nx=e.clientX-drag.x, ny=e.clientY-drag.y; if(Math.abs(nx-box.getBoundingClientRect().left)>4||Math.abs(ny-box.getBoundingClientRect().top)>4) drag.moved=true; if(drag.moved){ box.style.left=Math.max(0,Math.min(window.innerWidth-box.offsetWidth,nx))+"px"; box.style.top=Math.max(0,Math.min(window.innerHeight-box.offsetHeight,ny))+"px"; box.style.bottom="auto"; } });
+  box.addEventListener("pointerup",function(){ if(drag&&drag.moved){ box.dataset.dragged="1"; setTimeout(function(){box.dataset.dragged="";},50); } drag=null; });
+  var __oc=box.onclick; box.onclick=function(e){ if(box.dataset.dragged) return; __oc(e); };
   box.appendChild(v); box.appendChild(close); document.body.appendChild(box);
   v.play().catch(function(){});
 }
@@ -3670,3 +3676,6 @@ async function refreshCouponVisibility(){
   try{ var r=await sb.rpc("has_active_coupon", STORE_ID?{p_store:STORE_ID}:{}); box.hidden = !(r && r.data===true); }
   catch(e){ box.hidden=true; }
 }
+
+/* [COMPACT-FIX4] WhatsApp float sirf product page par hide */
+setInterval(function(){ var wa=document.getElementById("waFloat"), pp=document.getElementById("productPage"); if(wa&&pp) wa.style.display = pp.hidden ? "" : "none"; },400);
