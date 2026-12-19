@@ -3627,8 +3627,8 @@ function showFloatVideo(p){
   close.style.cssText="position:absolute;top:4px;right:4px;width:24px;height:24px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:13px;line-height:1;cursor:pointer;z-index:2";
   close.onclick=function(e){ e.stopPropagation(); hideFloatVideo(); };
   box.onclick=function(){
-    if (box.dataset.big){ box.dataset.big=""; box.style.width="104px"; v.muted=true; }
-    else { box.dataset.big="1"; box.style.width="min(78vw,320px)"; v.muted=false; }
+    if (box.dataset.big){ box.dataset.big=""; box.style.width="104px"; box.style.maxHeight="190px"; v.muted=true; }
+    else { box.dataset.big="1"; box.style.width="min(78vw,320px)"; box.style.maxHeight="78vh"; v.muted=false; }
     v.play().catch(function(){});
   };
   box.appendChild(v); box.appendChild(close); document.body.appendChild(box);
