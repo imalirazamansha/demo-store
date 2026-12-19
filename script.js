@@ -3678,4 +3678,4 @@ async function refreshCouponVisibility(){
 }
 
 /* [COMPACT-FIX4] WhatsApp float sirf product page par hide */
-setInterval(function(){ var wa=document.getElementById("waFloat"), pp=document.getElementById("productPage"); if(wa&&pp) wa.style.display = pp.hidden ? "" : "none"; },400);
+setInterval(function(){ var wa=document.getElementById("waFloat"), pp=document.getElementById("productPage"); var cp=document.getElementById("checkoutPage"); if(wa&&pp) wa.style.display = (!pp.hidden || (cp&&!cp.hidden)) ? "none" : ""; },400);
