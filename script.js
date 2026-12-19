@@ -2152,7 +2152,7 @@ function openProduct(id, push){
            }
       }
    }
-  $("#pdpFee").innerHTML = `${delivText(p)} <span class="pdp-fee-days">• 3–5 working days</span>`;
+  $("#pdpFee").innerHTML = ""; $("#pdpFee").hidden = true; { const rEl=$("#pdpRating"); if(rEl && !feeOf(p)) rEl.innerHTML += ' <span class="pdp-free-del">🚚 FREE Delivery</span>'; }
   /* Stock indicator (products.stock field se). */
   const stockEl = $("#pdpStock");
   if (stockEl){
@@ -2557,7 +2557,7 @@ function renderCheckoutFields(){
   }).join("");
   wrap.hidden = fields.length === 0;
 }
-function showCheckoutPage(push){ renderCheckoutFields(); renderCheckoutSummary(); if (push !== false){ __saveHomeScroll(); var _cs = { view: "checkout", source: (checkoutState && checkoutState.source) || "cart", pdp: null }; if (_cs.source === "buynow" && checkoutState && checkoutState.entries && checkoutState.entries.length){ try { _cs.pdp = parseCartKey(checkoutState.entries[0][0]).id; } catch (e) {} } __pushViewState(_cs); } showPage("checkoutPage"); metaInitiateCheckout(); /* V5 Phase 5: Meta InitiateCheckout. */ }
+function showCheckoutPage(push){ if(typeof refreshCouponVisibility==="function") refreshCouponVisibility(); renderCheckoutFields(); renderCheckoutSummary(); if (push !== false){ __saveHomeScroll(); var _cs = { view: "checkout", source: (checkoutState && checkoutState.source) || "cart", pdp: null }; if (_cs.source === "buynow" && checkoutState && checkoutState.entries && checkoutState.entries.length){ try { _cs.pdp = parseCartKey(checkoutState.entries[0][0]).id; } catch (e) {} } __pushViewState(_cs); } showPage("checkoutPage"); metaInitiateCheckout(); /* V5 Phase 5: Meta InitiateCheckout. */ }
 function buyNow(id, qty, variant){
   if (!findP(id)) return;
   checkoutState = { source: "buynow", entries: [[cartKey(id, variant), qty]] };
@@ -2765,7 +2765,7 @@ $("#checkoutForm").onsubmit = async e => {
       p_customer_name: String(f.get("name") || "").trim(),
       p_phone: String(f.get("phone") || "").trim(),
       p_city: String(f.get("city") || "").trim(),
-      p_address: String(f.get("address") || "").trim(),
+      p_address: (String(f.get("address") || "").trim() + (String(f.get("landmark") || "").trim() ? " | Nearest Famous Place: " + String(f.get("landmark")).trim() : "")),
       p_lines: lines,
       p_coupon_code: appliedCoupon ? appliedCoupon.code : null,
       p_idempotency_key: idemKey,
@@ -3639,4 +3639,34 @@ function showFloatVideo(p){
   });
   box.appendChild(v); box.appendChild(close); document.body.appendChild(box);
   v.play().catch(function(){});
+}
+
+/* [COMPACT-2026-12-20] arrows, cart popup, coupon visibility */
+(function(){
+  var prev=document.getElementById("pdpPrev"), next=document.getElementById("pdpNext");
+  if(prev) prev.onclick=function(){ pdpGalShow(pdpGalIdx-1); pdpGalStart(); };
+  if(next) next.onclick=function(){ pdpGalShow(pdpGalIdx+1); pdpGalStart(); };
+})();
+function showCartPopup(p,qty){
+  var old=document.getElementById("cartPopup"); if(old) old.remove();
+  var total=cartSubtotal();
+  var box=document.createElement("div"); box.id="cartPopup";
+  box.innerHTML='<div class="cp-sheet"><div class="cp-handle"></div>'+
+   '<div class="cp-head"><div class="cp-tick">✓</div><div><b>Added to Cart</b><div style="font-size:12px;color:#5b6b7c">'+esc(p.name)+'</div></div><div style="margin-left:auto;font-weight:800">'+fmt(Number(p.price)*qty)+'</div></div>'+
+   '<div class="cp-row"><span>Delivery</span><b style="color:#00A67E">FREE</b></div>'+
+   '<div class="cp-total"><span>Total</span><span>'+fmt(total)+'</span></div>'+
+   '<button type="button" class="cp-order" id="cpOrderBtn">ORDER NOW - Cash on Delivery</button>'+
+   '<button type="button" class="cp-cont" id="cpContBtn">Continue Shopping</button>'+
+   '<div style="text-align:center;font-size:11.5px;color:#5b6b7c;margin-top:10px">Paisay parcel milne par dein • 3-5 din delivery</div></div>';
+  document.body.appendChild(box);
+  box.onclick=function(e){ if(e.target===box) box.remove(); };
+  document.getElementById("cpContBtn").onclick=function(){ box.remove(); };
+  document.getElementById("cpOrderBtn").onclick=function(){ box.remove(); checkoutState={source:"cart",entries:cartEntries()}; showCheckoutPage(); };
+}
+var __origAddToCart = addToCart;
+addToCart = function(id,qty,variant){ __origAddToCart(id,qty,variant); var p=findP(id); if(p && !document.getElementById("productPage").hidden) showCartPopup(p,qty); };
+async function refreshCouponVisibility(){
+  var box=document.getElementById("couponBox"); if(!box) return;
+  try{ var r=await sb.rpc("has_active_coupon", STORE_ID?{p_store:STORE_ID}:{}); box.hidden = !(r && r.data===true); }
+  catch(e){ box.hidden=true; }
 }
