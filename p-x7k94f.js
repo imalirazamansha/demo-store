@@ -1762,7 +1762,7 @@ function bindProdCards(wrap){
         if (vFile.size > 20 * 1024 * 1024) throw new Error("Video 20 MB se bari hai — chhoti video use karein.");
         setUploadMsg(msg, "Video upload ho rahi hai…");
         const ext = (vFile.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
-        const vpath = `products/${b.dataset.save}/video-${Date.now()}.${ext}`;
+        const vpath = `${STORE_ID}/products/${b.dataset.save}/video-${Date.now()}.${ext}`;
         const { error: vErr } = await sb.storage.from("product-images").upload(vpath, vFile, { upsert: true, contentType: vFile.type || "video/mp4" });
         if (vErr) throw vErr;
         videoUrl = sb.storage.from("product-images").getPublicUrl(vpath).data.publicUrl;
