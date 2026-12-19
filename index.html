@@ -480,6 +480,18 @@ body.funnel-open header,body.funnel-open footer,body.funnel-open #catNav,body.fu
 .pdp-btn-row .btn{border-radius:12px!important;white-space:nowrap}
 .pdp-btn-row #pdpAdd{font-size:12px!important;padding-left:4px!important;padding-right:4px!important}
 </style>
+
+<style>
+/* [COMPACT-FIX3] */
+@media(max-width:820px){
+ .pdp-imgwrap{height:auto!important;aspect-ratio:1/1!important}
+ .pdp-imgwrap img{height:100%!important;width:100%!important;aspect-ratio:auto!important;object-fit:cover!important}
+}
+#cartPopup .cp-tick{background:var(--primary,#0B1F3A)!important}
+#cartPopup .cp-order{background:var(--accent,#FF6A00)!important}
+#cartPopup .cp-sheet{position:relative}
+#cartPopup .cp-x{position:absolute;top:10px;right:12px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(11,31,58,.08);color:#0B1F3A;font-size:16px;cursor:pointer;display:grid;place-items:center}
+</style>
 <section id="funnelPage" class="page" hidden></section>
 <section id="productPage" class="page wrap" hidden>
   <nav class="breadcrumbs" aria-label="Breadcrumb"><button type="button" id="crumbHome">Home</button><span>›</span><button type="button" id="pdpCrumbCat">Category</button><span>›</span><strong id="pdpCrumbName">Product</strong></nav>
@@ -579,7 +591,7 @@ body.funnel-open header,body.funnel-open footer,body.funnel-open #catNav,body.fu
       <button class="btn primary big" type="submit" id="placeOrderBtn"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg> PLACE ORDER</button>
       <p class="form-error" id="checkoutError"></p>
       <p class="center"><button class="btn outline" id="idemRetryBtn" type="button" hidden>Dobara try karein</button></p>
-      <p class="muted center"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg> Aapki details sirf delivery ke liye istemal hongi.</p>
+      <p class="muted center"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg> Your details are used only for delivery.</p>
     </form>
     <aside class="co-box summary-panel">
       <h2><svg class="ic" aria-hidden="true"><use href="#i-receipt"/></svg> Order Summary</h2>
@@ -598,7 +610,7 @@ body.funnel-open header,body.funnel-open footer,body.funnel-open #catNav,body.fu
       <div class="co-row total"><span>Total</span><strong id="coTotal">Rs.0</strong></div>
     </aside>
   </div>
-  <p class="page-intro">Apni details dein — hum call karke order confirm karein ge. Payment Cash on Delivery hai: pehle product, phir payment.</p>
+  <p class="page-intro">Please enter your details. We will call to confirm your order before dispatch.</p>
 </section>
 
 <!-- SUCCESS PAGE -->
@@ -655,5 +667,5 @@ body.funnel-open header,body.funnel-open footer,body.funnel-open #catNav,body.fu
 <script src="/themes.js?v=clsfix1"></script>
      <script src="/themes-v4.js?v=bf47blogfields"></script>
 
-<script src="/script.js?v=compact2"></script> </body>
+<script src="/script.js?v=compact3"></script> </body>
 </html>

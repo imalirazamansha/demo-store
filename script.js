@@ -3651,8 +3651,8 @@ function showCartPopup(p,qty){
   var old=document.getElementById("cartPopup"); if(old) old.remove();
   var total=cartSubtotal();
   var box=document.createElement("div"); box.id="cartPopup";
-  box.innerHTML='<div class="cp-sheet"><div class="cp-handle"></div>'+
-   '<div class="cp-head"><div class="cp-tick">✓</div><div><b>Added to Cart</b><div style="font-size:12px;color:#5b6b7c">'+esc(p.name)+'</div></div><div style="margin-left:auto;font-weight:800">'+fmt(Number(p.price)*qty)+'</div></div>'+
+  box.innerHTML='<div class="cp-sheet"><button type="button" class="cp-x" id="cpCloseBtn" aria-label="Close">✕</button><div class="cp-handle"></div>'+
+   '<div class="cp-head"><div class="cp-tick"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div><div><b>Added to Cart</b><div style="font-size:12px;color:#5b6b7c">'+esc(p.name)+'</div></div><div style="margin-left:auto;font-weight:800">'+fmt(Number(p.price)*qty)+'</div></div>'+
    '<div class="cp-row"><span>Delivery</span><b style="color:#00A67E">FREE</b></div>'+
    '<div class="cp-total"><span>Total</span><span>'+fmt(total)+'</span></div>'+
    '<button type="button" class="cp-order" id="cpOrderBtn">ORDER NOW - Cash on Delivery</button>'+
@@ -3660,7 +3660,7 @@ function showCartPopup(p,qty){
    '<div style="text-align:center;font-size:11.5px;color:#5b6b7c;margin-top:10px">Paisay parcel milne par dein • 3-5 din delivery</div></div>';
   document.body.appendChild(box);
   box.onclick=function(e){ if(e.target===box) box.remove(); };
-  document.getElementById("cpContBtn").onclick=function(){ box.remove(); };
+  document.getElementById("cpContBtn").onclick=function(){ box.remove(); }; var cx=document.getElementById("cpCloseBtn"); if(cx) cx.onclick=function(){ box.remove(); };
   document.getElementById("cpOrderBtn").onclick=function(){ box.remove(); checkoutState={source:"cart",entries:cartEntries()}; showCheckoutPage(); };
 }
 var __origAddToCart = addToCart;
