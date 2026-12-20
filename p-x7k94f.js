@@ -833,7 +833,7 @@ function renderOrders(){
     if (d.indexOf("0") === 0) d = "92" + d.slice(1);
     if (!d){ showToast("Customer ka phone number nahi hai.", "err"); return; }
     const nl = String.fromCharCode(10);
-    const msg = ["Assalam o Alaikum " + (o.customer_name || "") + "!", (STORE_NAME || "Store") + " se aap ka order #" + o.id + " mila hai.", "Total (COD): " + fmt(o.total), "Baraye meharbani order confirm kar dein. Shukriya!"].join(nl);
+    const msg = ["Assalam o Alaikum " + (o.customer_name || "") + "!", (STORE_NAME || "Store") + " se aap ka order #" + o.id + " mila hai.", "Total (COD): " + fmt(o.total), (typeof acProductLinks === "function" ? acProductLinks(o.items) : ""), "Baraye meharbani order confirm kar dein. Shukriya!"].filter(Boolean).join(nl);
     window.open("https://wa.me/" + d + "?text=" + encodeURIComponent(msg), "_blank");
   });
   wrap.querySelectorAll("[data-status]").forEach(sel => sel.onchange = async () => {
@@ -4304,6 +4304,8 @@ async function loadAbandonedCarts(){
       + "<strong>" + esc(fmt(c.total)) + '</strong> <span style="color:var(--muted);font-size:13px">(delivery alag)</span> '
       + '<span style="font-size:14px">' + esc(c.phone) + "</span><br>"
       + '<button class="btn small" data-ac-wa="' + c.id + '" type="button">💬 WhatsApp karein</button> '
+      + (c.status === "open" ? '<button class="btn small" data-ac-order="' + c.id + '" type="button">🧾 Order Banaein</button> ' : "")
+      + '<div id="acOrderForm' + c.id + '"></div>'
       + (c.status === "open" ? '<button class="btn small ghost" data-ac-dismiss="' + c.id + '" type="button">Band karein</button> ' : "")
       + '<button class="btn small danger" data-ac-delete="' + c.id + '" type="button">Delete</button>'
       + "</div>";
@@ -4316,8 +4318,15 @@ async function loadAbandonedCarts(){
       var msg = ["Assalam o Alaikum " + (c.name || "") + "!",
         "Aap ka order adhoora reh gaya tha: " + acItemsText(c.items) + ".",
         "Total (COD): " + fmt(c.total) + " (delivery alag).",
-        "Kya aap order confirm karna chahenge? Hum Cash on Delivery par bhej dein ge. Shukriya!"].join(nl);
+        acProductLinks(c.items),
+        "Kya aap order confirm karna chahenge? Hum Cash on Delivery par bhej dein ge. Shukriya!"].filter(Boolean).join(nl);
       window.open("https://wa.me/" + c.phone + "?text=" + encodeURIComponent(msg), "_blank");
+    };
+  });
+  wrap.querySelectorAll("[data-ac-order]").forEach(function(b){
+    b.onclick = function(){
+      var c = ABANDONED_CACHE.find(function(x){ return x.id === +b.dataset.acOrder; });
+      if (c) acOrderForm(c);
     };
   });
   wrap.querySelectorAll("[data-ac-dismiss]").forEach(function(b){
