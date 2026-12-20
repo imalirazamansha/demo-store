@@ -4274,6 +4274,54 @@ async function acUpdateBadge(){
     badge.hidden = n < 1;
   } catch (e) {}
 }
+function acProductLinks(items){
+  if (!Array.isArray(items) || !items.length) return "";
+  var links = items.map(function(l){
+    var prod = (typeof PRODUCTS_CACHE !== "undefined" ? PRODUCTS_CACHE : []).find(function(x){ return x.id === l.id; });
+    var slug = (prod && prod.slug) || l.slug || "";
+    return slug ? (location.origin + "/" + slug) : "";
+  }).filter(Boolean);
+  return links.length ? ("Product link: " + links.join(" ")) : "";
+}
+function acOrderForm(c){
+  var box = document.getElementById("acOrderForm" + c.id);
+  if (!box) return;
+  if (box.innerHTML){ box.innerHTML = ""; return; }
+  var lines = (c.items || []).map(function(l, i){
+    return '<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><span style="flex:1">' + esc(l.name || ("Product #" + l.id)) + (l.size || l.color ? " (" + esc([l.size,l.color].filter(Boolean).join(" / ")) + ")" : "") + '</span><label>Qty <input type="number" min="1" value="' + (l.qty || 1) + '" data-ac-qty="' + i + '" style="width:64px"></label></div>';
+  }).join("");
+  box.innerHTML = '<div style="border-top:1px dashed var(--border,#e5e7eb);margin-top:10px;padding-top:10px">'
+    + '<label style="display:block;margin:4px 0">Naam <input data-ac-f="name" value="' + esc(c.name || "") + '" style="width:100%"></label>'
+    + '<label style="display:block;margin:4px 0">Mobile <input data-ac-f="phone" value="' + esc(c.phone || "") + '" style="width:100%"></label>'
+    + '<label style="display:block;margin:4px 0">City <input data-ac-f="city" value="' + esc(c.city || "") + '" style="width:100%"></label>'
+    + '<label style="display:block;margin:4px 0">Address <input data-ac-f="address" value="" placeholder="Customer se poochh kar likhein" style="width:100%"></label>'
+    + lines
+    + '<button class="btn small" data-ac-confirm="' + c.id + '" type="button">Order Confirm Karein</button>'
+    + ' <span data-ac-msg style="font-size:13px"></span></div>';
+  box.querySelector("[data-ac-confirm]").onclick = async function(){
+    var msg = box.querySelector("[data-ac-msg]");
+    var get = function(k){ return box.querySelector('[data-ac-f="' + k + '"]').value.trim(); };
+    var name = get("name"), phone = get("phone"), city = get("city"), address = get("address");
+    if (!name || !phone || !city || !address){ msg.textContent = "Naam, mobile, city aur address lazmi hain."; return; }
+    var orderLines = (c.items || []).map(function(l, i){
+      var q = parseInt(box.querySelector('[data-ac-qty="' + i + '"]').value, 10) || 1;
+      var line = { id: l.id, qty: q };
+      if (l.size) line.size = l.size;
+      if (l.color) line.color = l.color;
+      return line;
+    });
+    msg.textContent = "Order ban raha hai...";
+    var res = await sb.rpc("create_order", {
+      p_store_id: STORE_ID, p_customer_name: name, p_phone: phone, p_city: city,
+      p_address: address, p_lines: orderLines, p_coupon_code: null,
+      p_idempotency_key: "ac-" + c.id + "-" + Date.now(), p_custom_fields: null
+    });
+    if (res.error){ msg.textContent = "Order nahi bana: " + res.error.message; return; }
+    await sb.from("abandoned_carts").update({ status: "recovered" }).eq("id", c.id).eq("store_id", STORE_ID);
+    showToast("Order ban gaya, Orders tab mein hai.", "ok");
+    loadAbandonedCarts();
+  };
+}
 async function loadAbandonedCarts(){
   var wrap = document.getElementById("abandonedWrap");
   if (!wrap || !STORE_ID) return;
