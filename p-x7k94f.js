@@ -4312,7 +4312,7 @@ async function loadAbandonedCarts(){
   }).join("");
   wrap.querySelectorAll("[data-ac-wa]").forEach(function(b){
     b.onclick = function(){
-      var c = ABANDONED_CACHE.find(function(x){ return x.id === +b.dataset.acWa; });
+      var c = ABANDONED_CACHE.find(function(x){ return String(x.id) === b.dataset.acWa; });
       if (!c) return;
       var nl = String.fromCharCode(10);
       var msg = ["Assalam o Alaikum " + (c.name || "") + "!",
@@ -4325,14 +4325,14 @@ async function loadAbandonedCarts(){
   });
   wrap.querySelectorAll("[data-ac-order]").forEach(function(b){
     b.onclick = function(){
-      var c = ABANDONED_CACHE.find(function(x){ return x.id === +b.dataset.acOrder; });
+      var c = ABANDONED_CACHE.find(function(x){ return String(x.id) === b.dataset.acOrder; });
       if (c) acOrderForm(c);
     };
   });
   wrap.querySelectorAll("[data-ac-dismiss]").forEach(function(b){
     b.onclick = async function(){
       var res2 = await sb.from("abandoned_carts").update({ status: "dismissed" })
-        .eq("id", +b.dataset.acDismiss).eq("store_id", STORE_ID);
+        .eq("id", b.dataset.acDismiss).eq("store_id", STORE_ID);
       if (res2.error) showToast("Band nahi ho saka: " + res2.error.message, "err");
       else { showToast("✅ Entry band kar di.", "ok"); loadAbandonedCarts(); }
     };
@@ -4340,7 +4340,7 @@ async function loadAbandonedCarts(){
   wrap.querySelectorAll("[data-ac-delete]").forEach(function(b){
     b.onclick = async function(){
       var res3 = await sb.from("abandoned_carts").delete()
-        .eq("id", +b.dataset.acDelete).eq("store_id", STORE_ID);
+        .eq("id", b.dataset.acDelete).eq("store_id", STORE_ID);
       if (res3.error) showToast("Delete nahi ho saka (sirf owner/admin delete kar sakta hai): " + res3.error.message, "err");
       else { showToast("✅ Entry delete ho gayi.", "ok"); loadAbandonedCarts(); }
     };
