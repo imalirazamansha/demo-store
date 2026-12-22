@@ -4277,8 +4277,8 @@ async function acUpdateBadge(){
 function acProductLinks(items){
   if (!Array.isArray(items) || !items.length) return "";
   var links = items.map(function(l){
-    var prod = (typeof PRODUCTS_CACHE !== "undefined" ? PRODUCTS_CACHE : []).find(function(x){ return x.id === l.id; });
-    var slug = (prod && prod.slug) || l.slug || "";
+    var prod = (typeof PRODUCTS_CACHE !== "undefined" ? PRODUCTS_CACHE : []).find(function(x){ return String(x.id) === String(l.id) || x.name === l.name; });
+    var slug = (prod && prod.slug) || l.slug || (l.name ? l.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") : "");
     return slug ? (location.origin + "/" + slug) : "";
   }).filter(Boolean);
   return links.length ? ("Product link: " + links.join(" ")) : "";
