@@ -833,7 +833,7 @@ function renderOrders(){
     if (d.indexOf("0") === 0) d = "92" + d.slice(1);
     if (!d){ showToast("Customer ka phone number nahi hai.", "err"); return; }
     const nl = String.fromCharCode(10);
-    const msg = ["Assalam o Alaikum " + (o.customer_name || "") + "!", (STORE_NAME || "Store") + " se aap ka order #" + o.id + " mila hai.", "Total (COD): " + fmt(o.total), (typeof acProductLinks === "function" ? acProductLinks(o.items) : ""), "Baraye meharbani order confirm kar dein. Shukriya!"].filter(Boolean).join(nl);
+    const msg = ["Assalam o Alaikum " + (o.customer_name || "") + "!", (STORE_NAME || "Store") + " se aap ka order #" + o.id + " mila hai: " + acItemsText(o.items) + ".", "Total (COD): " + fmt(o.total) + " (delivery Free).", "", "Order confirm karne ke liye reply karein: YES CONFIRM", "Agar koi tabdeeli hai to bata dein, hum theek kar dein ge.", "Shukriya!"].filter(Boolean).join(nl);
     window.open("https://wa.me/" + d + "?text=" + encodeURIComponent(msg), "_blank");
   });
   wrap.querySelectorAll("[data-status]").forEach(sel => sel.onchange = async () => {
@@ -4365,9 +4365,12 @@ async function loadAbandonedCarts(){
       var nl = String.fromCharCode(10);
       var msg = ["Assalam o Alaikum " + (c.name || "") + "!",
         "Aap ka order adhoora reh gaya tha: " + acItemsText(c.items) + ".",
-        "Total (COD): " + fmt(c.total) + " (delivery alag).",
+        "Total (COD): " + fmt(c.total) + " (delivery Free).",
+        "",
+        "Order mukammal karne ke liye apna naam, mobile number, sheher aur mukammal pata yahan bhej dein. Ya is page par ja kar order proper place kar dein:",
         acProductLinks(c.items),
-        "Kya aap order confirm karna chahenge? Hum Cash on Delivery par bhej dein ge. Shukriya!"].filter(Boolean).join(nl);
+        "",
+        "Cash on Delivery hai, paisay parcel milne par dene hain. Shukriya!"].filter(function(x){ return x !== null && x !== undefined && x !== ""; }).join(nl);
       window.open("https://wa.me/" + c.phone + "?text=" + encodeURIComponent(msg), "_blank");
     };
   });
