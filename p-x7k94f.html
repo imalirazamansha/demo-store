@@ -256,6 +256,135 @@
     .stat strong{font-size:20px}
     .ostat strong{font-size:17px}
   }
+
+/* V5 Expert (approved preview style, staging) */
+:root{--ink:#e8eaf0;--bg:#0b0d12;--panel:#11141b;--panel2:#151924;--muted:#8b91a3;--faint:#5c6274;--accent:#4f7cff;--accent-dark:#3a66e0;--accent-soft:rgba(79,124,255,.12);--good:#3fb97c;--warn:#d9a13b;--bad:#d95f5f;--line:rgba(255,255,255,.07);--red:#d95f5f;--radius:14px;--ease:cubic-bezier(.22,1,.36,1)}
+body{background:var(--bg);color:var(--ink);font-size:13.5px;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+body::before{content:'';position:fixed;top:-120px;right:-80px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle at 35% 35%,rgba(255,138,61,.35),rgba(255,90,31,.1) 55%,transparent 72%);filter:blur(8px);pointer-events:none;opacity:.5;animation:orbFloat 14s ease-in-out infinite alternate;z-index:0}
+@keyframes orbFloat{from{transform:translate(0,0)}to{transform:translate(-26px,20px)}}
+h1,h2,h3,h4{font-family:'Inter',system-ui,sans-serif;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
+.topbar{background:rgba(11,13,18,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:12px 20px;box-shadow:none}
+.topbar .brand{font-family:'Inter',sans-serif;font-weight:600;font-size:15px}.topbar .brand span{color:var(--accent)}
+.topbar a{color:var(--muted)}
+.card,.stat,.acard,.dash-box,.settings-box,.prod,.sec-row,.fld-row,.cnt-row,.sp-row,.modal-card2{background:var(--panel)!important;border:1px solid var(--line);border-radius:var(--radius);box-shadow:none;color:var(--ink)}
+.card{padding:20px;animation:viewIn .5s var(--ease) both}
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.btn{background:var(--accent);border-radius:8px;font-weight:600;transition:background .2s var(--ease),transform .15s var(--ease)}
+.btn:hover{background:var(--accent-dark)}.btn:active{transform:scale(.98)}
+.btn.ghost{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:var(--bad)}
+.stat{text-align:left;padding:20px}.stat strong{font-size:30px;font-weight:600;letter-spacing:-.03em;color:var(--ink)}
+.stat span,.acard span,.hint,.empty-note{color:var(--muted)}
+.acard{text-align:left;padding:16px}.acard strong{color:var(--ink);font-weight:600}
+.ostat{background:var(--panel2);border:1px solid var(--line);border-radius:12px}.ostat strong{color:var(--ink)}
+table{font-size:13px}table th{background:transparent;color:var(--faint);font-size:11px;letter-spacing:.06em}
+th,td{border-bottom:1px solid var(--line);padding:12px}
+tbody tr{transition:background .18s}tbody tr:hover{background:var(--panel2)}
+input,select,textarea{background:var(--panel2)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:8px!important}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#dashView{max-width:1440px;margin:0;padding:30px 36px 48px 252px;position:relative;z-index:1}
+.tabs{position:fixed;left:0;top:53px;bottom:0;width:216px;background:transparent;border-right:1px solid var(--line);flex-direction:column;flex-wrap:nowrap;gap:2px;padding:18px 14px;overflow-y:auto;z-index:9;margin:0}
+.tabs button{background:transparent;border:0;color:var(--muted);text-align:left;border-radius:8px;padding:7px 10px;font-weight:500;font-size:13.5px;display:flex;align-items:center;gap:10px;width:100%;transition:background .2s var(--ease),color .2s var(--ease)}
+.tabs button:hover{color:var(--ink);background:var(--panel2)}
+.tabs button.active{background:var(--panel2);color:var(--ink)}
+.tabs button.active svg{color:var(--accent)}
+.tabs #refreshBtn{margin-left:0!important;margin-top:14px;border:1px solid var(--line)}
+.pill{background:rgba(217,161,59,.14);color:var(--warn);font-weight:600}
+.pill.green{background:rgba(63,185,124,.14);color:var(--good)}
+.pill.grey{background:var(--panel2);color:var(--muted)}
+.bar{background:var(--accent);transition:height 1.15s var(--ease)}
+.bar.sales{background:var(--good)}
+.tsrc-track{background:var(--panel2);height:5px}
+.tsrc-fill{background:var(--accent);transition:width 1.15s var(--ease)}
+.ostack{height:7px;border:0;background:var(--panel2)}
+.v3-filter{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:3px;gap:2px;width:fit-content;margin:10px 0}
+.v3-filter button{border:0;background:none;color:var(--muted);border-radius:6px;padding:4px 11px;font-weight:500;font-size:12px;transition:background .25s var(--ease),color .25s}
+.v3-filter button:hover{color:var(--ink)}
+.v3-filter button.active{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.toast{background:var(--panel2);border:1px solid var(--line);border-radius:12px;animation:toastIn .4s var(--ease)}
+.toast.ok{border-left:3px solid var(--good)}.toast.err{border-left:3px solid var(--bad)}
+.checkline,.theme-card{background:var(--panel2);border-color:var(--line);color:var(--ink)}
+.theme-card.selected{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+@media(max-width:860px){#dashView{padding:18px 14px 36px}.tabs{position:sticky;top:53px;width:auto;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;padding:8px;background:rgba(11,13,18,.92);backdrop-filter:blur(10px)}.tabs button{width:auto;white-space:nowrap}.tabs #refreshBtn{margin-top:0}.card{padding:16px}}
+
+/* V6 Preview-exact (approved preview jaisa: smooth chart, sparkline, gauge, sidebar groups, light mode) */
+body{transition:background .45s var(--ease),color .45s var(--ease)}
+body.light{--ink:#161a24;--bg:#f4f5f7;--panel:#ffffff;--panel2:#eef0f4;--muted:#565e70;--faint:#767e92;--accent:#3563e0;--accent-dark:#2a52bd;--good:#1e8a56;--warn:#9a6b0f;--bad:#c93a3a;--red:#c93a3a;--line:rgba(16,20,32,.1);--accent-soft:rgba(53,99,224,.1)}
+body.light::before{opacity:.28}
+body.light .topbar{background:rgba(244,245,247,.92);color:var(--ink)}
+/* V7 light-mode text fix: purani CSS ka safed text (topbar/toast) light
+   background par ghayab ho jata tha — ab har jagah theme ka ink rang. */
+.topbar{color:var(--ink)}
+.topbar .brand,.topbar .ctx-label,.topbar .ctx-label strong{color:var(--ink)}
+#topSaveMsg{color:var(--good)}
+.toast{color:var(--ink)}
+.toast button{color:var(--muted)}
+.mfa-secret{background:var(--panel2);color:var(--ink)}
+.od-head{background:var(--panel2)}
+a{color:var(--accent)}
+input::placeholder,textarea::placeholder{color:var(--faint);opacity:1}
+body.light .star-off{color:#b6bccb}
+body.light .tabs{color:var(--ink)}
+body.light .tabs button.active,body.light .tabs button:hover{background:var(--panel2)}
+body.light .v3-filter button.active{box-shadow:0 1px 3px rgba(16,20,32,.12)}
+.nav-label{font-size:10.5px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);padding:16px 10px 6px}
+.nav-label:first-child{padding-top:2px}
+.tabs .pill{margin-left:auto;font-size:11px;font-weight:600;color:var(--muted);background:var(--panel2);border:1px solid var(--line);padding:0 7px;border-radius:20px;line-height:18px}
+.tabs button.active .pill{color:var(--accent);border-color:transparent;background:var(--accent-soft)}
+.tabs .theme-btn{margin-top:auto;border:1px solid var(--line)!important}
+.tabs #refreshBtn{margin-top:8px}
+.dash-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:26px;position:relative;flex-wrap:wrap}
+.dash-head h1{font-size:20px;font-weight:600;letter-spacing:-.02em}
+.dash-head p{color:var(--muted);font-size:12.5px;margin-top:2px}
+.live{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:12.5px;font-weight:500}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--good);position:relative;flex:none}
+.live-dot::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:1px solid var(--good);opacity:.5;animation:livePulse 2.4s var(--ease) infinite}
+@keyframes livePulse{0%{transform:scale(.5);opacity:.6}70%,100%{transform:scale(1.15);opacity:0}}
+.stats{gap:16px;margin-bottom:16px}
+.stat{padding:20px;animation:viewIn .5s var(--ease) both}
+.kpi-label{color:var(--muted);font-size:12px;font-weight:500}
+.kpi-label .hint{color:var(--faint);font-size:11px;font-weight:400}
+.stat .kpi-num{display:block;font-size:30px;font-weight:600;letter-spacing:-.03em;margin:8px 0 2px;line-height:1.1;color:var(--ink)}
+.kpi-sub{color:var(--faint);font-size:12px;min-height:18px}
+.kpi-sub b{font-weight:600}.kpi-sub .up{color:var(--good)}.kpi-sub .amber{color:var(--warn)}
+.spark{margin-top:12px;display:block;width:100%}
+.spark path{fill:none;stroke:var(--accent);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.spark .area{fill:var(--accent-soft);stroke:none}
+.spark .draw{stroke-dasharray:100;stroke-dashoffset:100;animation:sparkDraw 1.4s var(--ease) .3s forwards}
+@keyframes sparkDraw{to{stroke-dashoffset:0}}
+.dash-cols{display:grid;grid-template-columns:1.9fr 1fr;gap:16px;margin-bottom:16px;align-items:stretch}
+.dash-cols>.card{margin-bottom:0}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px;flex-wrap:wrap}
+.card-head h3{font-size:13.5px;font-weight:600;letter-spacing:-.01em}
+.card-head .hint{color:var(--faint);font-size:11.5px;font-weight:400}
+.dash-cols .v3-filter{margin:0}
+.legend{display:flex;gap:18px;color:var(--muted);font-size:12px;margin:10px 0 2px;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:2px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.legend b{color:var(--ink)}
+.chart-wrap{position:relative;margin-top:8px}
+.chart-wrap svg{width:100%;height:auto;display:block}
+.chart-tip{position:absolute;pointer-events:none;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 11px;font-size:12px;opacity:0;transform:translate(-50%,-6px);transition:opacity .18s var(--ease),transform .18s var(--ease);white-space:nowrap;z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.25);color:var(--ink)}
+.chart-tip.show{opacity:1;transform:translate(-50%,-12px)}
+.chart-tip .t-date{color:var(--faint);font-size:11px;margin-bottom:2px}
+.gauge-wrap{display:flex;align-items:center;gap:18px;margin-top:14px}
+.gauge{position:relative;width:104px;height:104px;flex-shrink:0}
+.gauge svg{transform:rotate(-90deg)}
+.gauge .track{fill:none;stroke:var(--panel2);stroke-width:8}
+.gauge .arc{fill:none;stroke:var(--good);stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset 1.5s var(--ease)}
+.gauge-num{position:absolute;inset:0;display:grid;place-items:center;font-size:21px;font-weight:600;letter-spacing:-.02em;color:var(--ink)}
+.status-rows{flex:1;display:flex;flex-direction:column;gap:11px;min-width:0}
+.srow{display:grid;grid-template-columns:74px 1fr 34px;align-items:center;gap:10px;font-size:12px}
+.srow .sname{color:var(--muted);font-weight:500}
+.srow .sval{text-align:right;font-weight:600;color:var(--ink)}
+.sbar{height:5px;border-radius:3px;background:var(--panel2);overflow:hidden}
+.sbar i{display:block;height:100%;width:0;border-radius:3px;transition:width 1.15s var(--ease)}
+.seg{display:flex;height:7px;border-radius:4px;overflow:hidden;gap:2px;margin-top:20px}
+.seg i{display:block;height:100%;width:0;transition:width 1.15s var(--ease)}
+.seg-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:9px;color:var(--muted);font-size:11.5px}
+.seg-legend i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:5px}
+@media(max-width:1020px){.dash-cols{grid-template-columns:1fr}}
+@media(max-width:860px){.nav-label{display:none}.tabs .theme-btn{margin-top:0}.tabs .theme-btn span{display:none}body.light .tabs{background:rgba(244,245,247,.94)}.gauge-wrap{flex-direction:column;align-items:flex-start}.status-rows{width:100%}}
+@media(prefers-reduced-motion:reduce){.spark .draw{animation:none;stroke-dashoffset:0}.live-dot::after{animation:none}}
 </style>
 </head>
 <body>
@@ -340,66 +469,100 @@
 <!-- DASHBOARD -->
 <div class="wrap hidden" id="dashView">
   <div class="tabs">
+    <div class="nav-label">Store</div>
     <button id="tabDashboard" class="active"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20V12"/><path d="M10 20V4"/><path d="M16 20v-6"/><path d="M2 20h20"/></svg>Dashboard</button>
     <button id="tabOrders"><svg class="ic" viewBox="0 0 24 24"><path d="M6 2h12v20l-2-1.4L14 22l-2-1.4L10 22l-2-1.4L6 22z"/><path d="M9 8h6"/><path d="M9 12h6"/></svg>Orders</button>
-    <button id="tabAbandoned">🛒 Adhoore Cart <span id="abandonedBadge" class="pill" hidden>0</span></button>
-    <button id="tabReviews">⭐ Reviews <span id="reviewsBadge" class="pill" hidden>0</span></button>
+    <button id="tabAbandoned"><svg class="ic" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>Abandoned Checkout <span id="abandonedBadge" class="pill" hidden>0</span></button>
     <button id="tabProducts"><svg class="ic" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg>Products</button>
     <button id="tabCategories"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Categories</button>
-    <button id="tabCoupons"><svg class="ic" viewBox="0 0 24 24"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6z"/><path d="M13 5v2M13 11v2M13 17v2"/></svg>Coupons</button>
-    <button id="tabTeam"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 4.7a3.5 3.5 0 0 1 0 6.6"/><path d="M18.6 14.8c1.4.9 2.4 2.5 2.4 5.2"/></svg>Team</button>
+    <div class="nav-label">Content</div>
+    <button id="tabContent"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="9" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="8" cy="19" r="1.6" fill="currentColor" stroke="none"/></svg>Content</button>
     <button id="tabHomepage"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>Homepage</button>
     <button id="tabSections"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="9" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="7" cy="19" r="1.6" fill="currentColor" stroke="none"/></svg>Sections</button>
     <button id="tabAppearance"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.3 0 2-.9 2-1.8 0-.8-.7-1.3-.7-2.1 0-.9.7-1.6 1.7-1.6h2A4.5 4.5 0 0 0 21.5 12C21.4 6.9 17.2 3 12 3z"/><circle cx="7.5" cy="10.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="16.5" cy="10.5" r="1.1" fill="currentColor" stroke="none"/></svg>Appearance</button>
     <button id="tabStyle"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.2" fill="#fff"/><circle cx="15" cy="12" r="2.2" fill="#fff"/><circle cx="7" cy="17" r="2.2" fill="#fff"/></svg>Style</button>
-    <button id="tabContent"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="9" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="8" cy="19" r="1.6" fill="currentColor" stroke="none"/></svg>Content</button>
+    <button id="tabCoupons"><svg class="ic" viewBox="0 0 24 24"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6z"/><path d="M13 5v2M13 11v2M13 17v2"/></svg>Coupons</button>
+    <button id="tabReviews"><svg class="ic" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Reviews <span id="reviewsBadge" class="pill" hidden>0</span></button>
+    <div class="nav-label">System</div>
     <button id="tabSettings"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.23.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>
+    <button id="tabTeam"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 4.7a3.5 3.5 0 0 1 0 6.6"/><path d="M18.6 14.8c1.4.9 2.4 2.5 2.4 5.2"/></svg>Team</button>
     <button id="tabWebTools"><svg class="ic" viewBox="0 0 24 24"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg>Web Tools</button>
-    <button class="btn small ghost" id="refreshBtn" style="margin-left:auto">↻ Refresh</button>
+    <button class="theme-btn" id="themeBtn" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span id="themeLabel">Light mode</span></button>
+    <button class="btn small ghost" id="refreshBtn">↻ Refresh</button>
   </div>
 
   <!-- DASHBOARD / ANALYTICS -->
   <div id="dashboardPanel">
+    <div class="dash-head">
+      <div><h1 id="dashStoreTitle">Dashboard</h1><p id="dashDate"></p></div>
+      <div class="live" title="Pichle 2 minute mein site par aaye visitors"><span class="live-dot"></span><span><b id="liveVisitors">–</b> visitors live now</span></div>
+    </div>
     <div class="stats">
-      <div class="stat"><strong id="statOrders">–</strong><span>Total Orders</span></div>
-      <div class="stat"><strong id="statPending">–</strong><span>Pending</span></div>
-      <div class="stat"><strong id="statRevenue">–</strong><span>Revenue (Delivered)</span></div>
-      <div class="stat"><strong id="statProducts">–</strong><span>Products</span></div>
+      <div class="stat"><div class="kpi-label">Total orders</div><strong class="kpi-num" id="statOrders">–</strong><div class="kpi-sub" id="statOrdersSub"></div><svg class="spark" height="30" viewBox="0 0 160 30" preserveAspectRatio="none" aria-hidden="true"><path class="area" id="sparkOrdersArea" d="M0,27 L160,27 L160,30 L0,30 Z"/><path class="draw" id="sparkOrders" pathLength="100" d="M0,27 L160,27" style="stroke:var(--accent)"/></svg></div>
+      <div class="stat"><div class="kpi-label">Pending <span class="hint">(confirm baaki)</span></div><strong class="kpi-num" id="statPending">–</strong><div class="kpi-sub" id="statPendingSub"></div><svg class="spark" height="30" viewBox="0 0 160 30" preserveAspectRatio="none" aria-hidden="true"><path class="area" id="sparkPendingArea" d="M0,27 L160,27 L160,30 L0,30 Z"/><path class="draw" id="sparkPending" pathLength="100" d="M0,27 L160,27" style="stroke:var(--warn)"/></svg></div>
+      <div class="stat"><div class="kpi-label">Revenue <span class="hint">(delivered)</span></div><strong class="kpi-num" id="statRevenue">–</strong><div class="kpi-sub" id="statRevenueSub"></div><svg class="spark" height="30" viewBox="0 0 160 30" preserveAspectRatio="none" aria-hidden="true"><path class="area" id="sparkRevenueArea" d="M0,27 L160,27 L160,30 L0,30 Z"/><path class="draw" id="sparkRevenue" pathLength="100" d="M0,27 L160,27" style="stroke:var(--good)"/></svg></div>
+      <div class="stat"><div class="kpi-label">Products</div><strong class="kpi-num" id="statProducts">–</strong><div class="kpi-sub" id="statProductsSub"></div><svg class="spark" height="30" viewBox="0 0 160 30" preserveAspectRatio="none" aria-hidden="true"><path class="area" id="sparkProductsArea" d="M0,27 L160,27 L160,30 L0,30 Z"/><path class="draw" id="sparkProducts" pathLength="100" d="M0,27 L160,27" style="stroke:var(--accent)"/></svg></div>
     </div>
 
     <div class="card" id="dashLowStock" hidden></div>
 
-    <div class="card">
-      <h3 style="margin-bottom:4px"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 4.7a3.5 3.5 0 0 1 0 6.6"/><path d="M18.6 14.8c1.4.9 2.4 2.5 2.4 5.2"/></svg> Visitors <small style="color:var(--muted);font-weight:400">(pageviews — har session mein har page ek dafa count hota hai)</small></h3>
+    <div class="dash-cols">
+      <div class="card">
+        <div class="card-head">
+          <h3>Visitors vs Orders <span class="hint">(aane wale vs khareedne wale)</span></h3>
+          <div class="v3-filter" id="v3Filter"><button data-days="1">Today</button><button data-days="2">Yesterday</button><button data-days="7" class="active">7 days</button><button data-days="30">30 days</button><button data-days="0">All time</button></div>
+        </div>
+        <div class="legend">
+          <span><i style="background:var(--accent)"></i>Visitors <b id="lgVisitors">–</b></span>
+          <span><i style="background:var(--good)"></i>Orders <b id="lgOrders">–</b></span>
+          <span>Conversion (visitor se order) <b id="lgConv">–</b></span>
+        </div>
+        <div class="chart-wrap" id="chartWrap"><div id="v3Chart"><p class="empty-note">Loading…</p></div><div class="chart-tip" id="chartTip"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Order status</h3><span class="hint" id="orderStatusTotal">– orders</span></div>
+        <div class="gauge-wrap">
+          <div class="gauge">
+            <svg width="104" height="104" viewBox="0 0 104 104"><circle class="track" cx="52" cy="52" r="44"/><circle class="arc" id="gaugeArc" cx="52" cy="52" r="44"/></svg>
+            <div class="gauge-num"><span id="gaugePct">–</span></div>
+          </div>
+          <div class="status-rows" id="statusRows"></div>
+        </div>
+        <div class="seg" id="segBar"></div>
+        <div class="seg-legend" id="segLegend"></div>
+      </div>
+    </div>
+<div class="card">
+      <h3 style="margin-bottom:4px"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 4.7a3.5 3.5 0 0 1 0 6.6"/><path d="M18.6 14.8c1.4.9 2.4 2.5 2.4 5.2"/></svg> Visitors <small style="color:var(--muted);font-weight:400">(pageviews — har page ek dafa)</small></h3>
       <p class="msg" id="dashMsg"></p>
       <div class="acards">
-        <div class="acard"><strong id="avToday">–</strong><span>Aaj ke visitors</span></div>
-        <div class="acard"><strong id="avYesterday">–</strong><span>Kal ke visitors</span></div>
-        <div class="acard"><strong id="av7">–</strong><span>Pichle 7 din (visits)</span></div>
-        <div class="acard"><strong id="avUnique7">–</strong><span>Unique sessions (7 din)</span></div>
+        <div class="acard"><strong id="avToday">–</strong><span>Visitors Today (aaj)</span></div>
+        <div class="acard"><strong id="avYesterday">–</strong><span>Visitors Yesterday (kal)</span></div>
+        <div class="acard"><strong id="av7">–</strong><span>Visitors — 7 Days</span></div>
+        <div class="acard"><strong id="avUnique7">–</strong><span>Unique Sessions — 7 Days (alag log)</span></div>
       </div>
       <div class="dash-grid">
-        <div class="dash-box"><h4><svg class="ic" viewBox="0 0 24 24"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg> Visitors — pichle 7 din</h4><div id="chartVisitors"></div></div>
+        <div class="dash-box"><h4><svg class="ic" viewBox="0 0 24 24"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg> Visitors — Last 7 Days</h4><div id="chartVisitors"></div></div>
         <div class="dash-box"><h4><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg> Traffic Sources</h4><div id="trafficWrap"><p class="empty-note">Loading…</p></div></div>
       </div>
     </div>
 
     <div class="card">
-      <h3 style="margin-bottom:12px"><svg class="ic" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> Sales <small style="color:var(--muted);font-weight:400">(Cancelled orders shamil nahi)</small></h3>
+      <h3 style="margin-bottom:12px"><svg class="ic" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> Sales <small style="color:var(--muted);font-weight:400">(cancelled orders shamil nahi)</small></h3>
       <div class="acards">
-        <div class="acard"><strong id="asToday">–</strong><span>Aaj ki sales</span></div>
-        <div class="acard"><strong id="asYesterday">–</strong><span>Kal ki sales</span></div>
-        <div class="acard"><strong id="as7">–</strong><span>Pichle 7 din</span></div>
-        <div class="acard"><strong id="as30">–</strong><span>Pichle 30 din</span></div>
+        <div class="acard"><strong id="asToday">–</strong><span>Sales Today (aaj)</span></div>
+        <div class="acard"><strong id="asYesterday">–</strong><span>Sales Yesterday (kal)</span></div>
+        <div class="acard"><strong id="as7">–</strong><span>Last 7 Days</span></div>
+        <div class="acard"><strong id="as30">–</strong><span>Last 30 Days</span></div>
       </div>
       <div class="acards">
-        <div class="acard"><strong id="asAll">–</strong><span>Kul sales (all time)</span></div>
+        <div class="acard"><strong id="asAll">–</strong><span>Total Sales (kul)</span></div>
         <div class="acard"><strong id="asAov">–</strong><span>Average order value</span></div>
-        <div class="acard"><strong id="asConv">–</strong><span>Conversion (7 din)</span></div>
-        <div class="acard"><strong id="asOrders7">–</strong><span>Orders (7 din)</span></div>
+        <div class="acard"><strong id="asConv">–</strong><span>Conversion — 7 Days (visitor se order)</span></div>
+        <div class="acard"><strong id="asOrders7">–</strong><span>Orders — 7 Days</span></div>
       </div>
       <div class="dash-grid">
-        <div class="dash-box"><h4><svg class="ic" viewBox="0 0 24 24"><path d="M4 20V12"/><path d="M10 20V4"/><path d="M16 20v-6"/><path d="M2 20h20"/></svg> Sales (Rs) — pichle 7 din</h4><div id="chartSales"></div></div>
+        <div class="dash-box"><h4><svg class="ic" viewBox="0 0 24 24"><path d="M4 20V12"/><path d="M10 20V4"/><path d="M16 20v-6"/><path d="M2 20h20"/></svg> Sales (Rs) — Last 7 Days</h4><div id="chartSales"></div></div>
         <div class="dash-box"><h4><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg> Top Products</h4><div id="topProductsWrap"><p class="empty-note">Loading…</p></div></div>
       </div>
       <div class="dash-box" style="margin-top:14px"><h4><svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> Recent Orders</h4><div id="recentOrdersWrap"><p class="empty-note">Loading…</p></div></div>
@@ -413,32 +576,32 @@
     <div class="ostack" id="orderStack"></div>
     <div class="ostack-legend" id="orderStackLegend"></div>
     <div class="searchrow">
-      <input type="search" id="orderSearch" placeholder="Naam ya phone number se search karein…">
+      <input type="search" id="orderSearch" placeholder="Search by name or phone…">
       <select id="orderStatusFilter">
-        <option value="">Saare status</option>
+        <option value="">All Status</option>
         <option>Pending</option><option>Confirmed</option><option>Shipped</option><option>Delivered</option><option>Returned</option><option>Cancelled</option>
       </select>
       <!-- D-1: deleted orders ka alag view (restore ke saath). -->
-      <label style="display:flex;gap:6px;align-items:center;cursor:pointer;font-weight:600;font-size:14px"><input type="checkbox" id="showDeletedOrders"> Deleted orders dikhayein</label>
+      <label style="display:flex;gap:6px;align-items:center;cursor:pointer;font-weight:600;font-size:14px"><input type="checkbox" id="showDeletedOrders"> Show Deleted Orders</label>
     </div>
     <p class="msg" id="ordersMsg"></p>
-    <div style="margin-bottom:12px"><button class="btn small ghost" id="exportOrdersBtn" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>  Orders CSV Export karein</button></div>
+    <div style="margin-bottom:12px"><button class="btn small ghost" id="exportOrdersBtn" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>  Export Orders CSV</button></div>
     <div id="ordersWrap"><p class="empty-note">Loading…</p></div>
     <div id="ordersPager"></div>
   </div>
 
   <!-- ADHOORE CART -->
   <div class="card hidden" id="abandonedPanel">
-    <h3 style="margin-bottom:6px">🛒 Adhoore Cart</h3>
+    <h3 style="margin-bottom:6px">Abandoned Checkout</h3>
     <p style="color:var(--muted);font-size:14px;margin-bottom:14px">Jo customer checkout par mobile number likh kar order place kiye baghair chhor gaya, woh yahan aata hai. 💬 dabayein to tayyar message ke saath WhatsApp khulega. Order ho jaye to entry khud hat jati hai. 30 din purani entries khud delete ho jati hain.</p>
-    <label style="display:flex;gap:6px;align-items:center;cursor:pointer;font-weight:600;font-size:14px;margin-bottom:10px"><input type="checkbox" id="showRecoveredCarts"> Recovered / band ki hui bhi dikhayein</label>
+    <label style="display:flex;gap:6px;align-items:center;cursor:pointer;font-weight:600;font-size:14px;margin-bottom:10px"><input type="checkbox" id="showRecoveredCarts"> Show Recovered / Closed</label>
     <p class="msg" id="abandonedMsg"></p>
     <div id="abandonedWrap"><p class="empty-note">Loading…</p></div>
   </div>
 
   <!-- REVIEWS -->
   <div class="card hidden" id="reviewsPanel">
-    <h3 style="margin-bottom:6px">⭐ Customer Reviews</h3>
+    <h3 style="margin-bottom:6px">Customer Reviews</h3>
     <p style="color:var(--muted);font-size:14px;margin-bottom:14px">Customer product page se review bheje to pehle yahan <strong>Pending</strong> mein aata hai. Approve karein to product page par dikhega aur stars ka hisaab asal reviews se hoga. Spam ya ghalat review Reject/Delete kar dein. Phone number sirf yahan admin mein dikhta hai, public kabhi nahi.</p>
     <label class="checkline"><input type="checkbox" id="rvEnabledToggle" checked> Product page par reviews dikhayein</label>
     <p class="hint">Band kar dein to product page par reviews section aur "Review likhein" form nahi aayega, aur stars admin ke likhe rating se aayenge. Purane reviews yahan admin mein mehfooz rahenge, dobara on karne par wapas dikhenge.</p>
@@ -462,9 +625,9 @@
     <datalist id="catList"></datalist>
     <div id="productFormWrap" class="hidden" style="margin-bottom:18px"></div>
     <div id="lowStockBanner" hidden></div>
-    <div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn small ghost" id="exportProductsBtn" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>  Products CSV Export karein</button><label class="btn small ghost" style="cursor:pointer"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>  CSV Import karein<input type="file" id="importProductsFile" accept=".csv,text/csv" hidden></label><span id="importMsg" style="color:var(--muted);font-size:13px"></span><button class="btn small ghost" id="lightenImagesBtn" type="button">Purani Images Halki Karein</button><span id="lightenMsg" style="color:var(--muted);font-size:13px"></span></div>
+    <div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn small ghost" id="exportProductsBtn" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>  Export Products CSV</button><label class="btn small ghost" style="cursor:pointer"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>  Import CSV<input type="file" id="importProductsFile" accept=".csv,text/csv" hidden></label><span id="importMsg" style="color:var(--muted);font-size:13px"></span><button class="btn small ghost" id="lightenImagesBtn" type="button">Compress Old Images</button><span id="lightenMsg" style="color:var(--muted);font-size:13px"></span></div>
     <div class="searchrow">
-      <input type="search" id="prodSearch" placeholder="Product naam ya category se search karein…">
+      <input type="search" id="prodSearch" placeholder="Search product or category…">
       <span id="prodCount" style="align-self:center;color:var(--muted);font-size:13.5px;font-weight:600"></span>
     </div>
     <div id="productsWrap"></div>
@@ -1126,6 +1289,14 @@
 <script src="/themes-v4.js"></script>
 <!-- FE-P4: CDN + local copy dono fail hon to user-visible error (p-x7k94f.js tab bhi load nahi hoga). -->
 <script>if(!window.supabase){var d=document.createElement("div");d.setAttribute("role","alert");d.style.cssText="background:#fee2e2;border:2px solid #ef4444;color:#991b1b;border-radius:10px;padding:14px;margin:16px;font-weight:700";d.textContent="Supabase library load nahi hui (CDN aur local copy dono fail) — page reload karein ya internet check karein.";document.body.appendChild(d);}</script>
-  <script src="/p-x7k94f.js?v=compact17"></script>
+  <script src="/p-x7k94f.js?v=v11dash1"></script>
+<script>
+/* V5 expert: smooth count-up (1.4s easeOutQuart) + bar fill, preview jaisa */
+(function(){var seen=new WeakSet();
+function countUp(el){var raw=el.textContent.trim();var m=raw.match(/^(Rs\.?\s*)?([\d,]+)(.*)$/);if(!m)return;var target=parseInt(m[2].replace(/,/g,''),10);if(!target||target<2)return;var pre=m[1]||'',suf=m[3]||'',t0=null;
+function step(t){if(!t0)t0=t;var p=Math.min((t-t0)/1400,1);var e=1-Math.pow(1-p,4);el.textContent=pre+Math.round(target*e).toLocaleString('en-US')+suf;if(p<1)requestAnimationFrame(step)}requestAnimationFrame(step)}
+function scan(){document.querySelectorAll('.stat strong,.acard strong,.ostat strong').forEach(function(el){if(!seen.has(el)&&el.textContent.trim()&&el.offsetParent!==null){seen.add(el);countUp(el)}})}
+new MutationObserver(function(){requestAnimationFrame(scan)}).observe(document.body,{childList:true,subtree:true});scan();})();
+</script>
 </body>
 </html>

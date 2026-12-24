@@ -729,19 +729,21 @@ async function loadOrders(){
   ORDERS_CACHE = data || [];
   /* D-1: stats mein deleted orders nahi ginte. */
   const visibleOrders = ORDERS_CACHE.filter(o => !isDeletedOrder(o));
-  $("#statOrders").textContent = visibleOrders.length;
-  $("#statPending").textContent = visibleOrders.filter(o => o.status === "Pending").length;
+  pvSetStat("statOrders", visibleOrders.length);
+  pvSetStat("statPending", visibleOrders.filter(o => o.status === "Pending").length);
   /* L-4: revenue = Delivered AUR paid. payment_status field maujood na ho to
      purana hisaab (sirf Delivered) — server migration ke baad hi paid-only. */
   const deliveredOrders = visibleOrders.filter(o => o.status === "Delivered");
   const paidDelivered = deliveredOrders.filter(o => !hasPaymentField(o) || isPaidOrder(o));
   const unpaidDelivered = deliveredOrders.filter(o => hasPaymentField(o) && !isPaidOrder(o));
   const revEl = $("#statRevenue");
-  revEl.textContent = fmt(paidDelivered.reduce((s,o) => s + Number(o.total || 0), 0));
+  pvSetStat("statRevenue", paidDelivered.reduce((s,o) => s + Number(o.total || 0), 0), "Rs. ");
   revEl.title = unpaidDelivered.length
     ? ("Delivered lekin cash nahi mila: " + fmt(unpaidDelivered.reduce((s,o) => s + Number(o.total || 0), 0)) + " (" + unpaidDelivered.length + " orders)")
     : "";
   renderOrderStats();
+  renderOrderStatusGauge();
+  updateKpiExtras();
   renderOrders();
 }
 /* Orders tab ke upar wali stats strip: 6 cards + status ki stacked bar.
@@ -1188,7 +1190,8 @@ async function loadProducts(){
   const wrap = $("#productsWrap");
   if (error){ wrap.innerHTML = `<p class="empty-note">Products load nahi ho sakay: ${esc(error.message)}</p>`; return; }
   PRODUCTS_CACHE = data || [];
-  $("#statProducts").textContent = PRODUCTS_CACHE.length;
+  pvSetStat("statProducts", PRODUCTS_CACHE.length);
+  updateKpiExtras();
   renderLowStock();
   refreshCatList();
   renderProductsList();
@@ -2107,7 +2110,13 @@ function setCard(id, value, label){
   if (label !== undefined){ const span = el.parentElement.querySelector("span"); if (span) span.textContent = label; }
 }
 function sourceOf(v){
-  if (v.utm_source) return v.utm_source;
+  const u = String(v.utm_source || "").toLowerCase();
+  if (u){ if (u.includes("facebook")||u==="fb"||u.includes("fb.")) return "Facebook";
+    if (u.includes("instagram")||u==="ig") return "Instagram";
+    if (u.includes("google")) return "Google";
+    if (u.includes("whatsapp")||u==="wa") return "WhatsApp";
+    if (u.includes("tiktok")) return "TikTok";
+    return v.utm_source; }
   const h = String(v.referrer_host || "direct").toLowerCase();
   if (!h || h === "direct") return "Direct";
   if (h.includes("google")) return "Google";
@@ -2123,20 +2132,170 @@ function barChart(el, values, labels, opts = {}){
   if (max <= 0){ el.innerHTML = `<p class="empty-note">${opts.empty || "Abhi tak koi data record nahi."}</p>`; return; }
   el.innerHTML = `<div class="bars">${values.map((v, i) => `<div class="bar-col"><span class="bar-val">${opts.format ? opts.format(v) : v}</span><div class="bar ${opts.sales ? "sales" : ""}" style="height:${Math.max(3, Math.round(v / max * 100))}%"></div><span class="bar-lab">${escapeHtml(labels[i])}</span></div>`).join("")}</div>`;
 }
+
+/* ---------- V6 Preview-exact helpers (sparkline / gauge / smooth chart) ---------- */
+function pvEase(t){ return 1 - Math.pow(1 - t, 4); }
+function pvReduced(){ return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
+function pvSetStat(id, target, prefix){
+  const el = document.getElementById(id); if (!el) return;
+  prefix = prefix || "";
+  target = Number(target) || 0;
+  if (el.dataset.counted || pvReduced() || target === 0){ el.textContent = prefix + target.toLocaleString("en-PK"); el.dataset.counted = "1"; return; }
+  el.dataset.counted = "1";
+  let start = null;
+  const frame = ts => {
+    if (!start) start = ts;
+    const p = Math.min((ts - start) / 1400, 1);
+    el.textContent = prefix + Math.round(target * pvEase(p)).toLocaleString("en-PK");
+    if (p < 1) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+function pvSmooth(pts){
+  if (!pts.length) return "";
+  if (pts.length < 3) return "M" + pts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" L");
+  let d = "M" + pts[0][0].toFixed(1) + "," + pts[0][1].toFixed(1);
+  for (let i = 0; i < pts.length - 1; i++){
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    d += " C" + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(1) + "," + (p1[1] + (p2[1] - p0[1]) / 6).toFixed(1) + " " +
+      (p2[0] - (p3[0] - p1[0]) / 6).toFixed(1) + "," + (p2[1] - (p3[1] - p1[1]) / 6).toFixed(1) + " " +
+      p2[0].toFixed(1) + "," + p2[1].toFixed(1);
+  }
+  return d;
+}
+function pvSpark(id, values){
+  const line = document.getElementById(id), area = document.getElementById(id + "Area");
+  if (!line || !values || !values.length) return;
+  const max = Math.max(...values, 1);
+  const pts = values.map((v, i) => [values.length === 1 ? 80 : i * 160 / (values.length - 1), 27 - (v / max) * 22]);
+  const d = pvSmooth(pts);
+  line.setAttribute("d", d);
+  if (area) area.setAttribute("d", d + " L160,30 L0,30 Z");
+}
+function pvAge(ts){
+  const mins = Math.max(0, Math.round((Date.now() - new Date(ts).getTime()) / 60000));
+  if (mins < 60) return mins + "m";
+  if (mins < 1440) return Math.round(mins / 60) + "h";
+  return Math.round(mins / 1440) + "d";
+}
+function updateKpiExtras(){
+  const title = document.getElementById("dashStoreTitle");
+  if (title) title.textContent = STORE_NAME || "Dashboard";
+  const dateEl = document.getElementById("dashDate");
+  if (dateEl) dateEl.textContent = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const rows = (typeof ORDERS_CACHE !== "undefined" ? ORDERS_CACHE : []).filter(o => !isDeletedOrder(o));
+  const todayK = dayKeyOf(new Date());
+  const setSub = (id, html) => { const e = document.getElementById(id); if (e) e.innerHTML = html; };
+  const todayCount = rows.filter(o => dayKeyOf(new Date(o.created_at)) === todayK).length;
+  setSub("statOrdersSub", `<b class="up">+${todayCount} today</b> · all time`);
+  const pending = rows.filter(o => o.status === "Pending").sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  setSub("statPendingSub", pending.length ? `<b class="amber">Call karein</b> · sab se purana ${pvAge(pending[0].created_at)}` : "Koi pending nahi");
+  const shipped = rows.filter(o => o.status === "Shipped").length;
+  setSub("statRevenueSub", `${shipped} shipped · delivery baaki`);
+  const cats = {};
+  (typeof PRODUCTS_CACHE !== "undefined" ? PRODUCTS_CACHE : []).forEach(p => { const c = p.category || "General"; cats[c] = (cats[c] || 0) + 1; });
+  const catCount = Object.keys(cats).length;
+  setSub("statProductsSub", catCount ? `${catCount} categories · sab live` : "");
+  const keys7 = lastNDayKeys(7);
+  const byDay = (list, val) => keys7.map(k => list.filter(o => dayKeyOf(new Date(o.created_at)) === k).reduce((sum, o) => sum + val(o), 0));
+  pvSpark("sparkOrders", byDay(rows, () => 1));
+  pvSpark("sparkPending", byDay(pending, () => 1));
+  pvSpark("sparkRevenue", byDay(rows.filter(o => o.status === "Delivered"), o => Number(o.total || 0)));
+  pvSpark("sparkProducts", Object.values(cats).length ? Object.values(cats) : [0]);
+}
+function renderOrderStatusGauge(){
+  const rowsEl = document.getElementById("statusRows"); if (!rowsEl) return;
+  const rows = (typeof ORDERS_CACHE !== "undefined" ? ORDERS_CACHE : []).filter(o => !isDeletedOrder(o));
+  const total = rows.length;
+  const counts = {};
+  STATUSES.forEach(st => { counts[st] = rows.filter(o => o.status === st).length; });
+  const colors = { Shipped: "var(--good)", Pending: "var(--warn)", Confirmed: "var(--accent)", Cancelled: "var(--bad)", Delivered: "#2f9e68", Returned: "#e07b39" };
+  const order = ["Shipped", "Pending", "Confirmed", "Cancelled", "Delivered", "Returned"].filter(st => ["Shipped","Pending","Confirmed","Cancelled"].includes(st) || counts[st] > 0);
+  const totalEl = document.getElementById("orderStatusTotal");
+  if (totalEl) totalEl.textContent = total + " orders";
+  rowsEl.innerHTML = order.map(st => {
+    const pct = total ? Math.round(counts[st] / total * 100) : 0;
+    return `<div class="srow"><span class="sname">${st}</span><div class="sbar"><i data-w="${pct}" style="background:${colors[st]}"></i></div><span class="sval">${counts[st]}</span></div>`;
+  }).join("");
+  const seg = document.getElementById("segBar"), legend = document.getElementById("segLegend");
+  const segRows = order.filter(st => counts[st] > 0);
+  if (seg) seg.innerHTML = segRows.map(st => `<i data-w="${(counts[st] / total * 100).toFixed(2)}" style="background:${colors[st]}"></i>`).join("");
+  if (legend) legend.innerHTML = total
+    ? segRows.map(st => `<span><i style="background:${colors[st]}"></i>${st} ${Math.round(counts[st] / total * 100)}%</span>`).join("")
+    : `<span>Abhi tak koi order nahi aaya.</span>`;
+  const pct = total ? Math.round((counts.Shipped + counts.Delivered) / total * 100) : 0;
+  const pctEl = document.getElementById("gaugePct");
+  if (pctEl){
+    if (pctEl.dataset.counted || pvReduced() || pct === 0){ pctEl.textContent = pct + "%"; pctEl.dataset.counted = "1"; }
+    else {
+      pctEl.dataset.counted = "1";
+      let start = null;
+      const frame = ts => { if (!start) start = ts; const p = Math.min((ts - start) / 1400, 1); pctEl.textContent = Math.round(pct * pvEase(p)) + "%"; if (p < 1) requestAnimationFrame(frame); };
+      requestAnimationFrame(frame);
+    }
+  }
+  const arc = document.getElementById("gaugeArc"), C = 2 * Math.PI * 44;
+  if (arc){
+    arc.style.strokeDasharray = C;
+    if (!arc.dataset.init){ arc.style.strokeDashoffset = C; arc.dataset.init = "1"; }
+    requestAnimationFrame(() => { arc.style.strokeDashoffset = C * (1 - pct / 100); });
+  }
+  requestAnimationFrame(() => document.querySelectorAll("#statusRows .sbar i, #segBar i").forEach((el, i) => {
+    setTimeout(() => { el.style.width = el.dataset.w + "%"; }, i * 50);
+  }));
+}
+
+/* Live visitors: pichle 2 minute mein site par aaye unique visitors (session se ginay jate hain,
+   taake aik banda kai page khole to aik hi gina jaye). Store har 30 second mein presence
+   ping bhejta hai, is liye ruka hua visitor live rehta hai aur gaya hua ~2 minute mein hat jata hai. */
+function countLiveVisitors(rows){
+  const cutoff = Date.now() - 2 * 60 * 1000;
+  const seen = new Set();
+  (rows || []).forEach((v, i) => {
+    const t = new Date(v.created_at).getTime();
+    if (!isNaN(t) && t >= cutoff) seen.add(v.session_id || ("row:" + (v.id != null ? v.id : i)));
+  });
+  return seen.size;
+}
+function setLiveVisitors(n){
+  const el = document.getElementById("liveVisitors");
+  if (el) el.textContent = Number(n || 0).toLocaleString("en-PK");
+}
+async function refreshLiveVisitors(){
+  try {
+    const since = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+    const { data, error } = await sb.from("visits").select("session_id,created_at").eq("store_id", STORE_ID).gte("created_at", since);
+    if (error) throw error;
+    setLiveVisitors(countLiveVisitors(data || []));
+  } catch (e) { /* live count na mile to purana number rehne do, dashboard na roko */ }
+}
+function startLiveVisitors(){
+  if (window.__liveVisitorsTimer) return;
+  window.__liveVisitorsTimer = setInterval(refreshLiveVisitors, 30 * 1000);
+}
 async function loadDashboard(){
   /* Visits: sirf pichle 30 din fetch hote hain (performance). */
   let visits = [];
   const msg = $("#dashMsg");
   try {
     const since = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
-    const { data, error } = await sb.from("visits").select("*").eq("store_id", STORE_ID).gte("created_at", since).order("created_at", { ascending: false }).limit(5000);
-    if (error) throw error;
-    visits = data || [];
+    /* Supabase ek request mein max 1000 rows deta hai — page by page lao taake 1000 par ruk na jaye. */
+    visits = [];
+    for (let from = 0; from < 20000; from += 1000){
+      const { data, error } = await sb.from("visits").select("*").eq("store_id", STORE_ID).gte("created_at", since).order("created_at", { ascending: false }).range(from, from + 999);
+      if (error) throw error;
+      visits = visits.concat(data || []);
+      if (!data || data.length < 1000) break;
+    }
     msg.textContent = ""; msg.className = "msg";
   } catch (e) {
     msg.textContent = "Visits load nahi ho sakay (analytics migration run hai to thori dair mein data aana shuru hoga): " + e.message;
     msg.className = "msg err";
   }
+  /* Presence heartbeat rows sirf live count ke liye hain — visitor totals,
+     chart aur traffic mein inhein kabhi na ginno, warna numbers phool jayenge. */
+  const liveRows = visits;
+  visits = visits.filter(v => v.page !== "presence");
   const orders = ORDERS_CACHE.filter(o => o.status !== "Cancelled" && !isDeletedOrder(o));
   const countByDay = rows => { const m = {}; rows.forEach(r => { const k = dayKeyOf(new Date(r.created_at)); m[k] = (m[k] || 0) + 1; }); return m; };
   const sumByDay = rows => { const m = {}; rows.forEach(r => { const k = dayKeyOf(new Date(r.created_at)); m[k] = (m[k] || 0) + Number(r.total || 0); }); return m; };
@@ -2149,13 +2308,16 @@ async function loadDashboard(){
   const visits7rows = visits.filter(v => keys7.includes(dayKeyOf(new Date(v.created_at))));
   const unique7 = new Set(visits7rows.map(v => v.session_id).filter(Boolean)).size;
   setCard("avToday", vToday); setCard("avYesterday", vYest); setCard("av7", v7); setCard("avUnique7", unique7);
+  setLiveVisitors(countLiveVisitors(liveRows));
+  startLiveVisitors();
+  updateKpiExtras();
 
   const oToday = oSumBy[todayK] || 0, oYest = oSumBy[yestK] || 0;
   const o7 = sumKeys(oSumBy, keys7), o30 = sumKeys(oSumBy, keys30);
   const oAll = orders.reduce((s, o) => s + Number(o.total || 0), 0);
   const ocToday = oCntBy[todayK] || 0, ocYest = oCntBy[yestK] || 0, oc7 = sumKeys(oCntBy, keys7);
-  setCard("asToday", fmt(oToday), `Aaj ki sales • ${ocToday} orders`);
-  setCard("asYesterday", fmt(oYest), `Kal ki sales • ${ocYest} orders`);
+  setCard("asToday", fmt(oToday), `Sales Today (aaj) • ${ocToday} orders`);
+  setCard("asYesterday", fmt(oYest), `Sales Yesterday (kal) • ${ocYest} orders`);
   setCard("as7", fmt(o7)); setCard("as30", fmt(o30)); setCard("asAll", fmt(oAll));
   setCard("asAov", orders.length ? fmt(Math.round(oAll / orders.length)) : "Rs.0");
   setCard("asOrders7", oc7);
@@ -2175,7 +2337,7 @@ async function loadDashboard(){
     visits.forEach(v => { const s = sourceOf(v); counts[s] = (counts[s] || 0) + 1; });
     const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 6);
     tWrap.innerHTML = top.map(([name, n]) => { const pct = Math.round(n / visits.length * 100); return `<div class="tsrc-row"><span>${esc(name)}</span><div class="tsrc-track"><div class="tsrc-fill" style="width:${pct}%"></div></div><span class="tsrc-num">${n} • ${pct}%</span></div>`; }).join("")
-      + `<p class="hint" style="margin-top:8px">Total ${visits.length} visits (pichle 30 din ke loaded data par).</p>`;
+      + `<p class="hint" style="margin-top:8px">Total ${visits.length} visits (last 30 days).</p>`;
   }
 
   /* Top products (saare non-cancelled orders se) */
@@ -2196,7 +2358,129 @@ async function loadDashboard(){
   $("#recentOrdersWrap").innerHTML = recent.length
     ? `<table><tbody>${recent.map(o => `<tr><td><strong>#${o.id}</strong></td><td>${esc(o.customer_name)}</td><td>${fmt(o.total)}</td><td><span class="pill">${esc(o.status)}</span></td><td><small style="color:var(--muted)">${new Date(o.created_at).toLocaleString("en-PK",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}</small></td></tr>`).join("")}</tbody></table>`
     : `<p class="empty-note">Abhi tak koi order record nahi.</p>`;
+  const hourly = { today: { visitors: Array(8).fill(0), orders: Array(8).fill(0) }, yesterday: { visitors: Array(8).fill(0), orders: Array(8).fill(0) } };
+  const bucket = (list, key) => list.forEach(r => {
+    const d = new Date(r.created_at), k = dayKeyOf(d);
+    const slot = k === todayK ? hourly.today : (k === yestK ? hourly.yesterday : null);
+    if (slot) slot[key][Math.floor(d.getHours() / 3)]++;
+  });
+  bucket(visits, "visitors"); bucket(orders, "orders");
+  window.__v3 = { vBy, oCntBy, hourly };
+  renderV3Chart(7);
 }
+let __pvChartPrev = null, __pvChartAnim = null;
+function pvResample(arr, n){
+  if (arr.length === n) return arr.slice();
+  if (!arr.length) return Array(n).fill(0);
+  const out = [];
+  for (let i = 0; i < n; i++){
+    const pos = n === 1 ? 0 : i * (arr.length - 1) / (n - 1);
+    const lo = Math.floor(pos), hi = Math.min(arr.length - 1, lo + 1);
+    out.push(arr[lo] + (arr[hi] - arr[lo]) * (pos - lo));
+  }
+  return out;
+}
+function renderV3Chart(days){
+  const el = document.getElementById("v3Chart"); if (!el || !window.__v3) return;
+  let labels, vs, os;
+  if ((days === 1 || days === 2) && window.__v3.hourly){
+    const h = days === 1 ? window.__v3.hourly.today : window.__v3.hourly.yesterday;
+    labels = ["12am","3am","6am","9am","12pm","3pm","6pm","9pm"];
+    vs = h.visitors.slice(); os = h.orders.slice();
+  } else {
+    let keys;
+    if (days === 0){ const all = Object.keys(window.__v3.vBy).concat(Object.keys(window.__v3.oCntBy)).sort(); keys = all.length ? all : lastNDayKeys(7); }
+    else keys = lastNDayKeys(days);
+    vs = keys.map(k => window.__v3.vBy[k] || 0);
+    os = keys.map(k => window.__v3.oCntBy[k] || 0);
+    labels = keys.map(k => new Date(k + "T00:00:00").toLocaleDateString("en-PK", keys.length <= 8 ? { weekday: "short" } : { day: "numeric", month: "short" }));
+  }
+  const vSum = vs.reduce((a, b) => a + b, 0), oSum = os.reduce((a, b) => a + b, 0);
+  const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  setTxt("lgVisitors", vSum.toLocaleString("en-PK"));
+  setTxt("lgOrders", oSum.toLocaleString("en-PK"));
+  setTxt("lgConv", vSum ? (oSum / vSum * 100).toFixed(1) + "%" : "0%");
+
+  const W = 640, H = 240, PAD = { l: 8, r: 8, t: 16, b: 28 };
+  const iw = W - PAD.l - PAD.r, ih = H - PAD.t - PAD.b;
+  const pointsFor = (series, max) => series.map((v, i) => [
+    PAD.l + (series.length === 1 ? iw / 2 : iw * i / (series.length - 1)),
+    PAD.t + ih - (max ? v / max * ih : 0)
+  ]);
+  const vTarget = pointsFor(vs, Math.max(...vs, 0) * 1.15 || 1);
+  const oTarget = pointsFor(os, Math.max(...os, 0) * 1.6 || 1);
+  const tip = document.getElementById("chartTip"), wrap = document.getElementById("chartWrap");
+
+  function render(vPts, oPts, showDots){
+    let grid = "";
+    for (let g = 0; g <= 3; g++){
+      const y = PAD.t + ih * g / 3;
+      grid += `<line x1="${PAD.l}" y1="${y}" x2="${W - PAD.r}" y2="${y}" stroke="var(--line)" stroke-width="1"/>`;
+    }
+    const vPath = pvSmooth(vPts), oPath = pvSmooth(oPts);
+    const area = vPath + ` L${vPts[vPts.length - 1][0].toFixed(1)},${H - PAD.b} L${vPts[0][0].toFixed(1)},${H - PAD.b} Z`;
+    const dots = showDots ? vPts.map((pt, i) =>
+      `<circle class="pt" data-i="${i}" cx="${pt[0].toFixed(1)}" cy="${pt[1].toFixed(1)}" r="14" fill="transparent"/>` +
+      `<circle cx="${pt[0].toFixed(1)}" cy="${pt[1].toFixed(1)}" r="3" fill="var(--panel)" stroke="var(--accent)" stroke-width="2" pointer-events="none"/>`
+    ).join("") : "";
+    const step = labels.length > 8 ? Math.ceil(labels.length / 8) : 1;
+    const xlabels = labels.map((l, i) => {
+      if (i % step !== 0 && i !== labels.length - 1) return "";
+      const x = vPts[Math.round(i * (vPts.length - 1) / Math.max(1, labels.length - 1))][0];
+      return `<text x="${x.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--faint)">${esc(l)}</text>`;
+    }).join("");
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Visitors vs Orders chart">${grid}` +
+      `<path d="${area}" fill="var(--accent-soft)"/>` +
+      `<path d="${vPath}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>` +
+      `<path d="${oPath}" fill="none" stroke="var(--good)" stroke-width="2" stroke-linecap="round"/>` +
+      dots + xlabels + `</svg>`;
+    if (showDots && tip && wrap){
+      el.querySelectorAll(".pt").forEach(c => {
+        const show = () => {
+          const i = Number(c.dataset.i), rect = wrap.getBoundingClientRect();
+          const x = parseFloat(c.getAttribute("cx")) / W * rect.width;
+          const y = parseFloat(c.getAttribute("cy")) / H * rect.height;
+          tip.innerHTML = `<div class="t-date">${esc(labels[i])}</div><b>${vs[i].toLocaleString("en-PK")}</b> visitors<br><b>${os[i]}</b> orders`;
+          tip.style.left = Math.max(56, Math.min(rect.width - 56, x)) + "px";
+          tip.style.top = y + "px";
+          tip.classList.add("show");
+        };
+        c.addEventListener("mouseenter", show);
+        c.addEventListener("click", show);
+        c.addEventListener("mouseleave", () => tip.classList.remove("show"));
+      });
+    }
+  }
+
+  if (pvReduced()){
+    __pvChartPrev = { v: vTarget, o: oTarget };
+    render(vTarget, oTarget, true);
+    return;
+  }
+  const flatY = H - PAD.b;
+  const from = __pvChartPrev || { v: vTarget.map(pt => [pt[0], flatY]), o: oTarget.map(pt => [pt[0], flatY]) };
+  const n = Math.max(from.v.length, vTarget.length, 24);
+  const vFrom = pvResample(from.v.map(pt => pt[1]), n), oFrom = pvResample(from.o.map(pt => pt[1]), n);
+  const vTo = pvResample(vTarget.map(pt => pt[1]), n), oTo = pvResample(oTarget.map(pt => pt[1]), n);
+  const xs = Array.from({ length: n }, (_, i) => PAD.l + iw * i / (n - 1));
+  if (__pvChartAnim) cancelAnimationFrame(__pvChartAnim);
+  let start = null;
+  const frame = ts => {
+    if (!start) start = ts;
+    const p = Math.min((ts - start) / 750, 1), e = pvEase(p);
+    if (p < 1){
+      render(xs.map((x, i) => [x, vFrom[i] + (vTo[i] - vFrom[i]) * e]),
+             xs.map((x, i) => [x, oFrom[i] + (oTo[i] - oFrom[i]) * e]), false);
+      __pvChartAnim = requestAnimationFrame(frame);
+    } else {
+      __pvChartPrev = { v: vTarget, o: oTarget };
+      render(vTarget, oTarget, true);
+    }
+  };
+  __pvChartAnim = requestAnimationFrame(frame);
+}
+document.addEventListener("click", e => { const b = e.target.closest("#v3Filter button"); if (!b) return; document.querySelectorAll("#v3Filter button").forEach(x => x.classList.toggle("active", x === b)); renderV3Chart(Number(b.dataset.days)); });
+
 
 /* ---------- Store Settings ---------- */
 function normalizeHeroSlides(rawHero){
@@ -4525,6 +4809,23 @@ const SAVEABLE_TABS = ["settings", "homepage", "appearance", "style", "content",
 Object.entries(TAB_VIEWS).forEach(([view, [tabId]]) => {
   document.getElementById(tabId).onclick = () => switchTab(view);
 });
+/* V6: Light / Dark mode (preview jaisa toggle, choice yaad rehti hai) */
+(function(){
+  const btn = document.getElementById("themeBtn"), label = document.getElementById("themeLabel");
+  if (!btn) return;
+  const apply = light => {
+    document.body.classList.toggle("light", !!light);
+    if (label) label.textContent = light ? "Dark mode" : "Light mode";
+  };
+  let saved = null;
+  try { saved = localStorage.getItem("shopnest-admin-theme"); } catch (e) {}
+  apply(saved === "light");
+  btn.onclick = () => {
+    const light = !document.body.classList.contains("light");
+    apply(light);
+    try { localStorage.setItem("shopnest-admin-theme", light ? "light" : "dark"); } catch (e) {}
+  };
+})();
 /* Stale-counts fix (J2/J3): current tab ka data dobara load karein.
    Await ka order ahem hai — products/orders PEHLE (cache fresh ho), phir
    categories/dashboard (jo usi cache se count hoti hain). */

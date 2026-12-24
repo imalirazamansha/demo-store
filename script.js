@@ -1695,6 +1695,29 @@ function trackPage(page){
      sb.rpc("track_visit", { p_store_id: row.store_id || null, p_page: row.page, p_referrer_host: row.referrer_host, p_utm_source: row.utm_source, p_device: row.device, p_session_id: row.session_id }).then(() => {}, () => {});
   } catch (e) { /* tracking fail = silent */ }
 }
+/* Live presence heartbeat: pageview sirf session mein ek dafa likha jata hai,
+   is liye jo visitor live window (2 minute) se zyada ruka rahe wo "live now"
+   se ghayab ho jata tha. Har 30 second mein page="presence" ping jata hai
+   (sirf tab visible ho to); admin isay sirf live count mein ginta hai, visitor
+   totals/chart/traffic mein NAHI. 30s ping + 2 minute window = banda chala
+   jaye to zyada se zyada ~2 minute mein live se hat jata hai, aur ruka rahe
+   to har ping se live rehta hai. NOTE: 30s = 120 ping/hour/device — agar
+   track_visit ki 100/hour/IP limit ab bhi lagi hai to lambi session mein
+   ping reject ho sakta hai; staging par ye check karna baaki hai. */
+function presencePing(){
+  try {
+    if (!STORE_ID || document.hidden) return;
+    const ua = navigator.userAgent || "";
+    const device = (window.innerWidth < 768 || /Mobi|Android|iPhone|iPad/i.test(ua)) ? "mobile" : "desktop";
+    sb.rpc("track_visit", { p_store_id: STORE_ID, p_page: "presence", p_referrer_host: null, p_utm_source: null, p_device: device, p_session_id: visitSessionId() }).then(() => {}, () => {});
+  } catch (e) { /* presence fail = silent */ }
+}
+function startPresence(){
+  if (window.__presenceTimer) return;
+  presencePing(); /* page khulte hi pehla ping — live count mein foran aaye */
+  window.__presenceTimer = setInterval(presencePing, 30 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) presencePing(); });
+}
 
 /* ---------- Pages ---------- */
 const PAGE_IDS = ["homeView", "productPage", "collectionPage", "customPage", "policyPage", "blogPage", "blogPostPage", "cartPage", "checkoutPage", "successPage", "funnelPage"];
@@ -1711,7 +1734,7 @@ let __metaInit = false;
 let __metaReady = false; /* [DEDUP-FIX] pixel init mukammal honay tak events queue */
 const __metaQueue = []; /* [DEDUP-FIX] cap 20, purana drop */
 function metaEventId(){ try { if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID(); } catch (e){} return "evt_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10); }
-function metaFbpFbc(){ const out = {}; try { const m = document.cookie.match(/(?:^|; )_fbp=([^;]*)/); if (m) out.fbp = m[1]; const c = document.cookie.match(/(?:^|; )_fbc=([^;]*)/); if (c) out.fbc = c[1]; if (!out.fbc) { const q = location.search.match(/[?&]fbclid=([^&]+)/); if (q) out.fbc = "fb.1." + Date.now() + "." + q[1]; } } catch (e){} return out; }
+function metaFbpFbc(){ const out = {}; try { const m = document.cookie.match(/(?:^|; )_fbp=([^;]*)/); if (m && m[1]) out.fbp = m[1]; const c = document.cookie.match(/(?:^|; )_fbc=([^;]*)/); if (c && c[1]) out.fbc = c[1]; else { const q = String(location.search || "").match(/[?&]fbclid=([^&#]*)/); if (q && q[1]) out.fbc = "fb.1." + Date.now() + "." + q[1]; } } catch (e){} return out; } /* [FBC-FIX] cookie/fbclid bilkul waisa hi, decode/lowercase/truncate kabhi nahi */
 function metaLog(entry){ try { const arr = JSON.parse(localStorage.getItem(META_LOG_KEY) || "[]"); if (!Array.isArray(arr)) throw 0; arr.unshift({ t: new Date().toISOString(), ...entry }); localStorage.setItem(META_LOG_KEY, JSON.stringify(arr.slice(0, 20))); } catch (e){} }
 function metaPixelId(){ const m = (SETTINGS && SETTINGS.meta) || {}; return String(m.pixelId || "").replace(/[^0-9]/g, ""); }
 function metaCapiOn(){ const m = (SETTINGS && SETTINGS.meta) || {}; return m.capiEnabled === true; }
@@ -3527,6 +3550,7 @@ async function boot(){
   try { cart = JSON.parse(localStorage.getItem(CART_KEY) || "{}") || {}; } catch (e) { cart = {}; }
   if (!cart || typeof cart !== "object" || Array.isArray(cart)) cart = {};
      trackPage("home"); /* pehla pageview — showPage init par nahi chalta */
+     startPresence(); /* live visitors heartbeat shuru */
   /* LOADER-OPT5 (2026-12-10): loader settings ready hone par hate — products render par nahi. hideStoreLoader tap ko kam az kam 2.6s dikhata hai (fixed), phir skeleton nazar aata hai jab tak products render na hon. 5s safety timeout fallback hai. */
      loadSettings().then(hideStoreLoader, hideStoreLoader);
      loadProducts().catch(function(){});
