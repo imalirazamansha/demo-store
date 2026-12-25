@@ -19,14 +19,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .noscript-msg,.cdn-error{max-width:720px;margin:14px auto;padding:14px 18px;border-radius:12px;text-align:center;font-size:15px;line-height:1.6}
 .noscript-msg{background:#fef3c7;color:#92400e;border:1px solid #fcd34d}
 .cdn-error{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}
-     /* T8 (2026-12-09): theme flash fix — page tab tak chhupa rahe jab tak sahi theme na lag jaye (koi hard-coded theme nahi). */
-     body:not(.theme-ready){visibility:hidden}
+     /* SPEED FIX (2026-12-25): page ab chhupa NAHI rehta — pehli paint par hi
+        header/skeleton nazar aata hai, data baad mein bharta hai. Default rang
+        Tapkart ke asal rang (navy #0B1F3A + orange #FF6A00) hain taake asal
+        theme lagne par jhalak na aaye; cached theme ho to wohi jeet-ta hai
+        (neeche wala early script inline vars laga deta hai). */
 /* PageSpeed Phase 2: critical CSS inline (above-the-fold only); full styles.css loads async. */
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:#fff;color:#171717}img{max-width:100%}.marquee{overflow:hidden;white-space:nowrap}.marquee-track{display:inline-flex}.site-header{position:sticky;top:0;z-index:50;background:#fff}.logo-img{height:40px;width:auto;display:block}.hero{overflow:hidden}.hero-track{display:flex;transition:transform .5s ease}.hero-slide{min-width:100%}.hero-inner{max-width:1180px;width:100%;margin:0 auto;padding:42px 16px;display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:24px}.hero-copy h1{font-family:Poppins,Inter,sans-serif;font-size:clamp(34px,5vw,64px);line-height:1.02;margin:10px 0}.hero-img{width:100%;height:360px;object-fit:cover;border-radius:20px;display:block}body .hero-slide.is-image-only{min-height:0!important;height:auto!important;padding:0!important;background:none!important;background-image:none!important;align-self:flex-start}body .hero-slide.is-image-only::before,body .hero-slide.is-image-only::after{content:none!important;background:none!important}.hero-slide.is-image-only picture{display:block;width:100%;line-height:0}.hero-slide.is-image-only .hero-banner-img{width:100%!important;max-width:none}.hero-banner-img{display:block;width:100%;height:auto;object-fit:contain;object-position:center}@media(max-width:760px){.hero-banner-img{height:auto}}@media(max-width:640px){.hero-inner{grid-template-columns:1fr;padding-top:32px;padding-bottom:48px}.hero-copy h1{font-size:32px}.hero-img{height:200px}.logo-img{height:34px}}
 /* CLS fix 2026-12-16: pehli paint par hi final layout ki jagah reserve —
    styles.css async aata hai aur hero/marquee/catnav JS se bharte hain,
    reserve na ho to poora homepage neeche dhakel jata tha (CLS 0.67). */
-:root{--announce-h:32px;--navy:#0B1F3A;--line:#E2E8F0}
+:root{--announce-h:32px;--navy:#0B1F3A;--line:#E2E8F0;--green:#FF6A00;--mint:#FF8F40;--green-dark:#B34A00;--accent:#FF6A00}
 body:not(.theme-luxury){padding-top:var(--announce-h,32px)}
 .marquee{position:fixed;top:0;left:0;right:0;z-index:46;height:32px;padding:8px 0;background:var(--marquee-bg,var(--navy));color:#fff}
 .marquee-group{display:flex;white-space:nowrap}.marquee-group span{font-size:12.5px;font-weight:800;letter-spacing:.07em;line-height:16px;padding:0 34px}
@@ -68,35 +71,42 @@ body.theme-luxury .catnav{display:none}
      <script>/* [BACKFLOW-STEP1] (2026-12-10): back/forward reload par loader NA dikhayein — ye script parse ke waqt chalti hai (pehli paint se pehle), is liye back par navy tap screen kabhi nazar nahi aati. Fresh load ("navigate"/"reload") par loader waisa hi chalta hai. */(function(){try{var t=null;var e=performance.getEntriesByType("navigation");if(e&&e.length){t=e[0].type;}else if(performance.navigation){t=performance.navigation.type===2?"back_forward":null;}if(t==="back_forward"){var l=document.getElementById("storeLoader");if(l&&l.parentNode){l.parentNode.removeChild(l);}}}catch(_){}})();setTimeout(function(){var l=document.getElementById("storeLoader");if(l&&!l.classList.contains("done")){l.classList.add("done");setTimeout(function(){if(l.parentNode)l.parentNode.removeChild(l);},600);}},6000);</script>
      <script>/* [LOADER-STORE-NAME] Loader par usi store ka naam jo khul rahi hai. Cache (pichli visit par settings se save) pehle; Tapkart (tapkart.store / slug shopnest) par TAPKART hi; naam maloom na ho to generic Loading, kisi aur store ka naam kabhi nahi. */(function(){try{var slug="shopnest";try{var q=new URLSearchParams(location.search).get("store");if(q)slug=q.trim().toLowerCase();else{var s=sessionStorage.getItem("sn_store_slug");if(s)slug=s;}}catch(e){}var name="";try{name=localStorage.getItem("sn_loader_name_"+slug)||"";}catch(e){}var isTap=(/(^|\.)tapkart\.store$/.test(location.hostname)||slug==="shopnest");if(!name&&isTap)name="TAPKART";var w=document.getElementById("loaderStoreName"),sub=document.getElementById("loaderStoreSub");if(w){if(name){w.textContent="";String(name).toUpperCase().split("").forEach(function(ch,i){var sp=document.createElement("span");sp.textContent=ch;sp.style.animationDelay=(0.05+i*0.15)+"s";w.appendChild(sp);});}else{w.textContent="";}}if(sub&&!isTap)sub.textContent="Loading\u2026";}catch(e){}})();</script>
 <script>
-/* T8 (2026-12-09): theme flash fix — NO hard-coded theme. Sirf cached theme
-   (localStorage) pehle se lagayen; cache na ho to page chhupa rahe jab tak
-         applyTheme() (script.js) asal theme laga kar theme-ready na kar de.
-         Safety (T9): 2.5s timer ghalat tha — RPC 1.5-2.2s ki wajah se applyTheme der se chalta hai. Ab poller 10s ke baad dikhata hai. */
+/* SPEED FIX (2026-12-25): page chhupana band. Cached theme ho to wohi pehle
+   lagayen; cache na ho to default rang inline laga kar page FORAN dikhayen —
+   Tapkart (tapkart.store / slug shopnest) par navy+orange, baaki stores par
+   platform default (navy+green). Asal theme RPC ke baad applyTheme() lagata
+   hai; rang qareeb honay se jhalak nahi aati. 10s wala poller khatam. */
      (function(){ try {
-  var slug = "shopnest";
+  var slug = "shopnest", qParam = null, sessSlug = null;
   try {
-    var q = new URLSearchParams(location.search).get("store");
-    if (q) slug = q.trim().toLowerCase();
-    else { var s = sessionStorage.getItem("sn_store_slug"); if (s) slug = s; else if (/^(www\.)?tapkart\.store$/.test(location.hostname)) slug = "shopnest"; }
+    qParam = new URLSearchParams(location.search).get("store");
+    if (qParam) slug = qParam.trim().toLowerCase();
+    else { sessSlug = sessionStorage.getItem("sn_store_slug"); if (sessSlug) slug = sessSlug; }
   } catch (e) {}
   var data = null;
   try { var raw = localStorage.getItem("sn_theme_" + slug); if (raw) data = JSON.parse(raw); } catch (e) { data = null; }
-  if (data && data.classes && !document.body.classList.contains("theme-ready")) {
+  if (data && data.classes) {
     for (var i = 0; i < data.classes.length; i++) document.body.classList.add(data.classes[i]);
-    if (data.vars) { var r = document.documentElement; for (var k in data.vars) r.style.setProperty(k, data.vars[k]); }
-       document.body.classList.add("theme-ready");
+    if (data.vars) { var r0 = document.documentElement; for (var k in data.vars) r0.style.setProperty(k, data.vars[k]); }
+  } else {
+    var host = (location.hostname || "").toLowerCase();
+    var isTap = /(^|\.)tapkart\.store$/.test(host) || slug === "shopnest" && (!!qParam || /(github\.io|pages\.dev)$/.test(host));
+    var r = document.documentElement;
+    if (isTap) {
+      r.style.setProperty("--navy", "#0B1F3A");
+      r.style.setProperty("--green", "#FF6A00");
+      r.style.setProperty("--mint", "#FF8F40");
+      r.style.setProperty("--green-dark", "#B34A00");
+      r.style.setProperty("--accent", "#FF6A00");
+    } else {
+      r.style.setProperty("--navy", "#0A2B4E");
+      r.style.setProperty("--green", "#22C55E");
+      r.style.setProperty("--mint", "#34D399");
+      r.style.setProperty("--green-dark", "#15803d");
+      r.style.setProperty("--accent", "#22C55E");
+    }
   }
-          /* T9: safety poller — theme-ready ka intezaar karein, fixed timer nahi.
-             Har 300ms check: theme-ready aa gaya to ruk jao; 10s guzar jayein aur
-             theme-ready na aaye to khud dikha do (kharab page hamesha chhupa na rahe). */
-          (function(){ var __t9t0 = Date.now();
-            function __t9c(){ try {
-              if (document.body.classList.contains("theme-ready")) return;
-                               if (Date.now() - __t9t0 >= 10000) { document.body.classList.add("theme-ready"); return; }
-                               setTimeout(__t9c, 300);
-            } catch (e) { try { document.body.classList.add("theme-ready"); } catch (e2) {} } }
-                                 setTimeout(__t9c, 300);
-                    })();
+  document.body.classList.add("theme-ready");
                     } catch (e) { try { document.body.classList.add("theme-ready"); } catch (e2) {} } })();
 </script>
 <!-- FE-P5: JavaScript band ho to saaf message (khali page nahi). -->
@@ -696,5 +706,5 @@ body.funnel-open header,body.funnel-open footer,body.funnel-open #catNav,body.fu
 <script src="/themes.js?v=clsfix1"></script>
      <script src="/themes-v4.js?v=bf47blogfields"></script>
 
-<script src="/script.js?v=v11dash1"></script> </body>
+<script src="/script.js?v=v12speed1"></script> </body>
 </html>

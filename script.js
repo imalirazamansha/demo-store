@@ -3506,19 +3506,16 @@ async function retryBoot(){
   STORE_ID = null;
   await boot();
 }
-/* LOADER-OPT5 (2026-12-10): Option 5 Tap Tap — tap animation FIXED 2.6s, kabhi cut short nahi (chahe store jaldi load ho jaye). Phir fade-out; skeleton grid mein rehta hai (renderGrid products aate hi badal dega). Idempotent — dobara call safe hai. */
-let __loaderT0 = Date.now();
+/* SPEED FIX (2026-12-25): loader ab lazmi intezaar nahi karwata — 900ms wali
+   shart khatam. hideStoreLoader() boot ke shuru mein hi chal jata hai taake
+   header/skeleton foran nazar aaye aur data peeche bharta rahe (RPC ka
+   1.5-2.2s intezaar customer ko khaali loader nahi dikhata). Fade-out waisa
+   hi hai; skeleton renderGrid products aate hi badal dega. Idempotent. */
 let __loaderHidden = false;
 function hideStoreLoader(){
   if (__loaderHidden) return; __loaderHidden = true;
-  const go = () => {
-    const el = document.getElementById("storeLoader");
-    if (el){ el.classList.add("done"); setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 500); }
-    /* Skeleton yahan remove NA karein — renderGrid products aate hi #grid badal dega (L8a). */
-  };
-  /* Tap-tap FIXED 2.6s: 2600ms se pehle kabhi na hatayein — sequence fixed hai (tap 2.6s -> skeleton -> store). */
-  const e = Date.now() - __loaderT0;
-  if (e < 900) setTimeout(go, 900 - e); else go();
+  const el = document.getElementById("storeLoader");
+  if (el){ el.classList.add("done"); setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 500); }
 }
    function showSkeletons(n){
      const g = document.getElementById("grid");
@@ -3528,6 +3525,7 @@ function hideStoreLoader(){
 }
 async function boot(){
      showSkeletons(8);
+     hideStoreLoader(); /* SPEED FIX: skeleton foran dikhayen, RPC peeche chale */
      const mode = await resolveStore();
      if (mode === "suspended"){
             showStoreNotice("Store band hai", "Ye store filhal band hai — jald wapis aayega.", true);
@@ -3551,7 +3549,8 @@ async function boot(){
   if (!cart || typeof cart !== "object" || Array.isArray(cart)) cart = {};
      trackPage("home"); /* pehla pageview — showPage init par nahi chalta */
      startPresence(); /* live visitors heartbeat shuru */
-  /* LOADER-OPT5 (2026-12-10): loader settings ready hone par hate — products render par nahi. hideStoreLoader tap ko kam az kam 2.6s dikhata hai (fixed), phir skeleton nazar aata hai jab tak products render na hon. 5s safety timeout fallback hai. */
+  /* SPEED FIX (2026-12-25): loader boot par hi hat chuka hota hai; ye calls
+     sirf safety hain (idempotent). */
      loadSettings().then(hideStoreLoader, hideStoreLoader);
      loadProducts().catch(function(){});
      setTimeout(hideStoreLoader, 5000);
