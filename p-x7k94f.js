@@ -722,6 +722,33 @@ function orderLines(o){
 function orderMeta(o){
   if (o && o.items && !Array.isArray(o.items)) return { coupon: o.items.coupon || null, discount: Number(o.items.discount) || 0 };
   return { coupon: null, discount: 0 }; } /* V3.9: order line label — variant (size/color) ke saath. */ function lineLabel(i){ const v = []; if (i.size) v.push("Size: " + i.size); if (i.color) v.push(i.color); return esc(i.name) + " × " + i.qty + (v.length? " <small>(" + v.map(esc).join(", ") + ")</small>": "");} function lineLabelPlain(i){ const v = []; if (i.size) v.push("Size: " + i.size); if (i.color) v.push(i.color); return i.name + " x" + i.qty + (v.length? " (" + v.join(", ") + ")": "");}
+
+/* [ORDER-SOURCE] Order ki ad pehchan: badge, detail, kul hisaab.
+   Jo tag link mein tha wohi dikhta hai, kuch hardcoded nahi.
+   Pehchan na ho to Direct. */
+function orderSourceTag(o){
+  return (o && (o.utm_content || o.utm_campaign)) || null;
+}
+function orderSourceBadge(o){
+  const tag = orderSourceTag(o);
+  if (!tag) return `<br><small style="display:inline-block;margin-top:3px;padding:1px 8px;border-radius:999px;background:#eef1f5;color:#64748b;font-weight:700">Direct</small>`;
+  return `<br><small style="display:inline-block;margin-top:3px;padding:1px 8px;border-radius:999px;background:#fff1e6;color:#9a3d00;border:1px solid #ffb37a;font-weight:700">${esc(tag)}</small>`;
+}
+function orderSourceSummaryHtml(rows){
+  const groups = {};
+  rows.forEach(o => {
+    const tag = orderSourceTag(o) || "Direct";
+    if (!groups[tag]) groups[tag] = { total: 0, confirmed: 0 };
+    groups[tag].total++;
+    if (["Confirmed","Shipped","Delivered"].includes(o.status)) groups[tag].confirmed++;
+  });
+  const keys = Object.keys(groups).sort((a,b) => groups[b].total - groups[a].total);
+  if (!keys.length) return "";
+  return `<div id="orderSourceSummary" style="margin-top:10px;padding:10px 12px;border:1px solid var(--border,#e5e7eb);border-radius:12px">
+    <strong style="font-size:13px">Order Source (kis ad se kitne order)</strong>
+    ${keys.map(k => `<div style="display:flex;justify-content:space-between;font-size:13px;padding:3px 0"><span>${esc(k)}</span><span><strong>${groups[k].total}</strong> order · <strong>${groups[k].confirmed}</strong> confirmed</span></div>`).join("")}
+  </div>`;
+}
 async function loadOrders(){
   const { data, error } = await sb.from("orders").select("*").eq("store_id", STORE_ID).order("id", { ascending: false });
   const wrap = $("#ordersWrap");
@@ -765,6 +792,8 @@ function renderOrderStats(){
   if (legendEl) legendEl.innerHTML = total
     ? STATUSES.map(s => `<span><i style="background:${STATUS_COLORS[s]}"></i>${s}: ${counts[s]} (${Math.round(counts[s] / total * 100)}%)</span>`).join("")
     : `<span>Abhi tak koi order nahi aaya.</span>`;
+  const _oldSum = document.getElementById("orderSourceSummary"); if (_oldSum) _oldSum.remove();
+  if (statsEl) statsEl.insertAdjacentHTML("afterend", orderSourceSummaryHtml(rows));
 }
 /* L-4: Delivered order par "cash collected" checkbox. Field server se na
    aaye to ye function kabhi call nahi hota (column hi nahi banta). Paid ko
@@ -810,7 +839,7 @@ function renderOrders(){
     <thead><tr><th>#</th><th>Customer</th><th>Phone / City</th><th>Address</th><th>Items</th><th>Total</th><th>Status</th>${showPayCol ? "<th>Payment</th>" : ""}<th></th></tr></thead>
     <tbody>${pageList.map(o => { const lines = orderLines(o); const meta = orderMeta(o); return `<tr data-order="${o.id}">
       <td><strong>#${o.id}</strong><br><small style="color:var(--muted)">${new Date(o.created_at).toLocaleString("en-PK",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}</small></td>
-      <td><strong>${esc(o.customer_name)}</strong></td>
+      <td><strong>${esc(o.customer_name)}</strong>${orderSourceBadge(o)}</td>
       <td>${esc(o.phone)}<br><small style="color:var(--muted)">${esc(o.city)}</small></td>
       <td style="max-width:170px">${esc(o.address)}</td>
       <td class="order-items">${lines.map(lineLabel).join("<br>")}${lines.some(i => i.delivery_fee !== undefined) ? `<br><small>Delivery: ${(() => { const d = lines.reduce((s,i) => s + (Number(i.delivery_fee)||0), 0); return d === 0 ? "FREE" : fmt(d); })()}</small>` : ""}${meta.coupon ? `<br><small>🎟️ Coupon ${esc(meta.coupon)}: −${fmt(meta.discount)}</small>` : ""}</td>
@@ -1153,6 +1182,9 @@ function openOrderDetails(id){
     <div><small>Customer</small><strong>${esc(o.customer_name || "—")}</strong></div>
     <div><small>Phone</small><strong>${esc(o.phone || "—")}</strong></div>
     <div><small>City</small><strong>${esc(o.city || "—")}</strong></div>
+    <div><small>Source</small><strong>${esc(o.utm_source || "Direct")}</strong></div>
+    <div><small>Campaign</small><strong>${esc(o.utm_campaign || "—")}</strong></div>
+    <div><small>Ad pehchan</small><strong>${esc(o.utm_content || "—")}</strong></div>
     <div class="wide"><small>Address</small><strong>${esc(o.address || "—")}</strong></div>
     <div class="wide"><small>Tracking note</small><strong>${esc(o.tracking_note || "—")}</strong></div>
   </div>

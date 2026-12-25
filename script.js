@@ -1676,7 +1676,47 @@ function visitSessionId(){
     return sid;
   } catch (e) { return null; }
 }
+
+/* [ORDER-SOURCE] UTM pehchan: ad link se capture, browser mein yaad,
+   order/adhoore cart ke saath attach. Latest ad click jeet-ta hai:
+   naya UTM aaye to purana badal jata hai, baghair UTM wali visit
+   purani pehchan nahi mitati. Har fail silent — checkout kabhi nahi rukta. */
+function snCleanUtm(v){
+  try { return String(v || "").trim().slice(0, 120).replace(/[^A-Za-z0-9_\-\. ]/g, "") || null; }
+  catch (e) { return null; }
+}
+function snCaptureUtm(){
+  try {
+    const q = new URLSearchParams(window.location.search);
+    const u = {
+      utm_source: snCleanUtm(q.get("utm_source")),
+      utm_medium: snCleanUtm(q.get("utm_medium")),
+      utm_campaign: snCleanUtm(q.get("utm_campaign")),
+      utm_content: snCleanUtm(q.get("utm_content"))
+    };
+    if (u.utm_source || u.utm_medium || u.utm_campaign || u.utm_content){
+      try { localStorage.setItem("sn_utm", JSON.stringify(u)); } catch (e) {}
+      return u;
+    }
+    try { return JSON.parse(localStorage.getItem("sn_utm") || "null"); } catch (e) { return null; }
+  } catch (e) { return null; }
+}
+function snAttachSource(rpcName, extra){
+  try {
+    const u = snCaptureUtm();
+    if (!u || (!u.utm_content && !u.utm_campaign && !u.utm_source)) return;
+    fetch(SUPABASE_URL + "/rest/v1/rpc/" + rpcName, {
+      method: "POST",
+      headers: { "apikey": SUPABASE_ANON_KEY, "Authorization": "Bearer " + SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(Object.assign({}, extra, {
+        p_utm_source: u.utm_source, p_utm_medium: u.utm_medium,
+        p_utm_campaign: u.utm_campaign, p_utm_content: u.utm_content
+      })), keepalive: true
+    }).catch(function(){});
+  } catch (e) {}
+}
 function trackPage(page){
+  snCaptureUtm();
    
   try {
     const flag = "sn_v_" + page;
@@ -2853,6 +2893,7 @@ $("#checkoutForm").onsubmit = async e => {
     } else if (_waBtn){ _waBtn.hidden = true; }
   } catch (e2) {}
   acMarkRecovered(String(f.get("phone") || ""), serverOrder.order_id); /* [ABANDONED-CART] */
+  snAttachSource("attach_order_source", { p_order_id: serverOrder.order_id, p_store_id: STORE_ID, p_phone: String(f.get("phone") || "") }); /* [ORDER-SOURCE] */
   e.target.reset();
   $("#successText").textContent = "Shukriya! Aapka order save ho gaya hai — hum jald call karke confirm karein ge.";
   $("#successOrderId").textContent = "Order #" + serverOrder.order_id + " • Total (COD): " + fmt(serverTotal);
@@ -2908,6 +2949,7 @@ function acSaveAbandoned(){
     if (sig === _acLastSig) return;
     _acLastSig = sig;
     acRpc("save_abandoned_cart", { p_store_id: STORE_ID, p_phone: phone, p_name: name, p_city: city, p_items: items });
+    setTimeout(function(){ snAttachSource("attach_cart_source", { p_store_id: STORE_ID, p_phone: phone }); }, 1500); /* [ORDER-SOURCE] */
   } catch (e) {}
 }
 function acScheduleSave(){
