@@ -667,7 +667,7 @@ function applyProductSeo(p){
   metaDesc.content = desc;
   var img = "";
   try { img = new URL(imgSrc(p.img || ""), window.location.href).href; } catch (e) { img = imgSrc(p.img || ""); }
-  var url = window.location.origin + "/" + productSlug(p);
+  var url = window.location.origin + SN_BASE + "/" + productSlug(p);
   seoSetMeta("property", "og:type", "product");
   seoSetMeta("property", "og:title", title);
   seoSetMeta("property", "og:description", desc);
@@ -1181,6 +1181,9 @@ PRODUCTS = cachedProducts;
   renderCats(); renderHero(); applySections(); renderProductSections(); renderGrid(); renderLuxFooter(); renderCart();
   startSocialProof();
    /* [PDP-SLUG] (2026-12-09): refresh / shared link - slug path /<slug> ya purana #product/<id> ho to wahi product kholo; history stack bhi set karo taa ke back homepage par jaye. PDP pehle se khula ho to dobara na kholo. */
+   /* [OPTION2] Refresh par wohi page: history.state cart/checkout ho to wohi kholo.
+      Checkout entries state se, warna cart se. Fresh direct load par state nahi hota. */
+   try { var _hs = history.state; if (_hs && _hs.view === "checkout"){ var _en = (_hs.entries && _hs.entries.length) ? _hs.entries : cartEntries(); _en = _en.filter(function(en){ return isResolvableKey(en[0]); }); if (_en.length){ checkoutState = { source: _hs.source || "cart", entries: _en }; showCheckoutPage(false); return; } } if (_hs && _hs.view === "cart"){ renderCart(); showPage("cartPage"); return; } } catch(e){}
    if (typeof funnelRoute === "function" && funnelRoute()) return;
    (function(){ var pp = document.getElementById("productPage"); if (pp && !pp.hidden) return; var hid = pdpHashId(); if (hid !== null){ var hp = null; try { hp = findP(hid); } catch (e) {} if (hp){ pdpSetupLoadStack(hp.id); openProduct(hp.id, false); return; } } var slug = pdpQuerySlug() || pdpSlugPath(); if (slug === null) return; var sp = null; try { sp = findBySlug(slug); } catch (e) {} if (!sp) return; pdpSetupLoadStack(sp.id); openProduct(sp.id, false); })();
    /* [CATEGORY-PAGES-STEP7] Direct load / refresh category URL par (products + categories load ke baad, sirf aik dafa) — koi aur page pehle se khula ho to na chheerein; unknown category slug homepage par saaf URL ke saath. */
@@ -1343,9 +1346,9 @@ function cardHTML(p, opts = {}){
   const spec = (ACTIVE_THEME && ACTIVE_THEME.layout && ACTIVE_THEME.layout.card === "spec" && String(p.desc || "").trim())
     ? `<p class="card-spec">${esc(String(p.desc).slice(0, 60))}</p>` : "";
   /* V3.6: gallery ho (main + extra images) to card image swipeable carousel banti hai — dots + touch swipe + auto-rotate. */ const imgs = [String(p.img || "").trim(), ...galleryOf(p)].filter(Boolean); const imgArea = imgs.length > 1 ? `<div class="card-gallery" data-gallery><div class="cg-track">${imgs.map((u, i) => `<img src="${imgSrc(u)}" alt="${esc(productAlt(p))}" loading="lazy" width="800" height="800" class="${i === 0 ? "on" : ""}">`).join("")}</div><div class="cg-dots">${imgs.map((_, i) => `<button type="button" data-cg-dot="${i}" class="${i === 0 ? "on" : ""}" aria-label="Image ${i + 1}"></button>`).join("")}</div></div>` : `<img src="${imgSrc(p.img || "")}" alt="${esc(productAlt(p))}" loading="lazy" width="800" height="800">`; return `<article class="card reveal ${out ? "is-oos" : ""}" data-card="${p.id}">
-    <a class="card-imgwrap" href="/${productSlug(p)}" data-view="${p.id}">${imgArea}${badge}${oosBadge}${out ? "" : `<button type="button" class="lux-plus" data-add="${p.id}" aria-label="Add to cart">+</button>`}</a>
+    <a class="card-imgwrap" href="${SN_BASE}/${productSlug(p)}" data-view="${p.id}">${imgArea}${badge}${oosBadge}${out ? "" : `<button type="button" class="lux-plus" data-add="${p.id}" aria-label="Add to cart">+</button>`}</a>
     <div class="card-body">
-      <p class="card-fabric${p.fabric ? " has-fabric" : ""}">${esc(p.fabric || "")}</p> <a class="card-title" href="/${productSlug(p)}" data-view="${p.id}">${esc(p.name)}</a>${spec}
+      <p class="card-fabric${p.fabric ? " has-fabric" : ""}">${esc(p.fabric || "")}</p> <a class="card-title" href="${SN_BASE}/${productSlug(p)}" data-view="${p.id}">${esc(p.name)}</a>${spec}
       <p class="stars">${stars(ratingOf(p))} <small>${ratingOf(p).toFixed(1)} (${reviewsOf(p)})</small></p>
       <div class="price"><strong>${fmt(p.price)}</strong>${Number(p.old) > Number(p.price) ? `<del>${fmt(p.old)}</del>` : ""}${off > 0 ? `<span class="sale-off-badge">-${off}%</span>` : ""}</div>
       <p class="deliv ${feeOf(p) ? "paid" : ""}">${delivText(p)}</p>
@@ -1465,7 +1468,7 @@ function renderReviews(){
 function blogSlugOf(b){ return slugify(b && b.slug) || slugify(b && b.title) || "post"; }
 function blogList(){ var used = {}; return ((SETTINGS && Array.isArray(SETTINGS.blogPosts)) ? SETTINGS.blogPosts : []).filter(function(b){ return b && String(b.title || "").trim(); }).map(function(b){ var s = blogSlugOf(b); while (used[s]) s = s + "-2"; used[s] = true; return Object.assign({}, b, { __slug: s }); }); }
 function blogImgOf(b){ if (b.img) return b.img; var t=(b.__slug+" "+b.title).toLowerCase(); var keys=t.includes("car")?["windshield crack","car glass"]:t.includes("kitchen")?["vegetable chopper","spray mop"]:["shoe rack","storage trolley","storage"]; for (var k of keys){ var pr=(typeof PRODUCTS!=="undefined"?PRODUCTS:[]).find(function(x){ return String(x.name||"").toLowerCase().includes(k); }); if (pr && pr.img) return pr.img; } var f=(typeof PRODUCTS!=="undefined"?PRODUCTS:[]).find(function(x){ return x.img; }); return f?f.img:""; }
-function blogDateFmt(d){ var m = String(d || "").match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return d || ""; var months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]; return (+m[3]) + " " + months[(+m[2]) - 1] + " " + m[1]; } function blogCardHTML(b){ var im=blogImgOf(b); var inner=(im?'<img src="'+safeUrl(im)+'" alt="'+esc(b.imgAlt||b.title)+'" width="800" height="500" loading="lazy" decoding="async">':"")+"<h3>"+esc(b.title)+"</h3>"+(b.date?'<p class="blog-date">'+esc(blogDateFmt(b.date))+"</p>":"")+"<p>"+esc(b.excerpt)+"</p>"; return '<article class="blog-card"><a class="blog-card-link" href="/blog/'+b.__slug+(location.search||"")+'" data-blogpost="'+b.__slug+'">'+inner+"<span>Read more \u2192</span></a></article>"; }
+function blogDateFmt(d){ var m = String(d || "").match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return d || ""; var months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]; return (+m[3]) + " " + months[(+m[2]) - 1] + " " + m[1]; } function blogCardHTML(b){ var im=blogImgOf(b); var inner=(im?'<img src="'+safeUrl(im)+'" alt="'+esc(b.imgAlt||b.title)+'" width="800" height="500" loading="lazy" decoding="async">':"")+"<h3>"+esc(b.title)+"</h3>"+(b.date?'<p class="blog-date">'+esc(blogDateFmt(b.date))+"</p>":"")+"<p>"+esc(b.excerpt)+"</p>"; return '<article class="blog-card"><a class="blog-card-link" href="'+snUrl('/blog/'+b.__slug)+'" data-blogpost="'+b.__slug+'">'+inner+"<span>Read more \u2192</span></a></article>"; }
 function bindBlogCards(root){ (root || document).querySelectorAll("[data-blogpost]").forEach(function(a){ a.onclick = function(e){ e.preventDefault(); openBlogPost(a.dataset.blogpost, true); }; }); }
 function renderBlog(){ const el = document.getElementById("blogSection"); if (!el) return; const list = blogList(); const show = SETTINGS.showBlog !== false && list.length > 0; el.hidden = !show; if (!show) return; document.getElementById("blogGrid").innerHTML = list.slice(0, 6).map(blogCardHTML).join(""); bindBlogCards(el); }
 function blogBodyHTML(body){
@@ -1488,7 +1491,7 @@ function openBlog(push){
   bindBlogCards(grid);
   var name = SETTINGS.store_name || DEFAULT_SETTINGS.store_name;
   blogSetMeta("Blog | " + name, "Buying guides aur tips | " + name + ". Cash on Delivery across Pakistan.");
-  if (push !== false){ __saveHomeScroll(); var url = "/blog" + (location.search || ""); if ((location.pathname + location.search) !== url){ try { history.pushState({ view: "blog" }, "", url); } catch (e) {} } }
+  if (push !== false){ __saveHomeScroll(); var url = snUrl("/blog"); if ((location.pathname + location.search) !== url){ try { history.pushState({ view: "blog" }, "", url); } catch (e) {} } }
   showPage("blogPage"); if (typeof updateLuxNav === "function") updateLuxNav(); return true;
 }
 function openBlogPost(slug, push){
@@ -1500,12 +1503,12 @@ function openBlogPost(slug, push){
   var b = document.getElementById("blogPostBody"); if (b) b.innerHTML = blogBodyHTML(post.body || post.excerpt);
   var name = SETTINGS.store_name || DEFAULT_SETTINGS.store_name;
   blogSetMeta((function(){ var bt = String(post.seoTitle || post.title || ""); return bt.toLowerCase().endsWith("| " + String(name).toLowerCase()) ? bt : bt + " | " + name; })(), String(post.excerpt || post.title).slice(0, 200));
-  if (push !== false){ __saveHomeScroll(); var url = "/blog/" + post.__slug + (location.search || ""); if ((location.pathname + location.search) !== url){ try { history.pushState({ view: "blogpost", slug: post.__slug }, "", url); } catch (e) {} } }
-  var cr = document.getElementById("blogCrumb"); if (cr){ cr.innerHTML = '<a href="/" data-crumb-home="1">Home</a> &gt; <a href="/blog" data-crumb-blog="1">Blog</a> &gt; <span>' + esc(post.title) + "</span>"; var ch = cr.querySelector("[data-crumb-home]"); if (ch) ch.onclick = function(e){ e.preventDefault(); showHome(); }; var cb = cr.querySelector("[data-crumb-blog]"); if (cb) cb.onclick = function(e){ e.preventDefault(); openBlog(true); }; }
+  if (push !== false){ __saveHomeScroll(); var url = snUrl("/blog/" + post.__slug); if ((location.pathname + location.search) !== url){ try { history.pushState({ view: "blogpost", slug: post.__slug }, "", url); } catch (e) {} } }
+  var cr = document.getElementById("blogCrumb"); if (cr){ cr.innerHTML = '<a href="' + snUrl("/") + '" data-crumb-home="1">Home</a> &gt; <a href="' + snUrl("/blog") + '" data-crumb-blog="1">Blog</a> &gt; <span>' + esc(post.title) + "</span>"; var ch = cr.querySelector("[data-crumb-home]"); if (ch) ch.onclick = function(e){ e.preventDefault(); showHome(); }; var cb = cr.querySelector("[data-crumb-blog]"); if (cb) cb.onclick = function(e){ e.preventDefault(); openBlog(true); }; }
   var au = document.getElementById("blogAuthor"); if (au){ var aName = post.authorName || name; var aRole = post.authorRole || "Store team"; var aImg = post.authorImg || SETTINGS.logo_url || ""; au.innerHTML = (aImg ? '<img src="' + safeUrl(aImg) + '" alt="' + esc(aName) + '">' : "") + "<div><strong>" + esc(aName) + "</strong><span>" + esc(aRole) + "</span></div>"; au.hidden = false; }
   showPage("blogPostPage"); if (typeof updateLuxNav === "function") updateLuxNav(); return true;
 }
-function blogPath(){ var parts = String(location.pathname || "/").split("/").filter(function(x){ return x; }); if (parts.length === 1 && parts[0].toLowerCase() === "blog") return { list: true }; if (parts.length === 2 && parts[0].toLowerCase() === "blog") return { slug: parts[1].toLowerCase() }; return null; }
+function blogPath(){ var parts = snRouteParts(); if (parts.length === 1 && parts[0].toLowerCase() === "blog") return { list: true }; if (parts.length === 2 && parts[0].toLowerCase() === "blog") return { slug: parts[1].toLowerCase() }; return null; }
 /* showBlog sirf homepage blog section hide/show karta hai; header/footer Blog link posts honay par hamesha dikhe. */ function blogNavHTML(){ return (blogList().length) ? '<button type="button" data-blognav="1">Blog</button>' : ""; }
 function bindBlogNav(root){ (root || document).querySelectorAll("[data-blognav]").forEach(function(b){ b.onclick = function(){ openBlog(true); }; }); } /* ---------- V3.12 helpers ---------- */
 function isNewP(p){ return [...PRODUCTS].sort((a, b) => b.id - a.id).slice(0, 20).some(x => x.id === p.id); }
@@ -2052,16 +2055,21 @@ function initMetaTracking(){
   } catch (e){}
 }
 /* [PDP-SLUG] (2026-12-09): product page clean slug URL - /<slug> (product name se auto). Purana #product/<id> hash abhi bhi chalta hai (backwards compat) - slug path par replace ho jata hai. Store routing (?store= / custom domain) ko path se kuch nahi hota. */
+/* [OPTION2 2026-12-27] Base path: staging GitHub Pages /demo-store-staging, production "".
+   Saaray URL builder/parser isi se guzrein ge taake refresh par base na giray. */
+var SN_BASE = (function(){ try { var p = String(location.pathname || "/"); if (p === "/demo-store-staging" || p.indexOf("/demo-store-staging/") === 0) return "/demo-store-staging"; } catch(e){} return ""; })();
+function snRouteParts(){ var p = String(location.pathname || "/"); if (SN_BASE && p.indexOf(SN_BASE) === 0) p = p.slice(SN_BASE.length) || "/"; return p.split("/").filter(function(x){ return x; }); }
+function snUrl(path){ return SN_BASE + path + (location.search || ""); }
 var SLUG_RESERVED = ["blog","admin","cart","checkout","search","login","api","pages","product","category","categories","home","shop","account","track","order","orders","wishlist","compare","sitemap","robots","shipping-policy","refund-policy","privacy-policy","terms-of-service","contact-us"];
 function slugify(name){ var s = String(name == null ? "" : name).toLowerCase().trim().replace(/[\s_]+/g, "-").replace(/[^a-z0-9-]/g, "").replace(/-+/g, "-").replace(/^-+|-+$/g, ""); return s; }
 var SLUG_BY_ID = {}; var ID_BY_SLUG = {};
 function buildSlugMap(){ SLUG_BY_ID = {}; ID_BY_SLUG = {}; var used = {}; PRODUCTS.forEach(function(p){ var s = slugify(p.name); if (!s) s = "product-" + p.id; if (SLUG_RESERVED.indexOf(s) !== -1) s = s + "-" + p.id; while (used[s]) s = s + "-" + p.id; used[s] = true; SLUG_BY_ID[p.id] = s; ID_BY_SLUG[s] = p.id; }); }
 function productSlug(p){ if (p && SLUG_BY_ID[p.id]) return SLUG_BY_ID[p.id]; var s = slugify(p && p.name); return s || ("product-" + (p ? p.id : "0")); }
 function findBySlug(slug){ var id = ID_BY_SLUG[slug]; if (id === undefined || id === null) return null; return findP(id); }
-function pdpSlugPath(){ var seg = String(location.pathname || "/").replace(/^\/+|\/+$/g, ""); if (!seg || seg.indexOf("/") !== -1) return null; if (/\.[a-z0-9]+$/i.test(seg)) return null; if (SLUG_RESERVED.indexOf(seg) !== -1) return null; return seg; }
+function pdpSlugPath(){ var seg = snRouteParts().join("/"); if (!seg || seg.indexOf("/") !== -1) return null; if (/\.[a-z0-9]+$/i.test(seg)) return null; if (SLUG_RESERVED.indexOf(seg) !== -1) return null; return seg; }
 function pdpQuerySlug(){ try { var q = (new URLSearchParams(location.search).get("product") || "").trim().toLowerCase(); if (!q || SLUG_RESERVED.indexOf(q) !== -1) return null; return q; } catch (e) { return null; } } /* [RECOVERY-TRACKING] ?product=<slug> link */
-function pdpProductUrl(p){ return "/" + productSlug(p) + (location.search || ""); }
-function pdpHomeUrl(){ return "/" + (location.search || ""); }
+function pdpProductUrl(p){ return snUrl("/" + productSlug(p)); }
+function pdpHomeUrl(){ return snUrl("/"); }
 function pdpHashId(){ var m = /^#product\/([^\/]+)$/.exec(location.hash || ""); if (!m) return null; if (/^\d+$/.test(m[1])) return +m[1]; var sp = null; try { sp = findBySlug(m[1]); } catch (e) {} return sp ? sp.id : null; }
 function pdpCleanHash(){ try { history.replaceState(null, "", pdpHomeUrl()); } catch (e) {} }
 function pdpPushState(id){ try { var p = findP(id); if (!p) return; var url = pdpProductUrl(p); if ((location.pathname + location.search) === url) return; history.pushState({ pdp: id, view: "product" }, "", url); } catch (e) {} }
@@ -2073,6 +2081,7 @@ window.addEventListener("popstate", function(e){
   var st = null; try { st = (e && e.state) || history.state; } catch (err) {}
   /* 1) State-first: cart/checkout entries. */
   if (st && st.view === "checkout"){
+    if ((!checkoutState || !checkoutState.entries || !checkoutState.entries.length) && st.entries && st.entries.length) checkoutState = { source: st.source || "cart", entries: st.entries };
     if (checkoutState && checkoutState.entries && checkoutState.entries.length){ showCheckoutPage(false); return; }
     if (cartCount()){ renderCart(); showPage("cartPage"); return; }
     showHomeRestore(); return;
@@ -2097,7 +2106,7 @@ window.addEventListener("popstate", function(e){
   /* [BACKFLOW-STEP1] (2026-12-10): home se kahin aur jate waqt home ki scroll position save karein — back button par usi jagah wapas aane ke liye. Sirf home se nikalte waqt (homeView abhi visible ho). */
   if (id !== "homeView"){ var __hv = document.getElementById("homeView"); if (__hv && !__hv.hidden) __saveHomeScroll(); }
   if (id !== "productPage"){ if (typeof hideFloatVideo === "function") hideFloatVideo(); stopLiveTicker(); clearProductSeo(); if (id === "cartPage" || id === "checkoutPage" || id === "successPage") resetStoreTitle(); } /* [PRODUCT-SEO] PDP se nikalte hi product meta/schema hata dein */
-  PAGE_IDS.forEach(pid => { document.getElementById(pid).hidden = pid !== id; }); /* V3.12 FIX F5: PDP par transparent header ke peeche koi hero nahi — white-on-white. lux-pdp class se header ko solid white + dark text milta hai (CSS). Collection page par bhi koi hero nahi, is liye wahi class wahan bhi lagti hai. */ document.body.classList.toggle("lux-pdp", id === "productPage" || id === "collectionPage" || id === "customPage" || id === "policyPage" || id === "cartPage" || id === "checkoutPage" || id === "successPage"); /* [CATEGORY-STEP3] (2026-12-10): category menu bar sirf home + cart par — product + checkout par #catNav chhupa dein. Har view change yahin se guzarta hai (in-app, back/forward, direct load, refresh), is liye ek hi jagah kaafi hai. */ document.body.classList.toggle("no-catnav", id === "productPage" || id === "checkoutPage");
+  PAGE_IDS.forEach(pid => { document.getElementById(pid).hidden = pid !== id; }); try { document.body.classList.remove("route-nonhome"); } catch(e){} /* [OPTION2] */ /* V3.12 FIX F5: PDP par transparent header ke peeche koi hero nahi — white-on-white. lux-pdp class se header ko solid white + dark text milta hai (CSS). Collection page par bhi koi hero nahi, is liye wahi class wahan bhi lagti hai. */ document.body.classList.toggle("lux-pdp", id === "productPage" || id === "collectionPage" || id === "customPage" || id === "policyPage" || id === "cartPage" || id === "checkoutPage" || id === "successPage"); /* [CATEGORY-STEP3] (2026-12-10): category menu bar sirf home + cart par — product + checkout par #catNav chhupa dein. Har view change yahin se guzarta hai (in-app, back/forward, direct load, refresh), is liye ek hi jagah kaafi hai. */ document.body.classList.toggle("no-catnav", id === "productPage" || id === "checkoutPage");
   if (id !== "homeView") window.scrollTo({ top: 0 });
   if (typeof updatePdpSticky === "function") updatePdpSticky();
   if (typeof updateBackTop === "function") updateBackTop();
@@ -2143,7 +2152,7 @@ function showHomeRestore(){
   /* Ek rAF baad dobara lagayein — render/layout shift ho to position na bigde. */
   try { requestAnimationFrame(function(){ try { var hv = document.getElementById("homeView"); if (hv && !hv.hidden) window.scrollTo({ top: y }); } catch (e2) {} }); } catch (e3) {}
   /* URL abhi bhi kisi slug par ho (unknown-slug fallback) to home URL par le aao. Normal back case mein URL pehle se "/" hai — replaceState nahi chalta aur scroll state bachta hai. */
-  try { if (String(location.pathname || "/").replace(/^\/+|\/+$/g, "") !== "") pdpCleanHash(); } catch (e4) {}
+  try { if (snRouteParts().length) pdpCleanHash(); } catch (e4) {}
 }
 function __pushViewState(st){
   /* Cart/checkout ki apni history entry — URL NA badlein (Design B): aaj bhi cart/checkout par URL wahi rehta hai (product slug / home), aur refresh ka behaviour bilkul waisa hi rehta hai jaisa aaj hai. Sirf state se view pehchana jata hai. */
@@ -2621,7 +2630,13 @@ function renderCheckoutFields(){
   }).join("");
   wrap.hidden = fields.length === 0;
 }
-function showCheckoutPage(push){ if(typeof refreshCouponVisibility==="function") refreshCouponVisibility(); renderCheckoutFields(); renderCheckoutSummary(); if (push !== false){ __saveHomeScroll(); var _cs = { view: "checkout", source: (checkoutState && checkoutState.source) || "cart", pdp: null }; if (_cs.source === "buynow" && checkoutState && checkoutState.entries && checkoutState.entries.length){ try { _cs.pdp = parseCartKey(checkoutState.entries[0][0]).id; } catch (e) {} } __pushViewState(_cs); } showPage("checkoutPage"); metaInitiateCheckout(); /* V5 Phase 5: Meta InitiateCheckout. */ }
+/* [OPTION2] Checkout draft: bhari field refresh ke baad wapas. sessionStorage
+   (tab band = khatam, shared device par PII nahi rehta), 24h se purana ignore. */
+function snCoDraftKey(){ return "sn_co_draft_" + (STORE_SLUG || "default"); }
+function snCoSaveDraft(){ try { var f = document.getElementById("checkoutForm"); if (!f) return; var o = { ts: Date.now() }; ["name","phone","city","address","landmark"].forEach(function(k){ var el = f.elements[k]; if (el) o[k] = el.value || ""; }); o.cf = {}; Array.prototype.forEach.call(f.querySelectorAll("[name^='cf_']"), function(el){ o.cf[el.name] = el.value || ""; }); sessionStorage.setItem(snCoDraftKey(), JSON.stringify(o)); } catch(e){} }
+function snCoRestoreDraft(){ try { var raw = sessionStorage.getItem(snCoDraftKey()); if (!raw) return; var o = JSON.parse(raw); if (!o || !o.ts || Date.now() - o.ts > 86400000) return; var f = document.getElementById("checkoutForm"); if (!f) return; ["name","phone","city","address","landmark"].forEach(function(k){ var el = f.elements[k]; if (el && !el.value && o[k]) el.value = o[k]; }); if (o.cf) Object.keys(o.cf).forEach(function(k){ var el = f.elements[k]; if (el && !el.value && o.cf[k]) el.value = o.cf[k]; }); } catch(e){} }
+function snCoClearDraft(){ try { sessionStorage.removeItem(snCoDraftKey()); } catch(e){} }
+function showCheckoutPage(push){ if(typeof refreshCouponVisibility==="function") refreshCouponVisibility(); renderCheckoutFields(); snCoRestoreDraft(); renderCheckoutSummary(); if (push !== false){ __saveHomeScroll(); var _cs = { view: "checkout", source: (checkoutState && checkoutState.source) || "cart", pdp: null, entries: (checkoutState && checkoutState.entries) || [] }; if (_cs.source === "buynow" && checkoutState && checkoutState.entries && checkoutState.entries.length){ try { _cs.pdp = parseCartKey(checkoutState.entries[0][0]).id; } catch (e) {} } __pushViewState(_cs); } showPage("checkoutPage"); if (push !== false) metaInitiateCheckout(); /* V5 Phase 5: Meta InitiateCheckout. */ }
 function buyNow(id, qty, variant){
   if (!findP(id)) return;
   checkoutState = { source: "buynow", entries: [[cartKey(id, variant), qty]] };
@@ -2895,7 +2910,7 @@ $("#checkoutForm").onsubmit = async e => {
   } catch (e2) {}
   acMarkRecovered(String(f.get("phone") || ""), serverOrder.order_id); /* [ABANDONED-CART] */
   snAttachSource("attach_order_source", { p_order_id: serverOrder.order_id, p_store_id: STORE_ID, p_phone: String(f.get("phone") || "") }); /* [ORDER-SOURCE] */
-  e.target.reset();
+  e.target.reset(); snCoClearDraft(); /* [OPTION2] */
   $("#successText").textContent = "Shukriya! Aapka order save ho gaya hai — hum jald call karke confirm karein ge.";
   $("#successOrderId").textContent = "Order #" + serverOrder.order_id + " • Total (COD): " + fmt(serverTotal);
   showPage("successPage");
@@ -2989,6 +3004,7 @@ function acMarkRecovered(phone, orderId){
     var el = form.elements[field];
     if (el) el.addEventListener("input", acScheduleSave);
   });
+  form.addEventListener("input", function(){ snCoSaveDraft(); }); /* [OPTION2] */
 })();
 /* [REVIEWS] (2026-12-12): asal customer reviews + admin approval.
    Aggregates alag RPC se aate hain (get_public_storefront nahi chhua);
@@ -3200,7 +3216,7 @@ var POLICY_SLUGS = { "shipping-policy": "shipping", "refund-policy": "refund", "
 var POLICY_PATHS = { shipping: "shipping-policy", refund: "refund-policy", privacy: "privacy-policy", terms: "terms-of-service", contact: "contact-us" };
 var __policyPageOpened = false;
 function policySlugPath(){
-  var parts = String(location.pathname || "/").split("/").filter(function(x){ return x; });
+  var parts = snRouteParts();
   if (parts.length !== 1) return null;
   return POLICY_SLUGS[parts[0]] || null;
 }
@@ -3235,7 +3251,7 @@ function openPolicyPage(key, push){
   if (!renderPolicyPage(key)) return false;
   if (push !== false){
     __saveHomeScroll();
-    var url = "/" + POLICY_PATHS[key] + (location.search || "");
+    var url = snUrl("/" + POLICY_PATHS[key]);
     if ((location.pathname + location.search) !== url){
       try { history.pushState({ view: "policy", policy: key }, "", url); } catch (e) {}
     }
@@ -3249,7 +3265,7 @@ function policySetupLoadStack(key){
      entry — back button homepage par jaye (product slug jaisa hi). */
   try {
     history.replaceState({ pdpHome: true, view: "home", scroll: 0 }, "", pdpHomeUrl());
-    history.pushState({ view: "policy", policy: key }, "", "/" + POLICY_PATHS[key] + (location.search || ""));
+    history.pushState({ view: "policy", policy: key }, "", snUrl("/" + POLICY_PATHS[key]));
   } catch (e) {}
 }
 function bindPolicyButtons(root){
@@ -3276,9 +3292,9 @@ if (__policyBackBtn) __policyBackBtn.onclick = function(){ showHome(); };
    link par pehli category khulti hai; click par hamesha sahi wali. */
 var __categoryPageOpened = false;
 function categorySlug(cat){ var s = slugify(cat); return s || "category"; }
-function categoryPath(cat){ return "/category/" + categorySlug(cat) + (location.search || ""); }
+function categoryPath(cat){ return snUrl("/category/" + categorySlug(cat)); }
 function categorySlugPath(){
-  var parts = String(location.pathname || "/").split("/").filter(function(x){ return x; });
+  var parts = snRouteParts();
   if (parts.length !== 2 || parts[0] !== "category") return null;
   return parts[1];
 }
@@ -3636,7 +3652,7 @@ function funnelList(){ return ((SETTINGS && Array.isArray(SETTINGS.funnelPages))
 function findFunnel(slug){ slug = String(slug || "").trim().toLowerCase(); return funnelList().find(function(f){ return f.slug === slug; }) || null; }
 function funnelSlugFromUrl(){
   try { var q = new URLSearchParams(location.search).get("funnel"); if (q) return q.trim().toLowerCase(); } catch (e) {}
-  var seg = String(location.pathname || "/").replace(/^\/+|\/+$/g, "");
+  var seg = snRouteParts().join("/");
   if (!seg || seg.indexOf("/") !== -1) return null;
   if (/\.[a-z0-9]+$/i.test(seg)) return null;
   return seg.toLowerCase();

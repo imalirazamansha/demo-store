@@ -58,6 +58,7 @@ body.theme-luxury .catnav{display:none}
 @media(max-width:760px){#heroTrack:empty{min-height:56.25vw}.hero-slide.is-image-only picture{aspect-ratio:16/9}.hero-slide.is-image-only .hero-banner-img{aspect-ratio:16/9}.trust-grid{grid-template-columns:repeat(2,1fr)}.section{padding-top:38px;padding-bottom:38px}}
 @media(max-width:520px){.header-pill{padding:6px}.icon-btn{width:38px;height:38px}}
 
+body.route-nonhome #homeView{visibility:hidden}
 </style>
      <noscript><style>body{visibility:visible !important}</style></noscript>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -106,6 +107,8 @@ body.theme-luxury .catnav{display:none}
       r.style.setProperty("--accent", "#22C55E");
     }
   }
+  /* [OPTION2] Non-home refresh par homepage ki jhalak na aaye. */
+  try { var _p = String(location.pathname || "/"); if (_p.indexOf("/demo-store-staging/") === 0) _p = _p.slice(19); var _parts = _p.split("/").filter(function(x){ return x; }); var _hs2 = null; try { _hs2 = history.state; } catch(e2){} if (_parts.length || (_hs2 && (_hs2.view === "cart" || _hs2.view === "checkout"))) document.body.classList.add("route-nonhome"); } catch(e){}
   document.body.classList.add("theme-ready");
                     } catch (e) { try { document.body.classList.add("theme-ready"); } catch (e2) {} } })();
 </script>
@@ -706,5 +709,5 @@ body.funnel-open header,body.funnel-open footer,body.funnel-open #catNav,body.fu
 <script src="/themes.js?v=clsfix1"></script>
      <script src="/themes-v4.js?v=bf47blogfields"></script>
 
-<script src="/script.js?v=v14rec4"></script> </body>
+<script src="/script.js?v=v15opt2"></script> </body>
 </html>
