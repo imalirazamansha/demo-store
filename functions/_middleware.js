@@ -11,7 +11,7 @@
 
 const SUPABASE_URL = "https://vyiwiqcbituttdjgsuwe.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5aXdpcWNiaXR1dHRkamdzdXdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1MTQ0MTYsImV4cCI6MjEwODA5MDQxNn0.fQDW8_b27GzTpu5XBi_Nqw12mmJlJodE0yB3Ei1KLNo";
-const RPC_TIMEOUT_MS = 1500;
+const RPC_TIMEOUT_MS = 3500; // [STEP6] RPC asal 1.5-2.2s (315KB), 1500 par theme aksar timeout ho jata tha
 const CACHE_TTL_SECONDS = 120;const INDEXNOW_KEY = "a7f3c9e21b4d48f0a6c5e9d2b8173f4a";
 const PLATFORM_HOSTS = ["localhost", "127.0.0.1", "imalirazamansha.github.io"];
 // script.js SLUG_RESERVED ki exact copy — in slugs ko product nahi samajhna.
@@ -102,15 +102,35 @@ async function fetchStorefront(slug) {
 
 // Storefront resolveStore jaisa: ?store= pehle, warna hostname (RPC slug
 // phir custom_domain try karta hai), warna default shopnest.
-async function resolveStorefront(url) {
+// [STEP6] Storefront data edge-cache: aik route par RPC ho jaye to baaki
+// routes (home/product/category/blog/contact/policy/cart/checkout) ko theme
+// cache se foran milta hai, har route par 2s RPC nahi. Sirf kamyab data
+// cache hota hai, 300s. Theme badle to server-paint max 5 min purana ho
+// sakta hai; client applyTheme RPC ke baad waisay hi theek kar deta hai.
+// Fail-open: cache ki koi ghalti ho to seedha RPC, page kabhi nahi rukta.
+async function resolveStorefront(url, context) {
   const param = (url.searchParams.get("store") || "").trim().toLowerCase();
-  if (param) return fetchStorefront(param);
   const host = (url.hostname || "").toLowerCase();
-  if (host && PLATFORM_HOSTS.indexOf(host) === -1) {
-    const byHost = await fetchStorefront(host);
-    if (byHost) return byHost;
+  const keySlug = param || ((host && PLATFORM_HOSTS.indexOf(host) === -1) ? host : "shopnest");
+  const cache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
+  const cacheKey = url.origin + "/__sn_storefront_cache__?store=" + encodeURIComponent(keySlug) + "&__v=theme2";
+  if (cache) {
+    try {
+      const hit = await cache.match(cacheKey);
+      if (hit) { const d = await hit.json(); if (d && d.store) return d; }
+    } catch (e) {}
   }
-  return fetchStorefront("shopnest");
+  let data = null;
+  if (param) data = await fetchStorefront(param);
+  else if (host && PLATFORM_HOSTS.indexOf(host) === -1) data = (await fetchStorefront(host)) || (await fetchStorefront("shopnest"));
+  else data = await fetchStorefront("shopnest");
+  if (data && cache) {
+    try {
+      const put = cache.put(cacheKey, new Response(JSON.stringify(data), { headers: { "content-type": "application/json", "cache-control": "public, s-maxage=300" } }));
+      if (context && context.waitUntil) context.waitUntil(put); else await put;
+    } catch (e) {}
+  }
+  return data;
 }
 
 function storeName(data) {
@@ -489,11 +509,14 @@ function parseRoute(pathname) {
   if (parts.length === 2 && parts[0] === "category" && parts[1] && parts[1].indexOf(".") === -1) {
     return { kind: "category", slug: parts[1].toLowerCase() };
   }
-  if (parts.length !== 1) return null;
+  // [STEP6] Baaki har SPA route (cart/checkout/search/funnel/custom page/
+  // multi-segment) par bhi server theme lagega. Sirf asset (dot wala
+  // segment, masalan script.js / p-x7k94f.html admin) intercept nahi hota.
+  if (parts.some(function (p) { return p.indexOf(".") !== -1; })) return null;
+  if (parts.length !== 1) return { kind: "spa" };
   const slug = parts[0].toLowerCase();
-  if (slug.indexOf(".") !== -1) return null; // asset file (script.js, p-x7k94f.html…)
   if (POLICY_TITLES[slug]) return { kind: "policy", slug: slug };
-  if (SLUG_RESERVED.indexOf(slug) !== -1) return null;
+  if (SLUG_RESERVED.indexOf(slug) !== -1) return { kind: "spa" };
   return { kind: "product", slug: slug };
 }
 
@@ -520,29 +543,28 @@ export async function onRequest(context) {
     // Cache: host + path + store param key hai — doosri store ka meta
     // kabhi mix nahi hoga. Sirf kamyab injection cache hoti hai.
     const cacheKeyUrl = url.origin + url.pathname +
-      (url.searchParams.get("store") ? "?store=" + url.searchParams.get("store") : "") + (url.searchParams.get("store") ? "&" : "?") + "__v=theme1";
+      (url.searchParams.get("store") ? "?store=" + url.searchParams.get("store") : "") + (url.searchParams.get("store") ? "&" : "?") + "__v=theme2";
     const cache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
     if (cache) {
       const hit = await cache.match(cacheKeyUrl);
       if (hit) return hit;
     }
 
-    const data = await resolveStorefront(url);
+    const data = await resolveStorefront(url, context);
     if (!data) return context.next(); // fail-open
-    const meta = metaForRoute(route, data, url);
-    if (!meta) return context.next(); // unknown slug — SPA waisa hi
+    const meta = metaForRoute(route, data, url); // [STEP6] meta na mile (unknown slug/cart/checkout) tab bhi theme lagega, page fail-open
 
     const original = await context.next();
     const contentType = original.headers.get("content-type") || "";
     if (!original.ok || contentType.indexOf("text/html") === -1) return original;
     const html = await original.clone().text();
-    const serverTheme = resolveServerTheme(data);     const injected = injectHeroData(injectTheme(injectMeta(html, meta, url), serverTheme), data);
+    const serverTheme = resolveServerTheme(data);     const injected = injectHeroData(injectTheme(meta ? injectMeta(html, meta, url) : html, serverTheme), data);
     if (!injected) return original; // fail-open
 
     const headers = new Headers(original.headers);
     headers.delete("content-length");
     headers.set("cache-control", "public, max-age=0, must-revalidate");
-    headers.set("x-server-meta", meta.kind); if (serverTheme) headers.set("x-server-theme", serverTheme.key); if (url.hostname.endsWith(".pages.dev")) headers.set("X-Robots-Tag", "noindex");
+    headers.set("x-server-meta", meta ? meta.kind : route.kind); if (serverTheme) headers.set("x-server-theme", serverTheme.key); if (url.hostname.endsWith(".pages.dev")) headers.set("X-Robots-Tag", "noindex");
     const response = new Response(injected, { status: original.status, headers: headers });
 
     if (cache) {
