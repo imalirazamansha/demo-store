@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ShopNest — Pakistan Ka Smart Store</title>
+<title>Pakistan Ka Smart Store</title>
 <meta name="description" content="Smart gadgets and everyday essentials with Cash on Delivery across Pakistan.">
 <!-- M-3 / DEC-19: CSP meta (GitHub Pages custom headers nahi bhej sakta — meta hi ek rasta hai).
      NOTE: decisions doc ki list mein connect-src/style-src/font-src/media-src nahi thay, lekin baghair un ke
@@ -68,9 +68,7 @@ body.route-nonhome #homeView{visibility:hidden}
 <link rel="preload" as="image" fetchpriority="high" href="https://vyiwiqcbituttdjgsuwe.supabase.co/storage/v1/object/public/product-images/ad027191-c785-414f-a19c-8f3be277783c/profile/1797189803895-1jfh5il3.webp"><!-- PageSpeed Phase 1: preload current logo (LCP element on mobile; update if logo changes) + first hero slide; update this URL if slide 1 changes in admin. Supabase image transforms return 403, so a smaller mobile variant is not available yet (script.js will use mobile_image when a slide provides one). --><link rel="preload" as="image" fetchpriority="high" media="(max-width:760px)" href="https://vyiwiqcbituttdjgsuwe.supabase.co/storage/v1/object/public/product-images/ad027191-c785-414f-a19c-8f3be277783c/hero/slide-1-mobile/1797450611080-w9suqi3i.webp"><link rel="preload" as="image" fetchpriority="high" media="(min-width:761px)" href="https://vyiwiqcbituttdjgsuwe.supabase.co/storage/v1/object/public/product-images/ad027191-c785-414f-a19c-8f3be277783c/hero/slide-1/1797367326751-n3buxhyh.webp"><!-- [STEP6] styles.css blocking: async preload se pehli paint aadhi styling par hoti thi, phir poori styling aati thi = jhalak. Cached repeat visit par koi dair nahi. --><link rel="stylesheet" href="/styles.css?v=clsfix1">
 </head>
 <body>
-     <div id="storeLoader" class="store-loader" aria-hidden="true"><div class="tap-stage"><div class="tap-ripple"></div><div class="tap-ripple r2"></div><svg class="tap-bag" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 22h36l-3.2 26.2a5 5 0 0 1-5 4.3H22.2a5 5 0 0 1-5-4.3L14 22Z" fill="#FF6A00"/><path d="M23 22v-3a9 9 0 0 1 18 0v3" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="36" r="4.5" fill="#fff"/></svg><div class="tap-point"></div><div class="tap-hand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z" fill="#FFFFFF" stroke="#0B1F3A" stroke-width=".65" stroke-linejoin="round"/></svg></div></div><div class="tap-word" id="loaderStoreName"><span>T</span><span>A</span><span>P</span><span>K</span><span>A</span><span>R</span><span>T</span></div><div class="tap-sub" id="loaderStoreSub">Jo Chahiye, Aik Tap Par</div></div>
-     <script>/* [BACKFLOW-STEP1] (2026-12-10): back/forward reload par loader NA dikhayein — ye script parse ke waqt chalti hai (pehli paint se pehle), is liye back par navy tap screen kabhi nazar nahi aati. Fresh load ("navigate"/"reload") par loader waisa hi chalta hai. */(function(){try{var t=null;var e=performance.getEntriesByType("navigation");if(e&&e.length){t=e[0].type;}else if(performance.navigation){t=performance.navigation.type===2?"back_forward":null;}if(t==="back_forward"){var l=document.getElementById("storeLoader");if(l&&l.parentNode){l.parentNode.removeChild(l);}}}catch(_){}})();setTimeout(function(){var l=document.getElementById("storeLoader");if(l&&!l.classList.contains("done")){l.classList.add("done");setTimeout(function(){if(l.parentNode)l.parentNode.removeChild(l);},600);}},6000);</script>
-     <script>/* [LOADER-STORE-NAME] Loader par usi store ka naam jo khul rahi hai. Cache (pichli visit par settings se save) pehle; Tapkart (tapkart.store / slug shopnest) par TAPKART hi; naam maloom na ho to generic Loading, kisi aur store ka naam kabhi nahi. */(function(){try{var slug="shopnest";try{var q=new URLSearchParams(location.search).get("store");if(q)slug=q.trim().toLowerCase();else{var s=sessionStorage.getItem("sn_store_slug");if(s)slug=s;}}catch(e){}var name="";try{name=localStorage.getItem("sn_loader_name_"+slug)||"";}catch(e){}var isTap=(/(^|\.)tapkart\.store$/.test(location.hostname)||slug==="shopnest");if(!name&&isTap)name="TAPKART";var w=document.getElementById("loaderStoreName"),sub=document.getElementById("loaderStoreSub");if(w){if(name){w.textContent="";String(name).toUpperCase().split("").forEach(function(ch,i){var sp=document.createElement("span");sp.textContent=ch;sp.style.animationDelay=(0.05+i*0.15)+"s";w.appendChild(sp);});}else{w.textContent="";}}if(sub&&!isTap)sub.textContent="Loading\u2026";}catch(e){}})();</script>
+
 <script>
 /* SPEED FIX (2026-12-25): page chhupana band. Cached theme ho to wohi pehle
    lagayen; cache na ho to default rang inline laga kar page FORAN dikhayen —
@@ -182,7 +180,7 @@ body.route-nonhome #homeView{visibility:hidden}
   <div class="header-pill">
     <button class="icon-btn" id="menuToggle" type="button" aria-label="Open menu"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
     <button class="icon-btn" id="searchToggle" type="button" aria-label="Search products"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></button>
-    <a class="logo" href="#" id="logoHome" aria-label="Store home"><img id="logoImg" class="logo-img" alt="" width="480" height="160" fetchpriority="high" decoding="async" hidden><span class="logo-bag"><svg class="ic" aria-hidden="true"><use href="#i-bag"/></svg></span><span id="logoName" hidden>ShopNest</span></a>
+    <a class="logo" href="#" id="logoHome" aria-label="Store home"><img id="logoImg" class="logo-img" alt="" width="480" height="160" fetchpriority="high" decoding="async" hidden><span class="logo-bag"><svg class="ic" aria-hidden="true"><use href="#i-bag"/></svg></span><span id="logoName"></span></a>
     <div class="header-actions">
       <button class="icon-btn cart-icon" id="cartBtn" type="button" aria-label="Open cart"><svg class="ic" aria-hidden="true"><use href="#i-cart"/></svg><span class="cart-count" id="cartCount">0</span></button>
     </div>
@@ -275,7 +273,7 @@ body.route-nonhome #homeView{visibility:hidden}
     <section class="section" id="featuredSection" data-section="featured">     <div class="wrap">       <p class="eyebrow">FEATURED PICK</p>       <h2 class="section-title">Aaj Ki Khaas Pick</h2>       <div id="featuredBand"></div>     </div>   </section>    <section class="section" id="reelsSection" data-section="reels">     <div class="wrap">       <p class="eyebrow">SEE IT IN ACTION</p>       <h2 class="section-title">Reels &amp; Videos</h2>       <div id="reelsFollow"></div>       <div id="reelsRow"></div><div id="reelsVisit"></div>     </div>   </section>    <section class="section wrap" id="blogSection" data-section="blog">     <p class="eyebrow">BUYING GUIDES</p>     <h2 class="section-title">Blog &amp; Guides</h2>     <div id="blogGrid"></div>   </section>    <main class="section wrap" id="shop" data-section="all_products">
     <div class="shop-heading">
       <div><p class="eyebrow">Complete Collection</p><h2 class="section-title left" id="shopTitle">ALL PRODUCTS</h2></div>
-      <p class="results" id="resultsText">Loading products…</p>
+      <p class="results" id="resultsText"></p>
     </div>
     <div class="toolbar">
       <button class="btn outline" id="luxFilterBtn" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg> FILTERS <span class="lux-filter-count" id="luxFilterCount" hidden>0</span></button>
@@ -672,7 +670,7 @@ body.funnel-open header,body.funnel-open footer,body.funnel-open #catNav,body.fu
 <div class="footer-wave" aria-hidden="true"><svg viewBox="0 0 1440 90" preserveAspectRatio="none"><path d="M0,48 C240,90 420,5 720,38 C1020,70 1200,18 1440,52 L1440,90 L0,90 Z"></path></svg></div>
 <footer class="footer">
   <div class="footer-in">
-    <div><p class="footer-logo"><img id="footerLogoImg" class="footer-logo-img" alt="" width="480" height="160" loading="lazy" decoding="async" hidden><span class="logo-bag" id="footerBagIcon"><svg class="ic" aria-hidden="true"><use href="#i-bag"/></svg></span><span id="footerLogoName">ShopNest</span></p><p class="footer-about" id="footerAbout"></p><div class="footer-socials" id="footerSocials" hidden></div></div>
+    <div><p class="footer-logo"><img id="footerLogoImg" class="footer-logo-img" alt="" width="480" height="160" loading="lazy" decoding="async" hidden><span class="logo-bag" id="footerBagIcon"><svg class="ic" aria-hidden="true"><use href="#i-bag"/></svg></span><span id="footerLogoName"></span></p><p class="footer-about" id="footerAbout"></p><div class="footer-socials" id="footerSocials" hidden></div></div>
     <div class="foot-acc"><h3><button type="button" class="foot-acc-btn" aria-expanded="false" aria-controls="footerCats">Categories<span class="foot-acc-chev" aria-hidden="true"></span></button></h3><div class="footer-links foot-acc-body" id="footerCats" hidden></div></div>
     <div class="foot-acc"><h3 id="footerHelpTitle"><button type="button" class="foot-acc-btn" aria-expanded="false" aria-controls="footerHelpLinks"><span id="footerHelpLabel">Help &amp; Policies</span><span class="foot-acc-chev" aria-hidden="true"></span></button></h3><div class="footer-links foot-acc-body" id="footerHelpLinks" hidden>
       <button type="button" data-policy="contact">Contact Us</button>
@@ -683,7 +681,7 @@ body.funnel-open header,body.funnel-open footer,body.funnel-open #catNav,body.fu
     </div></div>
     <div><h3>Let's Get In Touch</h3><div class="footer-contact" id="footerContact" hidden></div><p>New deals aur smart products ki updates sab se pehle paayein.</p><form class="subscribe" id="subForm"><input type="email" id="subEmail" placeholder="Your email address" required><button class="btn primary" type="submit">SUBSCRIBE</button></form><p class="sub-msg" id="subMsg"></p></div>
   </div>
-  <p class="copy">© <span id="copyStoreName">ShopNest</span> — All Rights Reserved</p>
+  <p class="copy">© <span id="copyStoreName"></span> — All Rights Reserved</p>
 </footer>
 
 <button class="cart-float" id="cartFloat" type="button" hidden></button>
@@ -710,5 +708,5 @@ body.funnel-open header,body.funnel-open footer,body.funnel-open #catNav,body.fu
 <script src="/themes.js?v=clsfix1"></script>
      <script src="/themes-v4.js?v=bf47blogfields"></script>
 
-<script src="/script.js?v=v15opt2"></script> </body>
+<script src="/script.js?v=v16optA1"></script> </body>
 </html>

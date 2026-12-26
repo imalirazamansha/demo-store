@@ -3590,11 +3590,7 @@ async function retryBoot(){
    1.5-2.2s intezaar customer ko khaali loader nahi dikhata). Fade-out waisa
    hi hai; skeleton renderGrid products aate hi badal dega. Idempotent. */
 let __loaderHidden = false;
-function hideStoreLoader(){
-  if (__loaderHidden) return; __loaderHidden = true;
-  const el = document.getElementById("storeLoader");
-  if (el){ el.classList.add("done"); setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 500); }
-}
+function hideStoreLoader(){ try{ var el=document.getElementById("storeLoader"); if(el&&el.parentNode) el.parentNode.removeChild(el); }catch(e){} }
    function showSkeletons(n){
      const g = document.getElementById("grid");
      if (!g) return;
