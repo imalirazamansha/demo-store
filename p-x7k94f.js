@@ -4590,12 +4590,24 @@ async function acUpdateBadge(){
     badge.hidden = n < 1;
   } catch (e) {}
 }
-function acProductLinks(items){
+function acProductLinks(items, token){ /* [RECOVERY-TRACKING] token = kis cart se order aaya */
   if (!Array.isArray(items) || !items.length) return "";
+  /* Link admin wali jagah se banao: origin + base path (staging subpath
+     /demo-store-staging/ bhi saath rahe, production root par "/") +
+     slug. ?store= admin URL mein ho to woh bhi, phir rc token. */
+  var base = location.pathname.replace(/[^/]*$/, "");
+  var store = new URLSearchParams(location.search).get("store");
+  var qs = [];
+  if (store) qs.push("store=" + encodeURIComponent(store));
   var links = items.map(function(l){
     var prod = (typeof PRODUCTS_CACHE !== "undefined" ? PRODUCTS_CACHE : []).find(function(x){ return String(x.id) === String(l.id) || x.name === l.name; });
     var slug = (prod && prod.slug) || l.slug || (l.name ? l.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") : "");
-    return slug ? (location.origin + "/" + slug) : "";
+    if (!slug) return "";
+    /* Query-form link: base index har jagah serve hota hai (staging GH
+       Pages subpath + production root). Slug-path staging par 404 tha. */
+    var q2 = qs.concat(["product=" + encodeURIComponent(slug)]);
+    if (token) q2.push("rc=" + encodeURIComponent(token));
+    return location.origin + base + "?" + q2.join("&");
   }).filter(Boolean);
   return links.length ? ("Product link: " + links.join(" ")) : "";
 }
@@ -4633,18 +4645,118 @@ function acOrderForm(c){
       p_idempotency_key: "ac-" + c.id + "-" + Date.now(), p_custom_fields: null
     });
     if (res.error){ msg.textContent = "Order nahi bana: " + res.error.message; return; }
-    await sb.from("abandoned_carts").update({ status: "recovered" }).eq("id", c.id).eq("store_id", STORE_ID);
+    var _oid = res.data && (res.data.order_id || (Array.isArray(res.data) && res.data[0] && res.data[0].order_id));
+    await sb.from("abandoned_carts").update({ status: "recovered",
+      recovered_via: "admin_created", recovered_order_id: _oid || null,
+      recovered_at: new Date().toISOString() }).eq("id", c.id).eq("store_id", STORE_ID);
     showToast("Order ban gaya, Orders tab mein hai.", "ok");
     loadAbandonedCarts();
   };
+}
+/* [RECOVERY-TRACKING] (2026-12-26): adhoore cart ka khud-bakhud hisaab —
+   kul carts, WhatsApp bheja, recover hue, recovery %. Date filter user
+   faisla 2026-12-26: Today/Yesterday/3/7/15/30 days/Lifetime/Custom,
+   default 30 days. Period cart ki aakhri activity (updated_at) par hai.
+   Summary server aggregate RPC se — rows cap ka masla nahi. */
+var AC_PERIOD = { key: "30d", from: "", to: "" };
+function acPeriodRange(){
+  var now = new Date();
+  var start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var day = 24 * 3600 * 1000, k = AC_PERIOD.key;
+  if (k === "today") return { from: start, to: null, label: "Today" };
+  if (k === "yesterday") return { from: new Date(start - day), to: start, label: "Yesterday" };
+  if (k === "lifetime") return { from: null, to: null, label: "Lifetime" };
+  if (k === "custom"){
+    var f = AC_PERIOD.from ? new Date(AC_PERIOD.from + "T00:00:00") : null;
+    var t = AC_PERIOD.to ? new Date(AC_PERIOD.to + "T00:00:00") : null;
+    if (!f || !t || isNaN(f) || isNaN(t) || t < f)
+      return { from: null, to: null, label: "Custom", invalid: true };
+    return { from: f, to: new Date(t.getTime() + day), label: "Custom" };
+  }
+  var n = parseInt(k, 10) || 30;
+  return { from: new Date(start - (n - 1) * day), to: null, label: n + " days" };
+}
+function acFilterHtml(){
+  var opts = [["today","Today"],["yesterday","Yesterday"],["3d","3 days"],["7d","7 days"],
+    ["15d","15 days"],["30d","30 days"],["lifetime","Lifetime"],["custom","Custom"]];
+  var btns = opts.map(function(o){
+    var on = AC_PERIOD.key === o[0];
+    return '<button type="button" data-ac-period="' + o[0] + '" style="border:1px solid '
+      + (on ? "#2563eb" : "var(--border,#d1d5db)") + ";background:" + (on ? "#2563eb" : "#fff")
+      + ";color:" + (on ? "#fff" : "inherit") + ';border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;cursor:pointer">'
+      + o[1] + "</button>";
+  }).join(" ");
+  var custom = AC_PERIOD.key === "custom"
+    ? '<span style="display:inline-flex;gap:6px;align-items:center;margin-left:8px">'
+      + '<input type="date" id="acFromDate" value="' + AC_PERIOD.from + '">'
+      + '<span>se</span><input type="date" id="acToDate" value="' + AC_PERIOD.to + '">'
+      + '<button type="button" id="acCustomApply" class="btn small">Apply</button></span>'
+    : "";
+  return '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px">'
+    + '<span style="font-size:13px;font-weight:600;color:var(--muted)">Period:</span>' + btns + custom + "</div>";
+}
+function acBindFilter(box){
+  box.querySelectorAll("[data-ac-period]").forEach(function(b){
+    b.onclick = function(){ AC_PERIOD.key = b.dataset.acPeriod; loadAbandonedCarts(); };
+  });
+  var apply = box.querySelector("#acCustomApply");
+  if (apply) apply.onclick = function(){
+    AC_PERIOD.from = box.querySelector("#acFromDate").value;
+    AC_PERIOD.to = box.querySelector("#acToDate").value;
+    loadAbandonedCarts();
+  };
+}
+async function acRenderRecoverySummary(){
+  var box = document.getElementById("acRecoverySummary");
+  if (!box || !STORE_ID) return;
+  var range = acPeriodRange();
+  var head = acFilterHtml();
+  if (range.invalid){
+    box.innerHTML = head + '<p class="empty-note">Custom period ke liye dono dates chunein, phir Apply dabayein.</p>';
+    acBindFilter(box); return;
+  }
+  try {
+    var res = await sb.rpc("recovery_summary", {
+      p_store_id: STORE_ID,
+      p_from: range.from ? range.from.toISOString() : null,
+      p_to: range.to ? range.to.toISOString() : null
+    });
+    if (res.error || !res.data){
+      box.innerHTML = head + '<p class="empty-note">Hisaab load nahi ho saka'
+        + (res.error ? ": " + esc(res.error.message) : "") + "</p>";
+      acBindFilter(box); return;
+    }
+    var d = Array.isArray(res.data) ? (res.data[0] || {}) : res.data;
+    var total = Number(d.total) || 0, wa = Number(d.whatsapp_sent) || 0;
+    var rec = Number(d.recovered) || 0;
+    var pct = total ? Math.round(rec * 1000 / total) / 10 : 0;
+    var card = function(label, val, sub){
+      return '<div style="flex:1;min-width:130px;border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:12px">'
+        + '<div style="font-size:12px;color:var(--muted);font-weight:600">' + label + "</div>"
+        + '<div style="font-size:26px;font-weight:800;color:#2563eb">' + val + "</div>"
+        + '<div style="font-size:12px;color:var(--muted)">' + sub + "</div></div>";
+    };
+    box.innerHTML = head + '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">'
+      + card("Abandoned Carts (" + range.label + ")", total, "adhoore cart kul")
+      + card("WhatsApp Sent", wa, "jin ko message gaya")
+      + card("Recovered", rec, "link " + (Number(d.via_link) || 0) + " • khud " + (Number(d.via_self) || 0) + " • admin " + (Number(d.via_admin) || 0))
+      + card("Recovery Rate", pct + "%", "bina discount baseline")
+      + "</div>";
+    acBindFilter(box);
+  } catch (e) {
+    box.innerHTML = head + '<p class="empty-note">Hisaab load nahi ho saka.</p>';
+    acBindFilter(box);
+  }
 }
 async function loadAbandonedCarts(){
   var wrap = document.getElementById("abandonedWrap");
   if (!wrap || !STORE_ID) return;
   var showAll = document.getElementById("showRecoveredCarts");
+  var _range = acPeriodRange(); /* [RECOVERY-TRACKING] filter list par bhi */
   var query = sb.from("abandoned_carts").select("*").eq("store_id", STORE_ID)
-    .gte("updated_at", new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString())
     .order("updated_at", { ascending: false }).limit(200);
+  if (_range.from) query = query.gte("updated_at", _range.from.toISOString());
+  if (_range.to) query = query.lt("updated_at", _range.to.toISOString());
   if (!showAll || !showAll.checked) query = query.eq("status", "open");
   var res = await query;
   if (res.error){
@@ -4654,13 +4766,19 @@ async function loadAbandonedCarts(){
   }
   ABANDONED_CACHE = res.data || [];
   acUpdateBadge();
+  acRenderRecoverySummary(); /* [RECOVERY-TRACKING] */
   if (!ABANDONED_CACHE.length){
     wrap.innerHTML = '<p class="empty-note">Abhi koi adhoora cart nahi hai. 🎉</p>';
     return;
   }
   wrap.innerHTML = ABANDONED_CACHE.map(function(c){
-    var statusNote = c.status === "recovered" ? ' <span class="pill green">Order ho gaya</span>'
+    var viaLabel = { customer_link: "WhatsApp link se order", self_reorder: "Customer ne khud dobara order kiya",
+      admin_created: "Admin ne order banaya" }[c.recovered_via] || "";
+    var statusNote = c.status === "recovered"
+        ? ' <span class="pill green">Recovered' + (viaLabel ? " — " + viaLabel : "")
+          + (c.recovered_order_id ? " (Order #" + c.recovered_order_id + ")" : "") + "</span>"
       : c.status === "dismissed" ? ' <span class="pill">Band ki hui</span>' : "";
+    if (c.whatsapp_count > 0) statusNote += ' <span class="pill">WhatsApp bheja x' + c.whatsapp_count + "</span>";
     return '<div style="border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:12px;margin-bottom:10px">'
       + "<strong>" + esc(c.name || "Naam nahi likha") + "</strong>" + statusNote
       + ' <small style="color:var(--muted)">' + esc(acTimeAgo(c.updated_at)) + (c.city ? " • " + esc(c.city) : "") + "</small><br>"
@@ -4684,10 +4802,13 @@ async function loadAbandonedCarts(){
         "Total (COD): " + fmt(c.total) + " (delivery Free).",
         "",
         "Order mukammal karne ke liye apna naam, mobile number, sheher aur mukammal pata yahan bhej dein. Ya is page par ja kar order proper place kar dein:",
-        acProductLinks(c.items),
+        acProductLinks(c.items, c.recovery_token),
         "",
         "Cash on Delivery hai, paisay parcel milne par dene hain. Shukriya!"].filter(function(x){ return x !== null && x !== undefined && x !== ""; }).join(nl);
       window.open("https://wa.me/" + c.phone + "?text=" + encodeURIComponent(msg), "_blank");
+      /* [RECOVERY-TRACKING] message bhejna gin lo (hisaab ke liye) */
+      try { sb.rpc("mark_cart_whatsapp_sent", { p_cart_id: c.id, p_store_id: STORE_ID })
+        .then(function(){ setTimeout(loadAbandonedCarts, 800); }); } catch (e) {}
     };
   });
   wrap.querySelectorAll("[data-ac-order]").forEach(function(b){

@@ -1182,7 +1182,7 @@ PRODUCTS = cachedProducts;
   startSocialProof();
    /* [PDP-SLUG] (2026-12-09): refresh / shared link - slug path /<slug> ya purana #product/<id> ho to wahi product kholo; history stack bhi set karo taa ke back homepage par jaye. PDP pehle se khula ho to dobara na kholo. */
    if (typeof funnelRoute === "function" && funnelRoute()) return;
-   (function(){ var pp = document.getElementById("productPage"); if (pp && !pp.hidden) return; var hid = pdpHashId(); if (hid !== null){ var hp = null; try { hp = findP(hid); } catch (e) {} if (hp){ pdpSetupLoadStack(hp.id); openProduct(hp.id, false); return; } } var slug = pdpSlugPath(); if (slug === null) return; var sp = null; try { sp = findBySlug(slug); } catch (e) {} if (!sp) return; pdpSetupLoadStack(sp.id); openProduct(sp.id, false); })();
+   (function(){ var pp = document.getElementById("productPage"); if (pp && !pp.hidden) return; var hid = pdpHashId(); if (hid !== null){ var hp = null; try { hp = findP(hid); } catch (e) {} if (hp){ pdpSetupLoadStack(hp.id); openProduct(hp.id, false); return; } } var slug = pdpQuerySlug() || pdpSlugPath(); if (slug === null) return; var sp = null; try { sp = findBySlug(slug); } catch (e) {} if (!sp) return; pdpSetupLoadStack(sp.id); openProduct(sp.id, false); })();
    /* [CATEGORY-PAGES-STEP7] Direct load / refresh category URL par (products + categories load ke baad, sirf aik dafa) — koi aur page pehle se khula ho to na chheerein; unknown category slug homepage par saaf URL ke saath. */
    (function(){ if (__categoryPageOpened) return; __categoryPageOpened = true; var cs = categorySlugPath(); if (cs === null) return; var anyOpen = ["productPage", "collectionPage", "customPage", "policyPage", "blogPage", "blogPostPage"].some(function(id){ var el = document.getElementById(id); return el && !el.hidden; }); if (anyOpen) return; var cat = findCategoryBySlug(cs); if (!cat){ cleanCategoryUrl(); return; } categorySetupLoadStack(cat, cat); openCategoryPage(cat, cat, false); })();
 }
@@ -2059,6 +2059,7 @@ function buildSlugMap(){ SLUG_BY_ID = {}; ID_BY_SLUG = {}; var used = {}; PRODUC
 function productSlug(p){ if (p && SLUG_BY_ID[p.id]) return SLUG_BY_ID[p.id]; var s = slugify(p && p.name); return s || ("product-" + (p ? p.id : "0")); }
 function findBySlug(slug){ var id = ID_BY_SLUG[slug]; if (id === undefined || id === null) return null; return findP(id); }
 function pdpSlugPath(){ var seg = String(location.pathname || "/").replace(/^\/+|\/+$/g, ""); if (!seg || seg.indexOf("/") !== -1) return null; if (/\.[a-z0-9]+$/i.test(seg)) return null; if (SLUG_RESERVED.indexOf(seg) !== -1) return null; return seg; }
+function pdpQuerySlug(){ try { var q = (new URLSearchParams(location.search).get("product") || "").trim().toLowerCase(); if (!q || SLUG_RESERVED.indexOf(q) !== -1) return null; return q; } catch (e) { return null; } } /* [RECOVERY-TRACKING] ?product=<slug> link */
 function pdpProductUrl(p){ return "/" + productSlug(p) + (location.search || ""); }
 function pdpHomeUrl(){ return "/" + (location.search || ""); }
 function pdpHashId(){ var m = /^#product\/([^\/]+)$/.exec(location.hash || ""); if (!m) return null; if (/^\d+$/.test(m[1])) return +m[1]; var sp = null; try { sp = findBySlug(m[1]); } catch (e) {} return sp ? sp.id : null; }
@@ -2086,7 +2087,7 @@ window.addEventListener("popstate", function(e){
   var bp2 = blogPath(); if (bp2){ if (bp2.list) openBlog(false); else openBlogPost(bp2.slug, false); return; }
   var polKey = policySlugPath(); if (polKey){ openPolicyPage(polKey, false); return; }
   var catSlug = categorySlugPath(); if (catSlug !== null){ var catName = findCategoryBySlug(catSlug); if (catName){ openCategoryPage(catName, catName, false); return; } }
-  var slug = pdpSlugPath(); if (slug !== null){ var sp = null; try { sp = findBySlug(slug); } catch (err2) {} if (sp){ openProduct(sp.id, false); return; } }
+  var slug = pdpQuerySlug() || pdpSlugPath(); if (slug !== null){ var sp = null; try { sp = findBySlug(slug); } catch (err2) {} if (sp){ openProduct(sp.id, false); return; } }
   var id = pdpHashId(); if (id !== null) { var p = null; try { p = findP(id); } catch (err3) {} if (p) { openProduct(id, false); return; } }
   /* 3) Warna home — usi scroll position par jahan se gaye thay. */
 
@@ -2956,11 +2957,24 @@ function acScheduleSave(){
   if (_acTimer) clearTimeout(_acTimer);
   _acTimer = setTimeout(acSaveAbandoned, 1200);
 }
+function acRecoveryToken(){
+  try {
+    var q = new URLSearchParams(location.search).get("rc");
+    if (q){ localStorage.setItem("sn_rc_token", q); return q; }
+    return localStorage.getItem("sn_rc_token") || "";
+  } catch (e) { return ""; }
+}
+acRecoveryToken(); /* [RECOVERY-TRACKING] WhatsApp link ka token yaad rakho */
 function acMarkRecovered(phone, orderId){
   var normalized = acNormalizePhone(phone);
   if (!STORE_ID || !normalized || !orderId) return;
   _acLastSig = "";
   acRpc("mark_abandoned_recovered", { p_store_id: STORE_ID, p_phone: normalized, p_order_id: orderId });
+  /* [RECOVERY-TRACKING] hisaab ke liye: kis tareeqay se recover hua.
+     Fire-and-forget — fail ho to order par koi asar nahi. */
+  acRpc("mark_cart_recovered_v2", { p_store_id: STORE_ID, p_phone: normalized,
+    p_order_id: orderId, p_token: acRecoveryToken() || null });
+  try { localStorage.removeItem("sn_rc_token"); } catch (e) {}
 }
 (function(){
   var form = document.getElementById("checkoutForm");
