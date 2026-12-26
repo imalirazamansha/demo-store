@@ -4730,6 +4730,8 @@ async function acRenderRecoverySummary(){
     var total = Number(d.total) || 0, wa = Number(d.whatsapp_sent) || 0;
     var rec = Number(d.recovered) || 0;
     var pct = total ? Math.round(rec * 1000 / total) / 10 : 0;
+    var viaLink = Number(d.via_link) || 0;
+    var waPct = wa ? (Math.round(viaLink * 1000 / wa) / 10) + "%" : "\u2014"; /* [RECOVERY-FIX] link recover / WhatsApp bheje */
     var card = function(label, val, sub){
       return '<div style="flex:1;min-width:130px;border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:12px">'
         + '<div style="font-size:12px;color:var(--muted);font-weight:600">' + label + "</div>"
@@ -4739,7 +4741,8 @@ async function acRenderRecoverySummary(){
     box.innerHTML = head + '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">'
       + card("Abandoned Carts (" + range.label + ")", total, "adhoore cart kul")
       + card("WhatsApp Sent", wa, "jin ko message gaya")
-      + card("Recovered", rec, "link " + (Number(d.via_link) || 0) + " • khud " + (Number(d.via_self) || 0) + " • admin " + (Number(d.via_admin) || 0))
+      + card("Recovered", rec, "link " + viaLink + " \u2022 khud " + (Number(d.via_self) || 0) + " \u2022 admin " + (Number(d.via_admin) || 0))
+      + card("WhatsApp Recovery", waPct, "link se order / message bheje")
       + card("Recovery Rate", pct + "%", "bina discount baseline")
       + "</div>";
     acBindFilter(box);
@@ -4774,7 +4777,10 @@ async function loadAbandonedCarts(){
   wrap.innerHTML = ABANDONED_CACHE.map(function(c){
     var viaLabel = { customer_link: "WhatsApp link se order", self_reorder: "Customer ne khud dobara order kiya",
       admin_created: "Admin ne order banaya" }[c.recovered_via] || "";
-    var statusNote = c.status === "recovered"
+    var statusNote = c.status === "completed"
+        ? ' <span class="pill">Order mukammal (usi waqt) — recovery nahi'
+          + (c.recovered_order_id ? " (Order #" + c.recovered_order_id + ")" : "") + "</span>"
+      : c.status === "recovered"
         ? ' <span class="pill green">Recovered' + (viaLabel ? " — " + viaLabel : "")
           + (c.recovered_order_id ? " (Order #" + c.recovered_order_id + ")" : "") + "</span>"
       : c.status === "dismissed" ? ' <span class="pill">Band ki hui</span>' : "";

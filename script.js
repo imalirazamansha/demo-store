@@ -2969,11 +2969,17 @@ function acMarkRecovered(phone, orderId){
   var normalized = acNormalizePhone(phone);
   if (!STORE_ID || !normalized || !orderId) return;
   _acLastSig = "";
-  acRpc("mark_abandoned_recovered", { p_store_id: STORE_ID, p_phone: normalized, p_order_id: orderId });
-  /* [RECOVERY-TRACKING] hisaab ke liye: kis tareeqay se recover hua.
-     Fire-and-forget — fail ho to order par koi asar nahi. */
-  acRpc("mark_cart_recovered_v2", { p_store_id: STORE_ID, p_phone: normalized,
-    p_order_id: orderId, p_token: acRecoveryToken() || null });
+  /* [RECOVERY-FIX 2026-12-26] purana mark_abandoned_recovered call hataya:
+     woh har order ko recovered kar deta tha. Ab v2 akela tay karta hai —
+     link/khud(>=1h ya WhatsApp gaya) = recovered, usi-waqt order =
+     completed (recovery nahi). Fire-and-forget, order par asar nahi. */
+  var _rcBody = { p_store_id: STORE_ID, p_phone: normalized,
+    p_order_id: orderId, p_token: acRecoveryToken() || null };
+  acRpc("mark_cart_recovered_v2", _rcBody);
+  /* [RECOVERY-FIX] race guard: cart save (1.2s debounce) order ke baad
+     land ho to pehli call ko cart nahi milta. 3s baad wohi call dobara —
+     server pehla record jeet-ta hai, dobara call harmless hai. */
+  setTimeout(function(){ acRpc("mark_cart_recovered_v2", _rcBody); }, 3000);
   try { localStorage.removeItem("sn_rc_token"); } catch (e) {}
 }
 (function(){
