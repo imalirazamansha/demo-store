@@ -113,7 +113,7 @@ async function resolveStorefront(url, context) {
   const host = (url.hostname || "").toLowerCase();
   const keySlug = param || ((host && PLATFORM_HOSTS.indexOf(host) === -1) ? host : "shopnest");
   const cache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
-  const cacheKey = url.origin + "/__sn_storefront_cache__?store=" + encodeURIComponent(keySlug) + "&__v=theme2";
+  const cacheKey = url.origin + "/__sn_storefront_cache__?store=" + encodeURIComponent(keySlug) + "&__v=optionA1";
   if (cache) {
     try {
       const hit = await cache.match(cacheKey);
@@ -520,6 +520,102 @@ function parseRoute(pathname) {
   return { kind: "product", slug: slug };
 }
 
+
+/* [OPTIONA-PHASE1] Server pehchan: naam/logo/footer/announcement/nav har route
+   par page mein likha aaye. Har store apna data settings se, hard-code kuch
+   nahi. Fail-open: koi ghalti ho to asal html wapas. */
+function setInnerById(html, id, inner) {
+  const re = new RegExp('(<[^>]*\\bid="' + id + '"[^>]*>)[\\s\\S]*?(</[^>]+>)');
+  return html.replace(re, function (m, open, close) { return open + inner + close; });
+}
+function setAttrById(html, id, attr, val) {
+  const re = new RegExp('(<[^>]*\\bid="' + id + '"[^>]*)(>)');
+  return html.replace(re, function (m, open, gt) {
+    let o = open.replace(new RegExp('\\s' + attr + '="[^"]*"'), '');
+    return o + ' ' + attr + '="' + escAttr(val) + '"' + gt;
+  });
+}
+function removeAttrById(html, id, attr) {
+  const re = new RegExp('(<[^>]*\\bid="' + id + '"[^>]*)(>)');
+  return html.replace(re, function (m, open, gt) {
+    return open.replace(new RegExp('\\s' + attr + '(="[^"]*")?'), '') + gt;
+  });
+}
+function addAttrById(html, id, attr) {
+  const re = new RegExp('(<[^>]*\\bid="' + id + '"[^>]*)(>)');
+  return html.replace(re, function (m, open, gt) {
+    return (open.indexOf(' ' + attr) !== -1 ? open : open + ' ' + attr) + gt;
+  });
+}
+function injectIdentity(html, data, url, route) {
+  try {
+    const s = (data && data.settings) || {};
+    const store = storeName(data);
+    const logo = absoluteImage(s.logo_url || (s.profile && s.profile.logo_url), url.origin);
+    let out = html;
+    // Title har route par (cart/checkout sameet) — meta wala title pehle se
+    // lag chuka ho to wohi rehta hai, spa route par yahan banta hai.
+    if (route && (route.kind === 'spa')) {
+      const slug = url.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+      const label = slug === 'cart' ? 'Shopping Cart' : slug === 'checkout' ? 'Checkout'
+        : slug === 'search' ? 'Search' : slug ? slug.replace(/-/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); }) : store;
+      out = out.replace(/<title>[\s\S]*?<\/title>/i, '<title>' + escAttr(label + ' | ' + store) + '</title>');
+    }
+    out = setInnerById(out, 'logoName', escAttr(store));
+    out = setInnerById(out, 'footerLogoName', escAttr(store));
+    out = setInnerById(out, 'copyStoreName', escAttr(store));
+    const about = cleanText(s.footer_text) || cleanText(s.about_text);
+    if (about) out = setInnerById(out, 'footerAbout', escAttr(truncate(about, 220)));
+    if (logo) {
+      out = setAttrById(out, 'logoImg', 'src', logo);
+      out = setAttrById(out, 'logoImg', 'alt', store);
+      out = removeAttrById(out, 'logoImg', 'hidden');
+      out = addAttrById(out, 'logoName', 'hidden');
+      out = setAttrById(out, 'footerLogoImg', 'src', logo);
+      out = setAttrById(out, 'footerLogoImg', 'alt', store);
+      out = removeAttrById(out, 'footerLogoImg', 'hidden');
+      out = addAttrById(out, 'footerBagIcon', 'hidden');
+    } else {
+      out = removeAttrById(out, 'logoName', 'hidden');
+    }
+    const ann = Array.isArray(s.announcements) ? s.announcements.map(function (t) {
+      return cleanText(String(t).replaceAll('{STORE}', store).replaceAll('{Store}', store));
+    }).filter(Boolean) : [];
+    if (ann.length) {
+      const group = '<div class="marquee-group">' + ann.map(function (m) { return '<span>' + escAttr(m) + '</span>'; }).join('') + '</div>';
+      out = setInnerById(out, 'announceTrack', group + group);
+    }
+    const cats = (Array.isArray(data.categories) ? data.categories : [])
+      .filter(function (c) { return c && c.visible !== false && cleanText(c.name); })
+      .map(function (c) { return cleanText(c.name); });
+    const catNames = cats.length ? cats : Array.from(new Set((data.products || []).map(function (p) { return cleanText(p && p.cat); }).filter(Boolean)));
+    if (catNames.length) {
+      const nav = '<button type="button" class="active" data-nav-cat="All">All</button>' +
+        catNames.map(function (c) { return '<button type="button" data-nav-cat="' + escAttr(c) + '">' + escAttr(c) + '</button>'; }).join('');
+      out = setInnerById(out, 'catNav', nav);
+      out = setInnerById(out, 'footerCats', catNames.map(function (c) {
+        return '<a href="/category/' + slugify(c) + '">' + escAttr(c) + '</a>';
+      }).join(''));
+    }
+    // Section headings settings.sectionText se (na ho to default waisa hi)
+    const st = (s.sectionText && typeof s.sectionText === 'object') ? s.sectionText : {};
+    const secMap = { categories: 'categories', best_sellers: 'best', all_products: 'all_products', hot: 'hot', new_arrivals: 'arrivals', deals: 'deals', budget: 'budget', how_to_order: 'howto', faq: 'faq', testimonials: 'reviews' };
+    Object.keys(secMap).forEach(function (sec) {
+      const c = st[secMap[sec]] || {};
+      if (!c.title && !c.eyebrow) return;
+      const re = new RegExp('(<[^>]*data-section="' + sec + '"[^>]*>[\\s\\S]*?)(</section>|</main>)');
+      out = out.replace(re, function (m, body, close) {
+        let b = body;
+        if (c.title) b = b.replace(/(<h2[^>]*class="[^"]*section-title[^"]*"[^>]*>)[\s\S]*?(<\/h2>)/, function (x, o, cl) { return o + escAttr(cleanText(c.title)) + cl; });
+        if (c.eyebrow) b = b.replace(/(<p[^>]*class="eyebrow"[^>]*>)[\s\S]*?(<\/p>)/, function (x, o, cl) { return o + escAttr(cleanText(c.eyebrow)) + cl; });
+        return b + close;
+      });
+    });
+    out = out.replace(/Loading products…/g, '');
+    return out;
+  } catch (e) { return html; }
+}
+
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   // Purana behaviour: pages.dev hamesha asal domain par redirect.
@@ -543,7 +639,7 @@ export async function onRequest(context) {
     // Cache: host + path + store param key hai — doosri store ka meta
     // kabhi mix nahi hoga. Sirf kamyab injection cache hoti hai.
     const cacheKeyUrl = url.origin + url.pathname +
-      (url.searchParams.get("store") ? "?store=" + url.searchParams.get("store") : "") + (url.searchParams.get("store") ? "&" : "?") + "__v=theme2";
+      (url.searchParams.get("store") ? "?store=" + url.searchParams.get("store") : "") + (url.searchParams.get("store") ? "&" : "?") + "__v=optionA1";
     const cache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
     if (cache) {
       const hit = await cache.match(cacheKeyUrl);
@@ -558,7 +654,7 @@ export async function onRequest(context) {
     const contentType = original.headers.get("content-type") || "";
     if (!original.ok || contentType.indexOf("text/html") === -1) return original;
     const html = await original.clone().text();
-    const serverTheme = resolveServerTheme(data);     const injected = injectHeroData(injectTheme(meta ? injectMeta(html, meta, url) : html, serverTheme), data);
+    const serverTheme = resolveServerTheme(data);     const injected = injectHeroData(injectIdentity(injectTheme(meta ? injectMeta(html, meta, url) : html, serverTheme), data, url, route), data);
     if (!injected) return original; // fail-open
 
     const headers = new Headers(original.headers);
