@@ -12,7 +12,8 @@
 const SUPABASE_URL = "https://vyiwiqcbituttdjgsuwe.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5aXdpcWNiaXR1dHRkamdzdXdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1MTQ0MTYsImV4cCI6MjEwODA5MDQxNn0.fQDW8_b27GzTpu5XBi_Nqw12mmJlJodE0yB3Ei1KLNo";
 const RPC_TIMEOUT_MS = 3500; // [STEP6] RPC asal 1.5-2.2s (315KB), 1500 par theme aksar timeout ho jata tha
-const CACHE_TTL_SECONDS = 120;const INDEXNOW_KEY = "a7f3c9e21b4d48f0a6c5e9d2b8173f4a";
+const CACHE_TTL_SECONDS = 300; // [STEP5] page edge-cache 5 min (data cache bhi 300s)
+const INDEXNOW_KEY = "a7f3c9e21b4d48f0a6c5e9d2b8173f4a";
 const PLATFORM_HOSTS = ["localhost", "127.0.0.1", "imalirazamansha.github.io"];
 // script.js SLUG_RESERVED ki exact copy — in slugs ko product nahi samajhna.
 const SLUG_RESERVED = ["admin", "cart", "checkout", "search", "login", "api", "pages", "product", "category", "categories", "home", "shop", "account", "track", "order", "orders", "wishlist", "compare", "sitemap", "robots", "shipping-policy", "refund-policy", "privacy-policy", "terms-of-service", "contact-us", "blog"];
@@ -113,7 +114,7 @@ async function resolveStorefront(url, context) {
   const host = (url.hostname || "").toLowerCase();
   const keySlug = param || ((host && PLATFORM_HOSTS.indexOf(host) === -1) ? host : "shopnest");
   const cache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
-  const cacheKey = url.origin + "/__sn_storefront_cache__?store=" + encodeURIComponent(keySlug) + "&__v=step47v23";
+  const cacheKey = url.origin + "/__sn_storefront_cache__?store=" + encodeURIComponent(keySlug) + "&__v=step5v24";
   if (cache) {
     try {
       const hit = await cache.match(cacheKey);
@@ -919,6 +920,34 @@ function injectFirstContent(html, data, url, route) {
   } catch (e) { return html; }
 }
 
+// [STEP5 SPEED] Server ne jo storefront data page banane ke liye pehle hi
+// fetch kiya hai, wahi trimmed karke page ke saath bhej do — browser ko
+// doosri dafa wahi 315KB RPC (1.5-2.2s) nahi karni paregi. Blog bodies
+// sab se bhaari hain: sirf mojooda article ki body rehti hai, baaki khaali
+// (blog list ko body nahi chahiye; article par jaane par client purani
+// body na mile to RPC se fresh le lega — script.js snEnsureBlogBody).
+function injectBootData(html, data, url, route) {
+  try {
+    const param = (url.searchParams.get("store") || "").trim().toLowerCase();
+    const host = (url.hostname || "").toLowerCase();
+    const keySlug = param || ((host && PLATFORM_HOSTS.indexOf(host) === -1) ? host : "shopnest");
+    const clone = JSON.parse(JSON.stringify(data));
+    const posts = clone && clone.settings && Array.isArray(clone.settings.blogPosts) ? clone.settings.blogPosts : [];
+    const keepSlug = route && route.kind === "blogpost" ? route.slug : null;
+    posts.forEach(function (b) {
+      if (!b) return;
+      const bs = slugify(b.slug) || slugify(b.title);
+      if (bs !== keepSlug) { b.body = ""; }
+    });
+    const payload = JSON.stringify({ __for: keySlug, data: clone }).replace(/</g, "\\u003c");
+    const tag = "<script>window.__SN_BOOT__=" + payload + ";</" + "script>";
+    let i = html.indexOf('<script defer src="/script.js');
+    if (i === -1) i = html.indexOf('<script src="/script.js');
+    if (i === -1) return html;
+    return html.slice(0, i) + tag + html.slice(i);
+  } catch (e) { return html; }
+}
+
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   // Purana behaviour: pages.dev hamesha asal domain par redirect.
@@ -942,7 +971,7 @@ export async function onRequest(context) {
     // Cache: host + path + store param key hai — doosri store ka meta
     // kabhi mix nahi hoga. Sirf kamyab injection cache hoti hai.
     const cacheKeyUrl = url.origin + url.pathname +
-      (url.searchParams.get("store") ? "?store=" + url.searchParams.get("store") : "") + (url.searchParams.get("store") ? "&" : "?") + "__v=step47v23";
+      (url.searchParams.get("store") ? "?store=" + url.searchParams.get("store") : "") + (url.searchParams.get("store") ? "&" : "?") + "__v=step5v24";
     const cache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
     if (cache) {
       const hit = await cache.match(cacheKeyUrl);
@@ -957,7 +986,7 @@ export async function onRequest(context) {
     const contentType = original.headers.get("content-type") || "";
     if (!original.ok || contentType.indexOf("text/html") === -1) return original;
     const html = await original.clone().text();
-    const serverTheme = resolveServerTheme(data);     const injected = injectHeroData(injectFirstContent(injectIdentity(injectTheme(meta ? injectMeta(html, meta, url) : html, serverTheme), data, url, route), data, url, route), data);
+    const serverTheme = resolveServerTheme(data);     const injected = injectBootData(injectHeroData(injectFirstContent(injectIdentity(injectTheme(meta ? injectMeta(html, meta, url) : html, serverTheme), data, url, route), data, url, route), data), data, url, route);
     if (!injected) return original; // fail-open
 
     const headers = new Headers(original.headers);
