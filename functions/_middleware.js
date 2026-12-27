@@ -114,7 +114,7 @@ async function resolveStorefront(url, context) {
   const host = (url.hostname || "").toLowerCase();
   const keySlug = param || ((host && PLATFORM_HOSTS.indexOf(host) === -1) ? host : "shopnest");
   const cache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
-  const cacheKey = url.origin + "/__sn_storefront_cache__?store=" + encodeURIComponent(keySlug) + "&__v=step1v25";
+  const cacheKey = url.origin + "/__sn_storefront_cache__?store=" + encodeURIComponent(keySlug) + "&__v=step2v26";
   if (cache) {
     try {
       const hit = await cache.match(cacheKey);
@@ -231,6 +231,31 @@ function metaForRoute(route, data, url) {
   };
 }
 
+// [STEP2] Product breadcrumb ke liye canonical category item.
+// Naam ki pehchan naram hai (& / and, punctuation, spaces) taake product
+// par likha cat naam categories list ke asal naam se mil jaye.
+function normCatName(v) {
+  return cleanText(v).toLowerCase().replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ").trim().replace(/ {2,}/g, " ");
+}
+function categoryCrumbItem(p, data) {
+  const rawCat = cleanText(p && p.cat);
+  if (!rawCat) return null;
+  const rawSlug = slugify(rawCat);
+  if (!rawSlug || rawSlug === "all" || SLUG_RESERVED.indexOf(rawSlug) !== -1) return null;
+  const cats = Array.isArray(data && data.categories) ? data.categories : [];
+  for (const c of cats) {
+    if (!c || !cleanText(c.name)) continue;
+    if (slugify(c.name) === rawSlug || normCatName(c.name) === normCatName(rawCat)) {
+      const s = slugify(c.name);
+      if (s && s !== "all" && SLUG_RESERVED.indexOf(s) === -1) {
+        return [cleanText(c.name), "/category/" + s];
+      }
+    }
+  }
+  return [rawCat, "/category/" + rawSlug];
+}
+
 function schemaFor(route, data, url, store, logo) {
   const settings = (data && data.settings) || {};
   const origin = url.origin;
@@ -270,7 +295,18 @@ function schemaFor(route, data, url, store, logo) {
       if (rating > 0 && reviews > 0) prod.aggregateRating = { "@type": "AggregateRating", "ratingValue": rating, "reviewCount": reviews };
       graph.push(prod);
       const items = [["Home", "/"]];
-      if (p.cat) items.push([cleanText(p.cat), "/category/" + slugify(p.cat)]);
+      // [STEP2] Breadcrumb category link hamesha asal category page
+      // (/category/<slug>) par jaye — /collections/ wala link kabhi nahi
+      // (live validator par wohi ghalat link dikha tha). Category pehle
+      // categories list se canonical naam/slug se resolve hoti hai
+      // (masalan product cat "Health and Beauty" -> asal category
+      // "Health & Beauty" -> /category/health-beauty); list mein na mile
+      // to product-cat slug wala /category/ link (ye route product
+      // fallback se valid hai, Step1 404 isay nahi rokta). Cat khaali /
+      // "All" / reserved ho to category item hi nahi lagta, toota link
+      // kabhi schema mein nahi jata.
+      const catItem = categoryCrumbItem(p, data);
+      if (catItem) items.push(catItem);
       items.push([cleanText(p.name), url.pathname]);
       graph.push(crumb(items));
     }
@@ -1096,7 +1132,7 @@ export async function onRequest(context) {
     // Cache: host + path + store param key hai — doosri store ka meta
     // kabhi mix nahi hoga. Sirf kamyab injection cache hoti hai.
     const cacheKeyUrl = url.origin + url.pathname +
-      (url.searchParams.get("store") ? "?store=" + url.searchParams.get("store") : "") + (url.searchParams.get("store") ? "&" : "?") + "__v=step1v25";
+      (url.searchParams.get("store") ? "?store=" + url.searchParams.get("store") : "") + (url.searchParams.get("store") ? "&" : "?") + "__v=step2v26";
     const cache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
     if (cache && !legacy) {
       const hit = await cache.match(cacheKeyUrl);
