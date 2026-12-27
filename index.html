@@ -72,6 +72,18 @@ body.route-nonhome #homeView{visibility:hidden}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" as="image" fetchpriority="high" href="https://vyiwiqcbituttdjgsuwe.supabase.co/storage/v1/object/public/product-images/ad027191-c785-414f-a19c-8f3be277783c/profile/1797189803895-1jfh5il3.webp"><!-- PageSpeed Phase 1: preload current logo (LCP element on mobile; update if logo changes) + first hero slide; update this URL if slide 1 changes in admin. Supabase image transforms return 403, so a smaller mobile variant is not available yet (script.js will use mobile_image when a slide provides one). --><link rel="preload" as="image" fetchpriority="high" media="(max-width:760px)" href="https://vyiwiqcbituttdjgsuwe.supabase.co/storage/v1/object/public/product-images/ad027191-c785-414f-a19c-8f3be277783c/hero/slide-1-mobile/1797450611080-w9suqi3i.webp"><link rel="preload" as="image" fetchpriority="high" media="(min-width:761px)" href="https://vyiwiqcbituttdjgsuwe.supabase.co/storage/v1/object/public/product-images/ad027191-c785-414f-a19c-8f3be277783c/hero/slide-1/1797367326751-n3buxhyh.webp"><!-- [STEP6] styles.css blocking: async preload se pehli paint aadhi styling par hoti thi, phir poori styling aati thi = jhalak. Cached repeat visit par koi dair nahi. --><link rel="stylesheet" href="/styles.css?v=clsfix1">
+<style>/* [STEP4] styles.css inline CSS ke BAAD load hoti hai, is liye us ki
+   .hero-banner-img{height:auto;object-fit:contain} step3 ki cover/height:100%
+   ko hara deti thi = banner aadha, dono taraf neela. Ye override stylesheet
+   ke baad hai aur !important ke saath, taake banner poora width direct aaye.
+   Neeli dhund = styles.css .page{animation:pageIn .38s} opacity 0 se 1 —
+   refresh par content dhundla dikhta tha; pageIn band. */
+.hero-slider{width:100%!important}.hero-track{width:100%!important}
+.hero-slide.is-image-only{flex:0 0 100%!important;width:100%!important;max-width:none!important}
+.hero-slide.is-image-only picture{display:block!important;width:100%!important;overflow:hidden}
+.hero-slide.is-image-only .hero-banner-img{display:block!important;width:100%!important;max-width:none!important;height:100%!important;object-fit:cover!important;object-position:center!important}
+.page{animation:none!important}
+</style>
 </head>
 <body>
 
@@ -716,5 +728,5 @@ body.funnel-open header,body.funnel-open footer,body.funnel-open #catNav,body.fu
 <script src="/themes.js?v=clsfix1"></script>
      <script src="/themes-v4.js?v=bf47blogfields"></script>
 
-<script src="/script.js?v=v19step3"></script> </body>
+<script src="/script.js?v=v20step4"></script> </body>
 </html>

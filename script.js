@@ -1195,7 +1195,7 @@ PRODUCTS = cachedProducts;
    /* [PDP-SLUG] (2026-12-09): refresh / shared link - slug path /<slug> ya purana #product/<id> ho to wahi product kholo; history stack bhi set karo taa ke back homepage par jaye. PDP pehle se khula ho to dobara na kholo. */
    /* [OPTION2] Refresh par wohi page: history.state cart/checkout ho to wohi kholo.
       Checkout entries state se, warna cart se. Fresh direct load par state nahi hota. */
-   try { var _hs = history.state; if (_hs && _hs.view === "checkout"){ var _en = (_hs.entries && _hs.entries.length) ? _hs.entries : cartEntries(); _en = _en.filter(function(en){ return isResolvableKey(en[0]); }); if (_en.length){ checkoutState = { source: _hs.source || "cart", entries: _en }; showCheckoutPage(false); return; } } if (_hs && _hs.view === "cart"){ renderCart(); showPage("cartPage"); return; } } catch(e){}
+   try { var _hs = history.state; var _cc = snCartCheckoutPath(); if (_cc === "checkout" || (_hs && _hs.view === "checkout")){ var _en = (_hs && _hs.entries && _hs.entries.length) ? _hs.entries : cartEntries(); _en = _en.filter(function(en){ return isResolvableKey(en[0]); }); if (_en.length){ checkoutState = { source: (_hs && _hs.source) || "cart", entries: _en }; showCheckoutPage(false); return; } renderCart(); showPage("cartPage"); return; } if (_cc === "cart" || (_hs && _hs.view === "cart")){ renderCart(); showPage("cartPage"); return; } } catch(e){}
    if (typeof funnelRoute === "function" && funnelRoute()) return;
    (function(){ var pp = document.getElementById("productPage"); if (pp && !pp.hidden) return; var hid = pdpHashId(); if (hid !== null){ var hp = null; try { hp = findP(hid); } catch (e) {} if (hp){ pdpSetupLoadStack(hp.id); openProduct(hp.id, false); return; } } var slug = pdpQuerySlug() || pdpSlugPath(); if (slug === null) return; var sp = null; try { sp = findBySlug(slug); } catch (e) {} if (!sp) return; pdpSetupLoadStack(sp.id); openProduct(sp.id, false); })();
    /* [CATEGORY-PAGES-STEP7] Direct load / refresh category URL par (products + categories load ke baad, sirf aik dafa) — koi aur page pehle se khula ho to na chheerein; unknown category slug homepage par saaf URL ke saath. */
@@ -2104,6 +2104,9 @@ window.addEventListener("popstate", function(e){
   if (st && st.view === "category" && st.cat){ openCategoryPage(st.cat, st.label || st.cat, false); return; }
   if (st && st.view === "blog"){ openBlog(false); return; }
   if (st && st.view === "blogpost" && st.slug){ openBlogPost(st.slug, false); return; }
+  var _cc2 = snCartCheckoutPath();
+  if (_cc2 === "checkout"){ if (!checkoutState || !checkoutState.entries || !checkoutState.entries.length) checkoutState = { source: "cart", entries: cartEntries() }; if (checkoutState.entries.length){ showCheckoutPage(false); return; } renderCart(); showPage("cartPage"); return; }
+  if (_cc2 === "cart"){ renderCart(); showPage("cartPage"); return; }
   /* 2) Slug/hash fallback (purana behaviour). */
   var bp2 = blogPath(); if (bp2){ if (bp2.list) openBlog(false); else openBlogPost(bp2.slug, false); return; }
   var polKey = policySlugPath(); if (polKey){ openPolicyPage(polKey, false); return; }
@@ -2166,16 +2169,20 @@ function showHomeRestore(){
   /* URL abhi bhi kisi slug par ho (unknown-slug fallback) to home URL par le aao. Normal back case mein URL pehle se "/" hai — replaceState nahi chalta aur scroll state bachta hai. */
   try { if (snRouteParts().length) pdpCleanHash(); } catch (e4) {}
 }
-function __pushViewState(st){
-  /* Cart/checkout ki apni history entry — URL NA badlein (Design B): aaj bhi cart/checkout par URL wahi rehta hai (product slug / home), aur refresh ka behaviour bilkul waisa hi rehta hai jaisa aaj hai. Sirf state se view pehchana jata hai. */
-  try { history.pushState(st, "", location.pathname + location.search); } catch (e) {}
+function __pushViewState(st, url){
+  /* [STEP4] Cart/checkout ko asal URL (/cart, /checkout): pehle URL wahi
+     rehta tha, refresh par policy/blog direct-load history.state mita kar
+     wohi purana page khol deta tha. Ab refresh par server bhi wohi page
+     bhejta hai aur client pathname se pehchan leta hai. */
+  try { history.pushState(st, "", url || (location.pathname + location.search)); } catch (e) {}
 }
+function snCartCheckoutPath(){ try { var parts = snRouteParts(); if (parts.length === 1 && (parts[0] === "cart" || parts[0] === "checkout")) return parts[0]; } catch(e){} return null; }
 function openCartPage(){
   renderCart();
   var fromPdp = null;
   try { var pp = document.getElementById("productPage"); if (pp && !pp.hidden && typeof pdpId === "number") fromPdp = pdpId; } catch (e) {}
   __saveHomeScroll();
-  __pushViewState({ view: "cart", pdp: fromPdp });
+  __pushViewState({ view: "cart", pdp: fromPdp }, snUrl("/cart"));
   showPage("cartPage");
 }
 
@@ -2648,7 +2655,7 @@ function snCoDraftKey(){ return "sn_co_draft_" + (STORE_SLUG || "default"); }
 function snCoSaveDraft(){ try { var f = document.getElementById("checkoutForm"); if (!f) return; var o = { ts: Date.now() }; ["name","phone","city","address","landmark"].forEach(function(k){ var el = f.elements[k]; if (el) o[k] = el.value || ""; }); o.cf = {}; Array.prototype.forEach.call(f.querySelectorAll("[name^='cf_']"), function(el){ o.cf[el.name] = el.value || ""; }); sessionStorage.setItem(snCoDraftKey(), JSON.stringify(o)); } catch(e){} }
 function snCoRestoreDraft(){ try { var raw = sessionStorage.getItem(snCoDraftKey()); if (!raw) return; var o = JSON.parse(raw); if (!o || !o.ts || Date.now() - o.ts > 86400000) return; var f = document.getElementById("checkoutForm"); if (!f) return; ["name","phone","city","address","landmark"].forEach(function(k){ var el = f.elements[k]; if (el && !el.value && o[k]) el.value = o[k]; }); if (o.cf) Object.keys(o.cf).forEach(function(k){ var el = f.elements[k]; if (el && !el.value && o.cf[k]) el.value = o.cf[k]; }); } catch(e){} }
 function snCoClearDraft(){ try { sessionStorage.removeItem(snCoDraftKey()); } catch(e){} }
-function showCheckoutPage(push){ if(typeof refreshCouponVisibility==="function") refreshCouponVisibility(); renderCheckoutFields(); snCoRestoreDraft(); renderCheckoutSummary(); if (push !== false){ __saveHomeScroll(); var _cs = { view: "checkout", source: (checkoutState && checkoutState.source) || "cart", pdp: null, entries: (checkoutState && checkoutState.entries) || [] }; if (_cs.source === "buynow" && checkoutState && checkoutState.entries && checkoutState.entries.length){ try { _cs.pdp = parseCartKey(checkoutState.entries[0][0]).id; } catch (e) {} } __pushViewState(_cs); } showPage("checkoutPage"); if (push !== false) metaInitiateCheckout(); /* V5 Phase 5: Meta InitiateCheckout. */ }
+function showCheckoutPage(push){ if(typeof refreshCouponVisibility==="function") refreshCouponVisibility(); renderCheckoutFields(); snCoRestoreDraft(); renderCheckoutSummary(); if (push !== false){ __saveHomeScroll(); var _cs = { view: "checkout", source: (checkoutState && checkoutState.source) || "cart", pdp: null, entries: (checkoutState && checkoutState.entries) || [] }; if (_cs.source === "buynow" && checkoutState && checkoutState.entries && checkoutState.entries.length){ try { _cs.pdp = parseCartKey(checkoutState.entries[0][0]).id; } catch (e) {} } __pushViewState(_cs, snUrl("/checkout")); } showPage("checkoutPage"); if (push !== false) metaInitiateCheckout(); /* V5 Phase 5: Meta InitiateCheckout. */ }
 function buyNow(id, qty, variant){
   if (!findP(id)) return;
   checkoutState = { source: "buynow", entries: [[cartKey(id, variant), qty]] };
