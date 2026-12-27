@@ -745,6 +745,7 @@ function applySettings(){
     if (logoUrl){ footLogoImg.src = safeUrl(logoUrl); footLogoImg.alt = name; footLogoImg.hidden = false; }
     else { footLogoImg.hidden = true; footLogoImg.removeAttribute("src"); }
     const bag = $("#footerBagIcon"); if (bag) bag.hidden = !!logoUrl;
+    const hbag = $("#headerBagIcon"); if (hbag) hbag.hidden = !!logoUrl;
   }
   /* V3: pehle theme (ACTIVE_THEME resolve + classes/vars), phir font
      (explicit font_family ho to wohi, warna theme ka font). */

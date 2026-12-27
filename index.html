@@ -41,7 +41,7 @@ body.theme-luxury .marquee{display:none}
 .catnav{max-width:1180px;margin:8px auto 0;display:flex;gap:5px;overflow-x:auto;padding:2px 4px;min-height:32px;scrollbar-width:none}
 body.theme-luxury .catnav{display:none}
 .hero-slider{position:relative}
-#heroTrack:empty{min-height:33.333vw}
+#heroTrack:empty{min-height:33.333vw}/* [STEP12] logo image ho to bag icon kabhi na dikhe; hero khaali ho to neela nahi, halka skeleton */ .logo.has-logo .logo-bag{display:none!important} #heroTrack:empty{background:linear-gradient(100deg,#e8edf3 40%,#f5f8fb 50%,#e8edf3 60%);background-size:200% 100%;animation:sn-skel 1.4s ease-in-out infinite} @keyframes sn-skel{0%{background-position:120% 0}100%{background-position:-80% 0}}
 .hero-slide.is-image-only picture{aspect-ratio:3/1}
 .hero-slide.is-image-only .hero-banner-img{aspect-ratio:3/1;height:auto}
 .trust-strip{background:var(--navy);color:#fff}
@@ -180,7 +180,7 @@ body.route-nonhome #homeView{visibility:hidden}
   <div class="header-pill">
     <button class="icon-btn" id="menuToggle" type="button" aria-label="Open menu"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
     <button class="icon-btn" id="searchToggle" type="button" aria-label="Search products"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></button>
-    <a class="logo" href="#" id="logoHome" aria-label="Store home"><img id="logoImg" class="logo-img" alt="" width="480" height="160" fetchpriority="high" decoding="async" hidden><span class="logo-bag"><svg class="ic" aria-hidden="true"><use href="#i-bag"/></svg></span><span id="logoName"></span></a>
+    <a class="logo" href="#" id="logoHome" aria-label="Store home"><img id="logoImg" class="logo-img" alt="" width="480" height="160" fetchpriority="high" decoding="async" hidden><span class="logo-bag" id="headerBagIcon"><svg class="ic" aria-hidden="true"><use href="#i-bag"/></svg></span><span id="logoName"></span></a>
     <div class="header-actions">
       <button class="icon-btn cart-icon" id="cartBtn" type="button" aria-label="Open cart"><svg class="ic" aria-hidden="true"><use href="#i-cart"/></svg><span class="cart-count" id="cartCount">0</span></button>
     </div>
@@ -708,5 +708,5 @@ body.funnel-open header,body.funnel-open footer,body.funnel-open #catNav,body.fu
 <script src="/themes.js?v=clsfix1"></script>
      <script src="/themes-v4.js?v=bf47blogfields"></script>
 
-<script src="/script.js?v=v17defix"></script> </body>
+<script src="/script.js?v=v18step12"></script> </body>
 </html>
