@@ -114,7 +114,7 @@ async function resolveStorefront(url, context) {
   const host = (url.hostname || "").toLowerCase();
   const keySlug = param || ((host && PLATFORM_HOSTS.indexOf(host) === -1) ? host : "shopnest");
   const cache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
-  const cacheKey = url.origin + "/__sn_storefront_cache__?store=" + encodeURIComponent(keySlug) + "&__v=step3v27";
+  const cacheKey = url.origin + "/__sn_storefront_cache__?store=" + encodeURIComponent(keySlug) + "&__v=step4v28";
   if (cache) {
     try {
       const hit = await cache.match(cacheKey);
@@ -835,9 +835,9 @@ function injectFirstContent(html, data, url, route) {
           out = setInnerById(out, 'pdpSold', String(liveSeededServer(p.id, lc.soldMin, lc.soldMax, 0)));
           out = setInnerById(out, 'pdpVisiting', String(liveSeededServer(p.id, lc.viewMin, lc.viewMax, 101)));
           if (lc.stockShow && !isOut) {
-            const left = (p.options && typeof p.options.items_left === 'number' && isFinite(p.options.items_left))
+            const left = (p.options && typeof p.options.items_left === 'number' && isFinite(p.options.items_left) && p.options.items_left > 0)
               ? Math.max(1, Math.min(100, Math.floor(p.options.items_left)))
-              : liveSeededServer(p.id, 1, lc.stockLimit, 202);
+              : 10; /* [STEP4-STOCK] stock na likha ho to display + limit dono 10 — dikhai dene wala number aur rok aik hi. */
             out = setInnerById(out, 'pdpStockLeft', String(left));
             out = removeAttrById(out, 'pdpStockLine', 'hidden');
           } else out = addAttrById(out, 'pdpStockLine', 'hidden');
@@ -1132,7 +1132,7 @@ export async function onRequest(context) {
     // Cache: host + path + store param key hai — doosri store ka meta
     // kabhi mix nahi hoga. Sirf kamyab injection cache hoti hai.
     const cacheKeyUrl = url.origin + url.pathname +
-      (url.searchParams.get("store") ? "?store=" + url.searchParams.get("store") : "") + (url.searchParams.get("store") ? "&" : "?") + "__v=step3v27";
+      (url.searchParams.get("store") ? "?store=" + url.searchParams.get("store") : "") + (url.searchParams.get("store") ? "&" : "?") + "__v=step4v28";
     const cache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
     if (cache && !legacy) {
       const hit = await cache.match(cacheKeyUrl);
