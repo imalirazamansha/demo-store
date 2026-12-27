@@ -1189,8 +1189,10 @@ PRODUCTS = cachedProducts;
   CAT_LIST = visibleCats.length ? visibleCats : [...new Set(PRODUCTS.map(p => p.cat).filter(Boolean))];
   /* F-1: boot + har product load ke baad ghost cart prune (toast sirf tab jab kuch hata ho). */
   pruneCart();
-  await loadReviewAggregates(); /* [REVIEWS] asal stars hisaab, fail ho to backup */
   renderCats(); renderHero(); applySections(); renderProductSections(); renderGrid(); renderLuxFooter(); renderCart();
+  /* [STEP5 SPEED] Review aggregates render ko rokte thay (alag RPC, 1.5s tak).
+     Ab page pehle render, aggregates peeche; aayein to cards dobara. */
+  loadReviewAggregates().then(function(){ try { renderGrid(); renderProductSections(); } catch (e) {} }).catch(function(){});
   startSocialProof();
    /* [PDP-SLUG] (2026-12-09): refresh / shared link - slug path /<slug> ya purana #product/<id> ho to wahi product kholo; history stack bhi set karo taa ke back homepage par jaye. PDP pehle se khula ho to dobara na kholo. */
    /* [OPTION2] Refresh par wohi page: history.state cart/checkout ho to wohi kholo.
@@ -1509,6 +1511,9 @@ function openBlog(push){
 function openBlogPost(slug, push){
   var post = blogList().find(function(b){ return b.__slug === String(slug || "").toLowerCase(); });
   if (!post) return false;
+  /* [STEP5] Body trimmed ho (boot data) to excerpt dikha kar peeche fresh
+     body le aao, phir wahi article dobara render. */
+  if (!post.body || !String(post.body).trim()){ try { snEnsureBlogBody(post.__slug).then(function(ok){ if (ok) openBlogPost(post.__slug, false); }); } catch (e) {} }
   var t = document.getElementById("blogPostTitle"); if (t) t.textContent = post.title;
   var d = document.getElementById("blogPostDate"); if (d){ d.textContent = blogDateFmt(post.date); d.hidden = !post.date; }
   var im = document.getElementById("blogPostImg"); if (im){ var __bim=blogImgOf(post); if (__bim){ im.src = safeUrl(__bim); im.alt = post.imgAlt || post.title; im.hidden = false; } else im.hidden = true; }
@@ -2547,6 +2552,7 @@ function renderCart(){
   $("#cpSubtotal").textContent = fmt(sub);
   $("#cpDelivery").textContent = n === 0 ? "—" : (fee === 0 ? "FREE" : fmt(fee));
   $("#cpTotal").textContent = fmt(sub + fee);
+  try { localStorage.setItem("sn_totals_" + (STORE_SLUG || "default"), JSON.stringify({ n: n, sub: sub, fee: fee, total: sub + fee, ts: Date.now() })); } catch (e) {} /* [STEP5] refresh par Rs.0 jhalak nahi: early script ye total pehli paint par lagata hai */
   $("#cpCheckoutBtn").disabled = !n; updateLuxNav();
 }
 $("#cartBtn").onclick = () => { openCartPage(); };
@@ -2581,6 +2587,7 @@ function renderCheckoutSummary(){
     $("#coDiscount").textContent = "−" + fmt(discount);
   }
   $("#coTotal").textContent = fmt(total);
+  try { var _n = entries.reduce(function(a, e){ return a + Number(e[1] || 0); }, 0); localStorage.setItem("sn_totals_" + (STORE_SLUG || "default"), JSON.stringify({ n: _n, sub: sub, fee: fee, total: total, ts: Date.now() })); } catch (e) {} /* [STEP5] */
   $("#checkoutError").textContent = "";
   const _rb1 = $("#idemRetryBtn"); if (_rb1) _rb1.hidden = true;
 }
@@ -3464,11 +3471,57 @@ function startSocialProof(){
    loadSettings/loadProducts/loadCategories reuse it without a second call. */
 let __publicStorefront = null; /* cached RPC result for the resolved store */
 async function fetchPublicStorefront(slug){
+  /* [STEP5 SPEED] Server page ke saath trimmed data bhejta hai (__SN_BOOT__):
+     wahi istemal karo, doosri 315KB RPC (1.5-2.2s) bilkul nahi. Boot na ho
+     (middleware fail-open) to 5 min purana local cache foran, RPC peeche
+     cache taza karne ke liye. Dono na hon to purani RPC. */
+  try {
+    var boot = window.__SN_BOOT__;
+    if (boot && boot.data && boot.data.store && (boot.__for === slug || boot.data.store.slug === slug)){
+      __publicStorefront = boot.data;
+      try { localStorage.setItem("sn_boot_" + slug, JSON.stringify({ ts: Date.now(), data: boot.data })); } catch (e) {}
+      return boot.data.store || null;
+    }
+  } catch (e) {}
+  try {
+    var rawCache = localStorage.getItem("sn_boot_" + slug);
+    if (rawCache){
+      var parsed = JSON.parse(rawCache);
+      if (parsed && parsed.data && parsed.data.store && Date.now() - parsed.ts < 300000){
+        __publicStorefront = parsed.data;
+        sb.rpc("get_public_storefront", { p_slug: slug }).then(function(res){
+          if (res && !res.error && res.data && res.data.store){
+            try { localStorage.setItem("sn_boot_" + slug, JSON.stringify({ ts: Date.now(), data: res.data })); } catch (e) {}
+          }
+        }).catch(function(){});
+        return parsed.data.store || null;
+      }
+    }
+  } catch (e) {}
   const { data, error } = await sb.rpc("get_public_storefront", { p_slug: slug });
   if (error) throw error;
   if (!data || typeof data !== "object") return null;
   __publicStorefront = data;
+  try { localStorage.setItem("sn_boot_" + slug, JSON.stringify({ ts: Date.now(), data: data })); } catch (e) {}
   return data.store || null;
+}
+/* [STEP5] Blog article body boot data mein trimmed hoti hai (sirf mojooda
+   article ki rehti hai). Doosre article par jaayein aur body khaali ho to
+   aik dafa RPC se fresh settings le kar body bhar do, phir dobara kholo. */
+let __snBlogBodyFetched = false;
+async function snEnsureBlogBody(slug){
+  try {
+    var posts = (SETTINGS && Array.isArray(SETTINGS.blogPosts)) ? SETTINGS.blogPosts : [];
+    var post = posts.find(function(b){ return b && (b.slug === slug || slugify(b.title) === slug); });
+    if (!post || (post.body && String(post.body).trim())) return false;
+    if (__snBlogBodyFetched) return false;
+    __snBlogBodyFetched = true;
+    const { data, error } = await sb.rpc("get_public_storefront", { p_slug: STORE_SLUG });
+    if (error || !data || !data.settings) return false;
+    __publicStorefront = data;
+    SETTINGS = mergeSettings(data.settings);
+    return true;
+  } catch (e) { return false; }
 }
 async function fetchStorefrontRow(slug){
   /* Kept as a thin wrapper (callers expect a store row). */

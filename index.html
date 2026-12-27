@@ -705,8 +705,32 @@ body.funnel-open header,body.funnel-open footer,body.funnel-open #catNav,body.fu
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous"></script>
   <script>if(!window.supabase){document.write('<script src="/js/supabase.min.js"><\/script>')}</script>
   <script>if(!window.supabase){var _ce=document.getElementById("cdnError");if(_ce)_ce.hidden=false;}</script>
-<script src="/themes.js?v=clsfix1"></script>
-     <script src="/themes-v4.js?v=bf47blogfields"></script>
+<script>/* [STEP5 SPEED] Early paint: checkout bhari fields + cart/checkout total
+   script.js parse honay se PEHLE wapas — refresh par khaali form / Rs.0
+   jhalak nahi. Sirf apne browser ka saved draft/total, koi data fetch nahi. */
+(function(){try{
+  var f=document.getElementById("checkoutForm");
+  if(f){for(var i=0;i<sessionStorage.length;i++){var k=sessionStorage.key(i);if(!k||k.indexOf("sn_co_draft_")!==0)continue;
+    var o=JSON.parse(sessionStorage.getItem(k)||"null");if(!o||!o.ts||Date.now()-o.ts>86400000)continue;
+    ["name","phone","city","address","landmark"].forEach(function(n){var el=f.elements[n];if(el&&!el.value&&o[n])el.value=o[n];});break;}}
+  var best=null,bk=null;
+  for(var j=0;j<localStorage.length;j++){var kk=localStorage.key(j);if(!kk||kk.indexOf("sn_totals_")!==0)continue;
+    var t=JSON.parse(localStorage.getItem(kk)||"null");if(t&&t.ts&&(!best||t.ts>best.ts)){best=t;bk=kk;}}
+  if(best&&Date.now()-best.ts<86400000){
+    var slug=bk.slice("sn_totals_".length),cart={};
+    try{cart=JSON.parse(localStorage.getItem("shopnest_cart_"+slug)||"{}")||{};}catch(e){}
+    var n=0;Object.keys(cart).forEach(function(c){n+=Number(cart[c])||0;});
+    if(n===best.n&&n>0){
+      var fmt=function(v){return "Rs."+Number(v||0).toLocaleString("en-PK");};
+      var set=function(id,v){var el=document.getElementById(id);if(el)el.textContent=v;};
+      set("cpSubtotal",fmt(best.sub));set("cpDelivery",best.fee===0?"FREE":fmt(best.fee));set("cpTotal",fmt(best.total));
+      set("coSubtotal",fmt(best.sub));set("coDelivery",best.fee===0?"FREE":fmt(best.fee));set("coTotal",fmt(best.total));
+      set("cartCount",String(n));
+    }
+  }
+}catch(e){}})();</script>
+<script defer src="/themes.js?v=clsfix1"></script>
+     <script defer src="/themes-v4.js?v=bf47blogfields"></script>
 
-<script src="/script.js?v=v23cardpdp"></script> </body>
+<script defer src="/script.js?v=v24speed"></script> </body>
 </html>
