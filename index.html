@@ -83,6 +83,15 @@ body.route-nonhome #homeView{visibility:hidden}
 .hero-slide.is-image-only picture{display:block!important;width:100%!important;overflow:hidden}
 .hero-slide.is-image-only .hero-banner-img{display:block!important;width:100%!important;max-width:none!important;height:100%!important;object-fit:cover!important;object-position:center!important}
 .page{animation:none!important}
+/* [STEP65] Load More button har dafa wazeh: outline style ka background
+   page jaisa halka tha, click ke baad (focus/active halat) button page
+   mein ghul jata tha, sirf LOAD MORE likha nazar aata tha (user report
+   2026-12-28). Ab har halat mein navy background, safed text, orange
+   kinara; hover/focus/active par orange background, navy kinara. Rang
+   theme vars se hain (Tapkart par navy #0B1F3A + orange #FF6A00). */
+#loadMoreBtn{background:var(--navy,#0B1F3A)!important;background-image:none!important;color:#fff!important;border:2px solid var(--accent,#FF6A00)!important;border-radius:999px!important;padding:14px 38px!important;font-weight:800!important;letter-spacing:.08em!important;opacity:1!important;box-shadow:0 8px 20px rgba(11,31,58,.25)!important;cursor:pointer}
+#loadMoreBtn:hover,#loadMoreBtn:focus,#loadMoreBtn:focus-visible,#loadMoreBtn:active{background:var(--accent,#FF6A00)!important;background-image:none!important;color:#fff!important;border-color:var(--navy,#0B1F3A)!important;opacity:1!important}
+#loadMoreBtn[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -733,5 +742,5 @@ body.funnel-open header,body.funnel-open footer,body.funnel-open #catNav,body.fu
 <script defer src="/themes.js?v=clsfix1"></script>
      <script defer src="/themes-v4.js?v=bf47blogfields"></script>
 
-<script defer src="/script.js?v=v30searchload"></script> </body>
+<script defer src="/script.js?v=v31loadbtn"></script> </body>
 </html>
