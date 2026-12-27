@@ -570,7 +570,7 @@ function mergeSettings(raw){
   return out;
 }
 let __customPageOpened = false; /* V5 Phase 4: ?page= sirf aik dafa khulta hai. */
-async function loadSettings(){ /* PageSpeed Phase 2: hero data page ke saath (middleware inline) — RPC wait kiye baghair hero render. */ try{ if(Array.isArray(window.__SN_HERO__)&&window.__SN_HERO__.length){ SETTINGS.hero=window.__SN_HERO__; HERO_SLIDES=window.__SN_HERO__.filter(s=>s&&(s.image||s.title)); if(HERO_SLIDES.length) renderHero(); } }catch(e){}
+async function loadSettings(){ /* [STEP45] early/server banner render hata diya: refresh par purana banner dikhta tha. heroTrack khaali = skeleton; asal banner applySettings ke renderHero se settings aane par hi lagega. */
   try {
     /* Module 4: fail-closed — store ID ke baghair settings query na karein;
        defaults use hon (kisi aur store ki settings nahi). */

@@ -71,7 +71,7 @@ body.route-nonhome #homeView{visibility:hidden}
 <link rel="preconnect" href="https://vyiwiqcbituttdjgsuwe.supabase.co" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
-<link rel="preload" as="image" fetchpriority="high" href="https://vyiwiqcbituttdjgsuwe.supabase.co/storage/v1/object/public/product-images/ad027191-c785-414f-a19c-8f3be277783c/profile/1797189803895-1jfh5il3.webp"><!-- PageSpeed Phase 1: preload current logo (LCP element on mobile; update if logo changes) + first hero slide; update this URL if slide 1 changes in admin. Supabase image transforms return 403, so a smaller mobile variant is not available yet (script.js will use mobile_image when a slide provides one). --><link rel="preload" as="image" fetchpriority="high" media="(max-width:760px)" href="https://vyiwiqcbituttdjgsuwe.supabase.co/storage/v1/object/public/product-images/ad027191-c785-414f-a19c-8f3be277783c/hero/slide-1-mobile/1797450611080-w9suqi3i.webp"><link rel="preload" as="image" fetchpriority="high" media="(min-width:761px)" href="https://vyiwiqcbituttdjgsuwe.supabase.co/storage/v1/object/public/product-images/ad027191-c785-414f-a19c-8f3be277783c/hero/slide-1/1797367326751-n3buxhyh.webp"><!-- [STEP6] styles.css blocking: async preload se pehli paint aadhi styling par hoti thi, phir poori styling aati thi = jhalak. Cached repeat visit par koi dair nahi. --><link rel="stylesheet" href="/styles.css?v=clsfix1">
+<link rel="preload" as="image" fetchpriority="high" href="https://vyiwiqcbituttdjgsuwe.supabase.co/storage/v1/object/public/product-images/ad027191-c785-414f-a19c-8f3be277783c/profile/1797189803895-1jfh5il3.webp"><!-- PageSpeed Phase 1: preload current logo (LCP element on mobile; update if logo changes) + first hero slide; update this URL if slide 1 changes in admin. Supabase image transforms return 403, so a smaller mobile variant is not available yet (script.js will use mobile_image when a slide provides one). --><!-- [STEP6] styles.css blocking: async preload se pehli paint aadhi styling par hoti thi, phir poori styling aati thi = jhalak. Cached repeat visit par koi dair nahi. --><link rel="stylesheet" href="/styles.css?v=clsfix1">
 <style>/* [STEP4] styles.css inline CSS ke BAAD load hoti hai, is liye us ki
    .hero-banner-img{height:auto;object-fit:contain} step3 ki cover/height:100%
    ko hara deti thi = banner aadha, dono taraf neela. Ye override stylesheet
@@ -215,27 +215,7 @@ body.route-nonhome #homeView{visibility:hidden}
 <div id="homeView">
   <section class="hero-slider" id="heroSection" data-section="hero" aria-label="Featured offers">
     <div class="hero-track" id="heroTrack"></div>
-    <script>/* CLS/LCP fix 2026-12-16: server hero data (__SN_HERO__) se banner slides
-       parse ke waqt hi laga dein — script.js baad mein waisa hi render karke badal
-       deta hai, jagah reserve hai is liye kuch hilta nahi aur LCP image jaldi shuru hoti hai.
-       Playful Pop ka apna hero hai, wahan ye nahi chalta. */
-    (function(){try{
-      if(document.body.classList.contains("theme-playful"))return;
-      var slides=window.__SN_HERO__; if(!Array.isArray(slides))return;
-      var vis=slides.filter(function(s){return s&&s.visible!==false&&(s.image||s.mobile_image||s.image_mobile);});
-      if(!vis.length)return;
-      var track=document.getElementById("heroTrack"); if(!track||track.children.length)return;
-      vis.forEach(function(s,i){
-        var art=document.createElement("article"); art.className="hero-slide is-image-only";
-        var pic=document.createElement("picture");
-        var mob=s.mobile_image||s.image_mobile;
-        if(mob&&mob!==s.image){var src=document.createElement("source");src.media="(max-width:760px)";src.srcset=mob;pic.appendChild(src);}
-        var img=document.createElement("img"); img.className="hero-banner-img";
-        img.src=s.image||mob; img.alt=s.title||""; img.width=1920; img.height=640; img.decoding="async";
-        if(i===0){img.fetchPriority="high";}else{img.loading="lazy";}
-        pic.appendChild(img); art.appendChild(pic); track.appendChild(art);
-      });
-    }catch(e){}})();</script>
+    <!-- [STEP45] purana banner pehle nahi: heroTrack khaali rehta hai, skeleton chalta hai, asal banner settings aane par script.js renderHero lagata hai. -->
     <div class="hero-dots" id="heroDots"></div>
   </section>
 
@@ -728,5 +708,5 @@ body.funnel-open header,body.funnel-open footer,body.funnel-open #catNav,body.fu
 <script src="/themes.js?v=clsfix1"></script>
      <script src="/themes-v4.js?v=bf47blogfields"></script>
 
-<script src="/script.js?v=v20step4"></script> </body>
+<script src="/script.js?v=v21heroskel"></script> </body>
 </html>
