@@ -114,7 +114,7 @@ async function resolveStorefront(url, context) {
   const host = (url.hostname || "").toLowerCase();
   const keySlug = param || ((host && PLATFORM_HOSTS.indexOf(host) === -1) ? host : "shopnest");
   const cache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
-  const cacheKey = url.origin + "/__sn_storefront_cache__?store=" + encodeURIComponent(keySlug) + "&__v=step5v29";
+  const cacheKey = url.origin + "/__sn_storefront_cache__?store=" + encodeURIComponent(keySlug) + "&__v=step6v30";
   if (cache) {
     try {
       const hit = await cache.match(cacheKey);
@@ -811,7 +811,27 @@ function injectFirstContent(html, data, url, route) {
       const bestList = (best.length ? best : prods).slice(0, 8);
       const slugMapHome = buildSlugMap(data.products);
       if (bestList.length) out = setInnerById(out, 'bestGrid', bestList.map(function (p) { return serverCard(p, url, slugMapHome); }).join(''));
-      if (prods.length) out = setInnerById(out, 'grid', prods.slice(0, 12).map(function (p) { return serverCard(p, url, slugMapHome); }).join(''));
+      /* [STEP6-LOADMORE] All Products pehli paint par bhi pehle 8 hi
+         (client renderGrid jaisi newest tartib, duplicate id aik dafa),
+         taake refresh par 12 dikh kar 8 par na gire. Mazeed hon to Load
+         More button pehli paint se dikhta hai; client baad mein wohi
+         hisaab dobara laga deta hai. */
+      const seenIds = new Set();
+      const gridProds = prods.filter(function (p) {
+        const key = (p.id !== undefined && p.id !== null && p.id !== '') ? 'id:' + p.id
+          : 'slug:' + String(p.slug || p.name || '').trim().toLowerCase();
+        if (seenIds.has(key)) return false;
+        seenIds.add(key); return true;
+      }).sort(function (a, b) {
+        return (new Date(b.created_at || 0) - new Date(a.created_at || 0)) ||
+               (Number(b.id || 0) - Number(a.id || 0));
+      });
+      if (gridProds.length) {
+        out = setInnerById(out, 'grid', gridProds.slice(0, 8).map(function (p) { return serverCard(p, url, slugMapHome); }).join(''));
+        out = setInnerById(out, 'resultsText',
+          gridProds.length > 8 ? ('8 of ' + gridProds.length + ' products') : (gridProds.length + ' products'));
+        if (gridProds.length > 8) out = removeAttrById(out, 'loadMoreBtn', 'hidden');
+      }
       return out;
     }
     if (route.kind === 'product') {
@@ -1176,7 +1196,7 @@ export async function onRequest(context) {
     // Cache: host + path + store param key hai — doosri store ka meta
     // kabhi mix nahi hoga. Sirf kamyab injection cache hoti hai.
     const cacheKeyUrl = url.origin + url.pathname +
-      (url.searchParams.get("store") ? "?store=" + url.searchParams.get("store") : "") + (url.searchParams.get("store") ? "&" : "?") + "__v=step5v29";
+      (url.searchParams.get("store") ? "?store=" + url.searchParams.get("store") : "") + (url.searchParams.get("store") ? "&" : "?") + "__v=step6v30";
     const cache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
     if (cache && !legacy) {
       const hit = await cache.match(cacheKeyUrl);
