@@ -256,10 +256,33 @@ function stars(r){
   return "★".repeat(f) + "☆".repeat(5 - f);
 }
 function findP(id){ return PRODUCTS.find(x => x.id === +id); }
-/* [REVIEWS] Asal approved reviews hon to stars/count unhi se, warna admin
-   ka likha rating/reviews backup (koi achanak tabdeeli nahi). */
-function ratingOf(p){ if (p && Number(p._realReviews) > 0) return Number(p._realRating) || 0; return Number(p && p.rating) || 0; }
-function reviewsOf(p){ if (p && Number(p._realReviews) > 0) return Number(p._realReviews) || 0; return Number(p && p.reviews) || 0; }
+/* [STEP5-REVIEWS] Har product ka reviews number 250-1400 ke darmiyan,
+   product id se seeded: har product ka alag, refresh par wohi, badalta
+   nahi (Math.random nahi). Server (_middleware) mein exact yehi hisaab
+   hai taake refresh par pehli paint aur client number aik hi hon.
+   Rating admin/asal likha ho to wohi, na ho to seeded 4.3-4.9 taake
+   stars khaali na dikhein. */
+function reviewSeed(p){
+  var s = (p && p.id != null && String(p.id) !== "") ? ("id:" + String(p.id)) : ("name:" + String((p && p.name) || ""));
+  var h = 2166136261;
+  for (var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15;
+  return h >>> 0;
+}
+function seededReviews(p){
+  /* Numeric id par permutation (1151 prime, step 389): alag id ka number
+     hamesha alag, phir bhi 250-1400 mein aur refresh par wohi. */
+  var idNum = Number(p && p.id);
+  if (isFinite(idNum) && idNum > 0) return 250 + ((Math.floor(idNum) * 389 + 271) % 1151);
+  return 250 + (reviewSeed(p) % 1151);
+}
+function seededRating(p){ return Math.round((4.3 + ((reviewSeed(p) >>> 8) % 7) / 10) * 10) / 10; }
+function ratingOf(p){
+  if (p && Number(p._realReviews) > 0 && Number(p._realRating) > 0) return Number(p._realRating);
+  if (p && Number(p.rating) > 0) return Number(p.rating);
+  return seededRating(p);
+}
+function reviewsOf(p){ return seededReviews(p); }
 function discountOf(p){
   return p && Number(p.old) > Number(p.price) ? Math.round((1 - Number(p.price) / Number(p.old)) * 100) : 0;
 }
@@ -286,6 +309,17 @@ function flatDeliveryFee(){ const f = SETTINGS && SETTINGS.delivery_fee_flat; re
 /* [FREE-DELIVERY] Free-delivery threshold (SETTINGS.free_delivery_min):
    set (number) => subtotal >= threshold => delivery FREE (0), overriding flat fee. */
 function freeDeliveryMin(){ const f = SETTINGS && SETTINGS.free_delivery_min; return (typeof f === "number" && isFinite(f) && f >= 0) ? Math.floor(f) : null; }
+/* [STEP5-DELIVERY] Store ki delivery asal mein free hai ya nahi: flat fee
+   0, ya flat unset aur saaray active products ki fee 0. Wording (cart
+   note + shipping policy) isi se chalti hai taake "FREE Delivery" aur
+   "charges lagen ge" aik saath kabhi na dikhein. */
+function isFreeDeliveryStore(){
+  const flat = flatDeliveryFee();
+  if (flat !== null) return flat === 0;
+  if (freeDeliveryMin() === 0) return true;
+  const list = (typeof PRODUCTS !== "undefined" && Array.isArray(PRODUCTS)) ? PRODUCTS.filter(p => p && p.active !== false) : [];
+  return list.length > 0 && list.every(p => feeOf(p) === 0);
+}
 /* [LIVE-COUNTER] Live counter config (SETTINGS.live_*): defaults + clamps; max<min => max=min. */
 function liveCfg(){
      var s = (typeof SETTINGS !== "undefined" && SETTINGS) || {};
@@ -2643,6 +2677,7 @@ function renderCart(){
   const fee = deliveryTotal(entries);
   $("#cpSubtotal").textContent = fmt(sub);
   $("#cpDelivery").textContent = n === 0 ? "—" : (fee === 0 ? "FREE" : fmt(fee));
+  { const note = document.getElementById("cpSummaryNote"); if (note) note.textContent = (n > 0 ? fee === 0 : isFreeDeliveryStore()) ? "FREE Delivery hai — delivery charges nahi hain." : "Delivery charges upar total mein shamil hain."; } /* [STEP5-DELIVERY] */
   $("#cpTotal").textContent = fmt(sub + fee);
   try { localStorage.setItem("sn_totals_" + (STORE_SLUG || "default"), JSON.stringify({ n: n, sub: sub, fee: fee, total: sub + fee, ts: Date.now() })); } catch (e) {} /* [STEP5] refresh par Rs.0 jhalak nahi: early script ye total pehli paint par lagata hai */
   $("#cpCheckoutBtn").disabled = !n; updateLuxNav();
@@ -3321,7 +3356,7 @@ function setupTrackAutoSlide(track, prevBtn, nextBtn){
 bindBudgetTiles();
 const POLICIES = {
   contact: ["Contact Us", "<p>Order, delivery ya product ke baray mein sawal ho to store ke WhatsApp ya admin se rabta karein. Humari team aapko order ki sahi maloomat aur guidance degi.</p>"],
-  shipping: ["Shipping Policy", "<p>Orders aam taur par 3–5 working days mein deliver kiye jate hain. Delivery charges har product par alag ho sakte hain aur checkout par wazeh dikhaye jate hain.</p><p>Har parcel dispatch se pehle quality-check kiya jata hai.</p>"],
+  shipping: ["Shipping Policy", "<p>Orders aam taur par 3–5 working days mein deliver kiye jate hain. Delivery bilkul FREE hai — koi delivery charges nahi hain.</p><p>Har parcel dispatch se pehle quality-check kiya jata hai.</p>"], /* [STEP5-DELIVERY] */
   refund: ["Refund Policy", "<p>Damaged ya wrong product milne par foran rabta karein. Masla verify hone ke baad exchange ya refund policy ke mutabiq process kiya jata hai.</p><p>Product unused aur original packing mein hona chahiye, siwaye damaged delivery ke.</p>"],
   privacy: ["Privacy Policy", "<p>Aapka naam, phone number, city aur address sirf order processing aur delivery ke liye istemal hota hai. Hum aapki maloomat kisi irrelevant third party ko nahi bechte.</p>"],
   terms: ["Terms of Service", "<p>Order place karke aap product details, price aur delivery terms se ittefaq karte hain. Confirmation call par order verify hone ke baad hi parcel dispatch kiya jata hai.</p><p>Prices aur stock baghair notice change ho sakte hain.</p>"]
@@ -3360,6 +3395,14 @@ function renderPolicyPage(key){
   /* Admin Settings mein policy text likha ho to wohi; warna built-in default. */
   var custom = SETTINGS.policies && SETTINGS.policies[key];
   var html = (typeof custom === "string" && custom.trim()) ? descHtml(custom) : p[1];
+  /* [STEP5-DELIVERY] Delivery free ho to shipping policy mein charges
+     wali purani baat (admin custom text sameet) nahi chalegi; paid store
+     par custom text waisa hi, default na ho to charges wali baat. */
+  if (key === "shipping"){
+    html = isFreeDeliveryStore() ? p[1]
+      : ((typeof custom === "string" && custom.trim()) ? descHtml(custom)
+        : "<p>Orders aam taur par 3–5 working days mein deliver kiye jate hain. Delivery charges checkout par wazeh dikhaye jate hain.</p><p>Har parcel dispatch se pehle quality-check kiya jata hai.</p>");
+  }
   if (key === "contact") html += policyContactHtml();
   var b = document.getElementById("policyPageBody");
   if (b) b.innerHTML = html;
