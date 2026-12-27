@@ -1448,14 +1448,32 @@ function currentList(){
   if (s === "popular") list = [...list].sort((a,b) => reviewsOf(b) - reviewsOf(a));
   return list;
 }
-/* FE-P1: storefront grid cap — admin ka secTotal ho to wohi, warna default 50
-   + "Load More" (har click +50). SIRF client-side cap hai: server-side
-   LIMIT/OFFSET abhi bana hi nahi (migration 21 — owner approval ke baad),
-   is liye poora catalogue har boot par aata hai aur yahan kaata jata hai. */
-let gridShown = 50;
+/* [STEP6-LOADMORE] All Products pehle 8, Load More par aur 8, khatam hon
+   to button ghayab (user faisla 2026-12-28). Admin secTotal cap ho to woh
+   kul hadd (ceiling) hai — paging phir bhi 8, 8. Data boot par pehle se
+   page ke saath aata hai (Step 5 speed), Load More par server se kuch nahi
+   mangwaya jata, sirf aglay 8 card bante hain — is liye click foran hai aur
+   page ki pehli speed behtar hoti hai (kam card/tasveerein pehle).
+   Duplicate product (aik hi id do dafa data mein ho) grid mein aik hi
+   dafa dikhta hai. */
+const GRID_PAGE = 8;
+let gridShown = GRID_PAGE;
+function dedupeProducts(list){
+  const seen = new Set(); const out = [];
+  (list || []).forEach(p => {
+    const key = (p && p.id !== undefined && p.id !== null && p.id !== "")
+      ? "id:" + p.id
+      : "slug:" + String((p && (p.slug || p.name)) || "").trim().toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key); out.push(p);
+  });
+  return out;
+}
 function renderGrid(){
-  const _allList = currentList(); const _cap = secTotal("all_products", 0);
-  const _limit = _cap ? _cap : gridShown;
+  const _q = $("#searchInput").value.trim();
+  const _allList = dedupeProducts(currentList()); const _cap = secTotal("all_products", 0);
+  const _max = _cap ? Math.min(_cap, _allList.length) : _allList.length;
+  const _limit = Math.min(gridShown, _max);
   const list = _allList.slice(0, _limit);
   /* F-6: zero products | khaali shop ki bajaye dostana message. */
   const _emptyMsg = $("#emptyMsg");
@@ -1464,21 +1482,31 @@ function renderGrid(){
     _emptyMsg.textContent = "Abhi products nahi hain — jald aa rahe hain.";
     _emptyMsg.hidden = false;
   } else {
-    $("#resultsText").textContent = (_allList.length > list.length) ? (list.length + " of " + _allList.length + " products") : (list.length + " products");
+    $("#resultsText").textContent = _q
+      ? ('"' + _q + '" ke ' + ((_max > list.length) ? (list.length + " of " + _max) : _max) + (_max === 1 ? " result" : " results"))
+      : ((_max > list.length) ? (list.length + " of " + _max + " products") : (list.length + " products"));
     _emptyMsg.textContent = "No products found. Search, category ya budget filter change karke dobara dekhein.";
     _emptyMsg.hidden = list.length !== 0;
   }
   const _all = activeCat === "All"; $("#shopTitle").textContent = _all ? "ALL PRODUCTS" : activeCat.toUpperCase(); if (_all) applySectionText();
-  $("#filterNote").textContent = `${activeCat === "All" ? "Saari categories" : activeCat}${maxPrice !== null ? " • Under " + fmt(maxPrice) : " • Har price range"}`;
+  /* [STEP6-SEARCH] Search chal rahi ho to saaf label: title SEARCH RESULTS,
+     note mein likha hua lafz, count resultsText mein, Clear button toolbar
+     mein (khaali result par bhi wahi button, neeche dhundna nahi padta). */
+  if (_q) $("#shopTitle").textContent = "SEARCH RESULTS";
+  $("#filterNote").textContent = _q
+    ? ('Search: "' + _q + '"')
+    : `${activeCat === "All" ? "Saari categories" : activeCat}${maxPrice !== null ? " • Under " + fmt(maxPrice) : " • Har price range"}`;
+  const _clearBtn = $("#clearSearchBtn"); if (_clearBtn) _clearBtn.hidden = !_q;
   const grid = $("#grid");
   if (luxActiveCount()) document.getElementById("filterNote").textContent += " " + String.fromCharCode(8226) + " " + luxActiveCount() + " filter" + (luxActiveCount() > 1 ? "s" : ""); const luxBtn = document.getElementById("luxFilterBtn"), luxCount = document.getElementById("luxFilterCount"); if (luxBtn) luxBtn.hidden = !isLuxury(); if (luxCount){ luxCount.hidden = !luxActiveCount(); luxCount.textContent = luxActiveCount();} grid.innerHTML = list.map(p => cardHTML(p)).join("");
-  /* FE-P1: Load More sirf tab jab default cap (admin cap nahi) aur mazeed products hon. */
+  /* [STEP6-LOADMORE] Button sirf tab jab mazeed products baaki hon;
+     khatam hon to ghayab. */
   const _lm = $("#loadMoreBtn");
-  if (_lm) _lm.hidden = !!_cap || _allList.length <= list.length;
+  if (_lm) _lm.hidden = list.length >= _max;
   bindCards(grid);
   watchReveals();
 }
-function setFilter({ cat = activeCat, maxPrice: nextMax = maxPrice, sort, label} = {}){ gridShown = 50; /* FE-P1: naya filter = pehle 50 se shuru */ activeCat = cat; maxPrice = nextMax; if (sort) $("#sortSelect").value = sort; /* [CATEGORY-PAGES-STEP7] (2026-12-12): asal category (All/budget nahi) ka click har theme mein category ka apna page kholta hai /category/<slug> URL ke saath — homepage filter-scroll khatam. All / budget / New Arrivals ka purana behaviour waisa hi hai (Luxury collection page, baaki themes homepage scroll), sirf category URL saaf ho jata hai. */ if (cat !== "All" && nextMax === null){ openCategoryPage(cat, label || cat, true, sort); return; } if (isLuxury()){ cleanCategoryUrl(); openCollection({ cat, label: label || (cat === "All"? "All Products": cat), maxPrice: nextMax, sort}); return;}
+function setFilter({ cat = activeCat, maxPrice: nextMax = maxPrice, sort, label} = {}){ gridShown = GRID_PAGE; /* [STEP6-LOADMORE] naya filter = pehle 8 se shuru */ activeCat = cat; maxPrice = nextMax; if (sort) $("#sortSelect").value = sort; /* [CATEGORY-PAGES-STEP7] (2026-12-12): asal category (All/budget nahi) ka click har theme mein category ka apna page kholta hai /category/<slug> URL ke saath — homepage filter-scroll khatam. All / budget / New Arrivals ka purana behaviour waisa hi hai (Luxury collection page, baaki themes homepage scroll), sirf category URL saaf ho jata hai. */ if (cat !== "All" && nextMax === null){ openCategoryPage(cat, label || cat, true, sort); return; } if (isLuxury()){ cleanCategoryUrl(); openCollection({ cat, label: label || (cat === "All"? "All Products": cat), maxPrice: nextMax, sort}); return;}
 
 
   cleanCategoryUrl(); resetStoreTitle();
@@ -2157,6 +2185,14 @@ window.addEventListener("popstate", function(e){
   showHomeRestore();
 });
                      function showPage(id){
+  /* [STEP6-SEARCH] Doosre page par jate hi search band: bar chhup jata hai
+     aur likha hua lafz saaf ho jata hai, taake category/product/blog/
+     policy/cart/checkout par khuli search page ko neeche na dhakele aur
+     wapas home par purani search ka filter na laga rahe. search-first
+     layout (electronics theme) mein bar design se hamesha dikhta hai,
+     wahan sirf lafz saaf hota hai, bar nahi chhupta. Har view change
+     yahin se guzarta hai, is liye ek hi jagah kaafi hai. */
+  if (id !== "homeView" && typeof closeSearchBar === "function") closeSearchBar();
   /* [BACKFLOW-STEP1] (2026-12-10): home se kahin aur jate waqt home ki scroll position save karein — back button par usi jagah wapas aane ke liye. Sirf home se nikalte waqt (homeView abhi visible ho). */
   if (id !== "homeView"){ var __hv = document.getElementById("homeView"); if (__hv && !__hv.hidden) __saveHomeScroll(); }
   if (id !== "productPage"){ if (typeof hideFloatVideo === "function") hideFloatVideo(); stopLiveTicker(); clearProductSeo(); if (id === "cartPage" || id === "checkoutPage" || id === "successPage") resetStoreTitle(); } /* [PRODUCT-SEO] PDP se nikalte hi product meta/schema hata dein */
@@ -2180,7 +2216,7 @@ window.addEventListener("popstate", function(e){
    homepage par render karne se slider ke duplicate tiles ur jate. */
 function resetHomeCatPill(){
   if (activeCat === "All") return;
-  activeCat = "All"; maxPrice = null; gridShown = 50;
+  activeCat = "All"; maxPrice = null; gridShown = GRID_PAGE;
   renderCats(); renderGrid();
 }
 function showHome(){ showPage("homeView"); resetHomeCatPill(); window.scrollTo({ top: 0 }); updateLuxNav(); pdpCleanHash(); resetStoreTitle(); }
@@ -3306,16 +3342,37 @@ function syncHeaderOffset(){
 }
 window.addEventListener("resize", syncHeaderOffset);
 /* [HEADER-STEP2] (2026-12-10): S3 hide/show scroll handler HATA DIYA — header ab in-flow hai (position:static), is liye scroll par header khud content ke saath upar/neeche jata hai; koi JS hide/show, koi 0.3s slide, koi lag nahi. Announcement marquee waise hi fixed top par rehti hai. (Back-to-top aur PDP sticky buy bar ke apne alag scroll listeners hain — woh waisi ki waisi hain.) */
-$("#searchBtn").onclick = () => { cleanCategoryUrl(); resetStoreTitle(); showPage("homeView"); resetHomeCatPill(); renderGrid(); requestAnimationFrame(() => scrollToId("shop")); };
-/* FE-Q1: search debounce (~200 ms) — har keystroke par grid re-render nahi. */
+$("#searchBtn").onclick = () => { cleanCategoryUrl(); resetStoreTitle(); showPage("homeView"); resetHomeCatPill(); gridShown = GRID_PAGE; renderGrid(); requestAnimationFrame(() => scrollToId("shop")); };
+/* [STEP6-SEARCH] Search band karna + saaf karna. closeSearchBar doosre
+   page par jane se chalta hai (showPage); clearSearch Clear button se —
+   lafz saaf, pehle 8 par wapas, poori list dobara. */
+function closeSearchBar(){
+  try {
+    const bar = $("#searchBar"), inp = $("#searchInput");
+    const hadQuery = !!(inp && inp.value.trim());
+    if (inp) inp.value = "";
+    if (bar && !document.body.classList.contains("layout-header-search-first")) bar.hidden = true;
+    if (hadQuery){ gridShown = GRID_PAGE; if (typeof PRODUCTS !== "undefined" && PRODUCTS.length) renderGrid(); }
+    if (typeof syncHeaderOffset === "function") syncHeaderOffset();
+  } catch (e) {}
+}
+function clearSearch(){
+  const inp = $("#searchInput"); if (inp) inp.value = "";
+  gridShown = GRID_PAGE; renderGrid();
+}
+const _clearSearchBtn = $("#clearSearchBtn");
+if (_clearSearchBtn) _clearSearchBtn.onclick = () => { clearSearch(); scrollToId("shop"); };
+/* FE-Q1: search debounce (~200 ms) — har keystroke par grid re-render nahi.
+   [STEP6-LOADMORE] Nayi search = pehle 8 result se shuru. */
 let searchDebounce = null;
-$("#searchInput").addEventListener("input", () => { clearTimeout(searchDebounce); searchDebounce = setTimeout(renderGrid, 200); });
+$("#searchInput").addEventListener("input", () => { clearTimeout(searchDebounce); searchDebounce = setTimeout(() => { gridShown = GRID_PAGE; renderGrid(); }, 200); });
 $("#searchInput").addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); $("#searchBtn").click(); } });
-$("#sortSelect").onchange = renderGrid;
+$("#sortSelect").onchange = () => { gridShown = GRID_PAGE; renderGrid(); };
 $("#viewAllBtn").onclick = () => resetFilters("All Products", "popular");
-/* FE-P1: Load More — mazeed 50 products dikhayein. */
+/* [STEP6-LOADMORE] Load More — aur 8 products dikhayein. Data pehle se
+   page mein hai, server se kuch nahi aata, click foran lagta hai. */
 const _loadMoreBtn = $("#loadMoreBtn");
-if (_loadMoreBtn) _loadMoreBtn.onclick = () => { gridShown += 50; renderGrid(); };
+if (_loadMoreBtn) _loadMoreBtn.onclick = () => { gridShown += GRID_PAGE; renderGrid(); };
 $("#viewNewBtn").onclick = () => resetFilters("New Arrivals", "newest");
 $("#shopDealsBtn").onclick = () => scrollToId("dealsSection");
 $("#hotPrev").onclick = () => $("#hotTrack").scrollBy({ left: -280, behavior: "smooth" });
