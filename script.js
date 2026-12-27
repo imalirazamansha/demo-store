@@ -212,6 +212,11 @@ const DEFAULT_SETTINGS = {
   }
 };
 let SETTINGS = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+/* [DEFAULT-FIX 2026-12-27] Server pehchan (middleware DOM mein likhi) asal settings
+   aane tak mehfooz rahe; default "ShopNest" usay na mitaye. */
+let SETTINGS_LOADED = false;
+const SERVER_STORE_NAME = (function(){ try { var el=document.getElementById("logoName")||document.getElementById("footerLogoName"); var n=el?String(el.textContent||"").trim():""; return n; } catch(e){ return ""; } })();
+if (SERVER_STORE_NAME) SETTINGS.store_name = SERVER_STORE_NAME;
 
 /* ---------- Multi-tenant state ----------
    STORE = get_public_storefront RPC se resolved row { id, slug, name, status }.
@@ -586,6 +591,7 @@ async function loadSettings(){ /* PageSpeed Phase 2: hero data page ke saath (mi
     console.warn("Settings load nahi huye; defaults use ho rahe hain.", e);
     SETTINGS = mergeSettings(null);
   }
+  SETTINGS_LOADED = true;
   applySettings();
   /* V5 Phase 4: shareable page link (?page=<slug>) — settings load ke baad, sirf aik dafa. */
   if (!__customPageOpened){ __customPageOpened = true; try { var pg = new URLSearchParams(location.search).get("page"); if (pg) openCustomPage(pg); } catch (e){} }
@@ -727,14 +733,15 @@ function applySettings(){
   /* Logo: V2 top-level logo_url pehle, warna legacy profile.logo_url.
      Image ke saath store name bhi rehta hai (image ~36px, name us ke saath). */
   const logoUrl = (SETTINGS.logo_url || (SETTINGS.profile && SETTINGS.profile.logo_url) || "").trim();
+  const __keepServerIdentity = !SETTINGS_LOADED && !!SERVER_STORE_NAME;
   const logoImg = $("#logoImg");
-  if (logoImg){
+  if (logoImg && !(__keepServerIdentity && !logoUrl && logoImg.getAttribute("src"))){
     if (logoUrl){ logoImg.src = safeUrl(logoUrl); logoImg.alt = name; logoImg.hidden = false; $("#logoHome").classList.add("has-logo"); $("#logoName").hidden = true; }
     else { logoImg.hidden = true; logoImg.removeAttribute("src"); $("#logoHome").classList.remove("has-logo"); $("#logoName").hidden = false; }
   }
      /* LOADER-OPT5 (2026-12-10): loader mein store logo NAHI — Option 5 mein preview wala bag icon use hota hai (index.html mein inline SVG), is liye loaderLogo block hata diya. */
   const footLogoImg = $("#footerLogoImg");
-  if (footLogoImg){
+  if (footLogoImg && !(__keepServerIdentity && !logoUrl && footLogoImg.getAttribute("src"))){
     if (logoUrl){ footLogoImg.src = safeUrl(logoUrl); footLogoImg.alt = name; footLogoImg.hidden = false; }
     else { footLogoImg.hidden = true; footLogoImg.removeAttribute("src"); }
     const bag = $("#footerBagIcon"); if (bag) bag.hidden = !!logoUrl;
@@ -745,11 +752,13 @@ function applySettings(){
   applyFont();
   applyAnimations();
   renderSocials();
-  renderNav();
+  if (SETTINGS_LOADED || !SERVER_STORE_NAME || !document.querySelector("#catNav button[data-nav-cat]:not([data-nav-cat='All'])")) renderNav();
   renderFooterLinks();
+  if (!(__keepServerIdentity && $("#announceTrack").innerHTML.trim())) {
   const messages = SETTINGS.announcements.map(t => esc(String(t).replaceAll("{STORE}", name).replaceAll("{Store}", name)));
   const group = `<div class="marquee-group">${messages.map(m => `<span>${m}</span>`).join("")}</div>`;
   $("#announceTrack").innerHTML = group + group;
+  }
   /* Sirf visible slides render hoti hain; koi slide na ho to hero section hide. */
   HERO_SLIDES = SETTINGS.hero.filter(s => s.visible !== false && (String(s.image || "").trim() || String(s.mobile_image || s.image_mobile || "").trim() || heroSlideHasText(s))); renderHero();
   
@@ -759,10 +768,12 @@ function applySettings(){
     const cat = CAT_LIST.includes(b.dataset.promoCat) ? b.dataset.promoCat : "All";
     setFilter({ cat, maxPrice: null, sort: "popular" });
   });
+  if (SETTINGS_LOADED || !SERVER_STORE_NAME) {
   $("#aboutHeading").textContent = SETTINGS.about_heading;
   $("#aboutText").textContent = SETTINGS.about_text;
+  }
   /* footer_text set ho to footer blurb us se; warna about_text hi rehta hai. */
-  $("#footerAbout").textContent = (SETTINGS.footer_text && SETTINGS.footer_text.trim()) ? SETTINGS.footer_text : SETTINGS.about_text;
+  if (SETTINGS_LOADED || !SERVER_STORE_NAME || !$("#footerAbout").textContent.trim()) $("#footerAbout").textContent = (SETTINGS.footer_text && SETTINGS.footer_text.trim()) ? SETTINGS.footer_text : SETTINGS.about_text;
   const wa = $("#waFloat");
   /* V3.12: WhatsApp float dikhe jab bhi koi WhatsApp/phone number ho — whatsapp_number, warna profile.phone, warna store phone. */
   const digits = String(SETTINGS.whatsapp_number || (SETTINGS.profile && SETTINGS.profile.phone) || (STORE && STORE.phone) || "").replace(/\D/g, "");
