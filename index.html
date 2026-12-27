@@ -58,6 +58,12 @@ body.theme-luxury .catnav{display:none}
 @media(max-width:760px){#heroTrack:empty{min-height:56.25vw}.hero-slide.is-image-only picture{aspect-ratio:16/9}.hero-slide.is-image-only .hero-banner-img{aspect-ratio:16/9}.trust-grid{grid-template-columns:repeat(2,1fr)}.section{padding-top:38px;padding-bottom:38px}}
 @media(max-width:520px){.header-pill{padding:6px}.icon-btn{width:38px;height:38px}}
 
+/* [STEP3] banner poora width direct, aadha nahi; khaali jagah par skeleton, neela nahi */
+.hero-slider{width:100%}.hero-track{width:100%}.hero-slide{flex:0 0 100%;width:100%}
+.hero-slide.is-image-only picture{width:100%}
+.hero-slide.is-image-only .hero-banner-img{width:100%!important;height:100%;object-fit:cover}
+.grid:empty,.cat-track:empty,#blogListGrid:empty{min-height:320px;border-radius:16px;background:linear-gradient(100deg,#e8edf3 40%,#f5f8fb 50%,#e8edf3 60%);background-size:200% 100%;animation:sn-skel 1.4s ease-in-out infinite}
+#pdpDesc:empty,#policyPageBody:empty,#blogPostBody:empty{min-height:240px;border-radius:16px;background:linear-gradient(100deg,#e8edf3 40%,#f5f8fb 50%,#e8edf3 60%);background-size:200% 100%;animation:sn-skel 1.4s ease-in-out infinite}
 body.route-nonhome #homeView{visibility:hidden}
 </style>
      <noscript><style>body{visibility:visible !important}</style></noscript>
@@ -192,6 +198,8 @@ body.route-nonhome #homeView{visibility:hidden}
   <nav class="catnav" id="catNav" aria-label="Product categories"></nav>
 </header>
 
+<script>/* [STEP3] cart number pehli paint par localStorage se, 0 ki jhalak nahi; asal count client baad mein theek kar deta hai */
+(function(){try{var slug=new URLSearchParams(location.search).get("store")||sessionStorage.getItem("sn_store_slug")||"shopnest";var cart=JSON.parse(localStorage.getItem("shopnest_cart_"+slug)||"{}");var n=0;Object.keys(cart||{}).forEach(function(k){n+=Number(cart[k]||0)||0;});var el=document.getElementById("cartCount");if(el&&n>0)el.textContent=n;}catch(e){}})();</script>
 <div id="homeView">
   <section class="hero-slider" id="heroSection" data-section="hero" aria-label="Featured offers">
     <div class="hero-track" id="heroTrack"></div>
@@ -708,5 +716,5 @@ body.funnel-open header,body.funnel-open footer,body.funnel-open #catNav,body.fu
 <script src="/themes.js?v=clsfix1"></script>
      <script src="/themes-v4.js?v=bf47blogfields"></script>
 
-<script src="/script.js?v=v18step12"></script> </body>
+<script src="/script.js?v=v19step3"></script> </body>
 </html>
