@@ -114,7 +114,7 @@ async function resolveStorefront(url, context) {
   const host = (url.hostname || "").toLowerCase();
   const keySlug = param || ((host && PLATFORM_HOSTS.indexOf(host) === -1) ? host : "shopnest");
   const cache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
-  const cacheKey = url.origin + "/__sn_storefront_cache__?store=" + encodeURIComponent(keySlug) + "&__v=step5v24";
+  const cacheKey = url.origin + "/__sn_storefront_cache__?store=" + encodeURIComponent(keySlug) + "&__v=step1v25";
   if (cache) {
     try {
       const hit = await cache.match(cacheKey);
@@ -948,6 +948,125 @@ function injectBootData(html, data, url, route) {
   } catch (e) { return html; }
 }
 
+
+/* [STEP1-404] Ghalat / purana link asal 404 de, nakli product page nahi.
+   Route data se verify hota hai: product / custom page / funnel slug,
+   category, blog article mojood ho tab hi page banta hai. Asal pages
+   (home, blog, policy/contact, cart, checkout) hamesha valid hain.
+   Admin (p-x7k94f) aur assets intercept hi nahi hote. Legacy extension
+   (.shtml/.php waghera) kabhi asal page nahi ho sakti, is liye data na
+   mile tab bhi 404. Baaki har surat mein fail-open: data na mile ya
+   validation mein ghalti ho to purana behaviour, asal page kabhi
+   ghalti se 404 nahi hoga. Pehle walay fix (refresh/banner/jhalak/
+   button/speed) is code se bilkul nahi chhute: valid route par aage
+   ka saara flow waisa hi hai. */
+function routeExists(route, data, url) {
+  try {
+    if (!route) return false;
+    if (route.kind === "home" || route.kind === "blog" || route.kind === "policy") return true;
+    const s = (data && data.settings) || {};
+    if (route.kind === "blogpost") {
+      return blogPostsOf(data).some(function (b) { return b.slug === route.slug; });
+    }
+    if (route.kind === "category") {
+      const cats = Array.isArray(data.categories) ? data.categories : [];
+      if (cats.some(function (c) { return c && slugify(c.name) === route.slug; })) return true;
+      const prods = Array.isArray(data.products) ? data.products : [];
+      return prods.some(function (p) { return p && slugify(p.cat) === route.slug; });
+    }
+    if (route.kind === "product") {
+      const products = Array.isArray(data.products) ? data.products : [];
+      const slugMap = buildSlugMap(products);
+      if (slugMap[route.slug]) return true;
+      const custom = Array.isArray(s.customPages) ? s.customPages : [];
+      if (custom.some(function (x) { return x && String(x.slug || "").toLowerCase() === route.slug; })) return true;
+      const funnels = Array.isArray(s.funnelPages) ? s.funnelPages : [];
+      const f = funnels.find(function (x) {
+        return x && x.active !== false && String(x.slug || "").trim().toLowerCase() === route.slug;
+      });
+      if (f) {
+        // Funnel tab hi asal page hai jab us ka product bhi mojood ho
+        // (client openFunnel product ke baghair page nahi kholta).
+        if (f.productId && products.some(function (p) { return Number(p && p.id) === Number(f.productId); })) return true;
+        if (f.productSlug && slugMap[String(f.productSlug).trim().toLowerCase()]) return true;
+        return false;
+      }
+      return false;
+    }
+    // spa: sirf cart / checkout asal pages hain. Baaki reserved naam
+    // (search, shop, login...) aur multi-segment path asal page nahi.
+    const parts = url.pathname.replace(/^\/+|\/+$/g, "").split("/").filter(Boolean);
+    return parts.length === 1 && (parts[0] === "cart" || parts[0] === "checkout");
+  } catch (e) {
+    return true; // fail-open
+  }
+}
+
+function notFoundResponse(data, url) {
+  const s = (data && data.settings) || {};
+  const store = data ? storeName(data) : "Store";
+  const logo = data ? absoluteImage(s.logo_url || (s.profile && s.profile.logo_url), url.origin) : "";
+  const favicon = (data ? absoluteImage(s.favicon_url, url.origin) : "") || logo;
+  const theme = data ? resolveServerTheme(data) : null;
+  const vars = (theme && theme.vars) || {};
+  const primary = vars["--theme-primary"] || "#0A2B4E";
+  const accent = vars["--accent"] || vars["--theme-accent"] || "#22C55E";
+  const header = vars["--theme-header"] && vars["--theme-header"] !== "transparent" ? vars["--theme-header"] : primary;
+  const cats = (data && Array.isArray(data.categories) ? data.categories : [])
+    .filter(function (c) { return c && c.visible !== false && cleanText(c.name); })
+    .slice(0, 8);
+  const catLinks = cats.map(function (c) {
+    return '<a class="nf-cat" href="/category/' + slugify(c.name) + '">' + escAttr(cleanText(c.name)) + "</a>";
+  }).join("");
+  const blogLink = (data && blogPostsOf(data).length)
+    ? '<a class="nf-cat" href="/blog">Blog</a>' : "";
+  const wa = String(s.whatsapp_number || "").replace(/[^0-9]/g, "");
+  const waBtn = wa
+    ? '<a class="nf-btn nf-wa" href="https://wa.me/' + wa + '" target="_blank" rel="noopener">WhatsApp Par Rabta Karein</a>' : "";
+  const html = "<!DOCTYPE html>\n" +
+    '<html lang="en"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+    "<title>Page Not Found | " + escAttr(store) + "</title>" +
+    '<meta name="robots" content="noindex, nofollow">' +
+    '<meta name="description" content="Ye page mojood nahi hai | ' + escAttr(store) + '">' +
+    (favicon ? '<link rel="icon" href="' + escAttr(favicon) + '">' : "") +
+    "<style>" +
+    "*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:#f6f8fa;color:#14202e}" +
+    ".nf-head{background:" + header + ";padding:14px 20px;text-align:center}" +
+    ".nf-head a{color:#fff;text-decoration:none;font-weight:800;font-size:22px}" +
+    ".nf-head img{max-height:52px;max-width:220px;vertical-align:middle}" +
+    ".nf-main{max-width:640px;margin:0 auto;padding:56px 20px 72px;text-align:center}" +
+    ".nf-code{font-size:84px;font-weight:900;line-height:1;color:" + primary + ";margin:0}" +
+    ".nf-main h1{font-size:28px;margin:14px 0 8px}" +
+    ".nf-main p{color:#4b5b6b;font-size:16px;line-height:1.6;margin:0 0 26px}" +
+    ".nf-btn{display:inline-block;background:" + accent + ";color:#fff;text-decoration:none;font-weight:700;padding:13px 26px;border-radius:10px;margin:0 6px 12px}" +
+    ".nf-wa{background:" + primary + "}" +
+    ".nf-cats{margin-top:26px}.nf-cats h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:#4b5b6b}" +
+    ".nf-cat{display:inline-block;background:#fff;border:1px solid #dbe3ea;color:" + primary + ";text-decoration:none;font-weight:600;padding:9px 16px;border-radius:999px;margin:4px}" +
+    ".nf-foot{text-align:center;color:#7a8a99;font-size:13px;padding:0 20px 34px}" +
+    "</style></head><body>" +
+    '<header class="nf-head"><a href="/">' +
+    (logo ? '<img src="' + escAttr(logo) + '" alt="' + escAttr(store) + '">' : escAttr(store)) +
+    "</a></header>" +
+    '<main class="nf-main"><p class="nf-code">404</p>' +
+    "<h1>Page Not Found</h1>" +
+    "<p>Ye page mojood nahi hai ya hata diya gaya hai. Neeche se asal products dekh lein, Cash on Delivery poore Pakistan mein available hai.</p>" +
+    '<a class="nf-btn" href="/">Home Par Jayein</a>' + waBtn +
+    ((catLinks || blogLink) ? '<div class="nf-cats"><h2>Categories</h2>' + catLinks + blogLink + "</div>" : "") +
+    "</main>" +
+    '<footer class="nf-foot">' + escAttr(store) + " | Cash on Delivery across Pakistan</footer>" +
+    "</body></html>";
+  return new Response(html, {
+    status: 404,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "public, max-age=0, must-revalidate",
+      "x-server-meta": "not-found",
+      "X-Robots-Tag": "noindex"
+    }
+  });
+}
+
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   // Purana behaviour: pages.dev hamesha asal domain par redirect.
@@ -965,21 +1084,36 @@ export async function onRequest(context) {
       if (sm) return sm;
       return context.next();
     }
+    // [STEP1-404] Admin kabhi intercept nahi hota.
+    const pathLower = url.pathname.toLowerCase();
+    if (pathLower === "/p-x7k94f" || pathLower === "/p-x7k94f.html") return context.next();
+    // [STEP1-404] Legacy extension asal page kabhi nahi ho sakti
+    // (purane .shtml/.php walay link). Baaki dot walay path assets hain.
+    const legacy = /\.(shtml|shtm|php|asp|aspx|jsp|cfm|cgi|pl)$/i.test(url.pathname);
     const route = parseRoute(url.pathname);
-    if (!route) return context.next();
+    if (!route && !legacy) return context.next();
 
     // Cache: host + path + store param key hai — doosri store ka meta
     // kabhi mix nahi hoga. Sirf kamyab injection cache hoti hai.
     const cacheKeyUrl = url.origin + url.pathname +
-      (url.searchParams.get("store") ? "?store=" + url.searchParams.get("store") : "") + (url.searchParams.get("store") ? "&" : "?") + "__v=step5v24";
+      (url.searchParams.get("store") ? "?store=" + url.searchParams.get("store") : "") + (url.searchParams.get("store") ? "&" : "?") + "__v=step1v25";
     const cache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
-    if (cache) {
+    if (cache && !legacy) {
       const hit = await cache.match(cacheKeyUrl);
       if (hit) return hit;
     }
 
     const data = await resolveStorefront(url, context);
-    if (!data) return context.next(); // fail-open
+    if (!data) {
+      // Fail-open: data na mile to asal page rokna nahi. Sirf legacy
+      // extension par 404 pakka hai, data ke baghair bhi.
+      if (legacy) return notFoundResponse(null, url);
+      return context.next();
+    }
+    // [STEP1-404] Route data mein mojood na ho to asal 404 (status bhi
+    // 404, Google ko bhi wahi signal). 404 cache nahi hota taake naya
+    // product/article lagte hi page foran khul jaye.
+    if (legacy || !routeExists(route, data, url)) return notFoundResponse(data, url);
     const meta = metaForRoute(route, data, url); // [STEP6] meta na mile (unknown slug/cart/checkout) tab bhi theme lagega, page fail-open
 
     const original = await context.next();
