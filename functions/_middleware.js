@@ -114,7 +114,7 @@ async function resolveStorefront(url, context) {
   const host = (url.hostname || "").toLowerCase();
   const keySlug = param || ((host && PLATFORM_HOSTS.indexOf(host) === -1) ? host : "shopnest");
   const cache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
-  const cacheKey = url.origin + "/__sn_storefront_cache__?store=" + encodeURIComponent(keySlug) + "&__v=step4v28";
+  const cacheKey = url.origin + "/__sn_storefront_cache__?store=" + encodeURIComponent(keySlug) + "&__v=step5v29";
   if (cache) {
     try {
       const hit = await cache.match(cacheKey);
@@ -291,7 +291,7 @@ function schemaFor(route, data, url, store, logo) {
     if (p) {
       const price = Number(p.price) || 0;
       const prod = { "@type": "Product", "name": cleanText(p.name), "description": truncate(cleanText(p.desc) || cleanText(p.name), 300), "image": absoluteImage(p.img, origin) || logo || undefined, "sku": String(p.id || route.slug), "brand": { "@type": "Brand", "name": store }, "offers": { "@type": "Offer", "url": origin + url.pathname, "priceCurrency": "PKR", "price": price, "availability": (p.stock === "out" || Number(p.stock) === 0 && p.stock !== null && p.stock !== undefined && p.stock !== "") ? "https://schema.org/OutOfStock" : "https://schema.org/InStock" } };
-      const rating = Number(p.rating) || 0, reviews = Number(p.reviews) || 0;
+      const rating = ratingOfServer(p), reviews = seededReviewsServer(p); /* [STEP5-REVIEWS] */
       if (rating > 0 && reviews > 0) prod.aggregateRating = { "@type": "AggregateRating", "ratingValue": rating, "reviewCount": reviews };
       graph.push(prod);
       const items = [["Home", "/"]];
@@ -682,6 +682,37 @@ function starsOf(r) {
   const f = Math.max(0, Math.min(5, Math.round(Number(r) || 0)));
   return '★'.repeat(f) + '☆'.repeat(5 - f);
 }
+/* [STEP5-REVIEWS] Client script.js reviewSeed/seededReviews/seededRating
+   ki exact copy: server card/PDP/schema par wohi reviews number jo client
+   baad mein lagata hai — refresh par number badalta nahi. 250-1400,
+   har product id se seeded. */
+function reviewSeedServer(p) {
+  const s = (p && p.id != null && String(p.id) !== '') ? ('id:' + String(p.id)) : ('name:' + String((p && p.name) || ''));
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15;
+  return h >>> 0;
+}
+function seededReviewsServer(p) {
+  const idNum = Number(p && p.id);
+  if (isFinite(idNum) && idNum > 0) return 250 + ((Math.floor(idNum) * 389 + 271) % 1151);
+  return 250 + (reviewSeedServer(p) % 1151);
+}
+function ratingOfServer(p) {
+  if (p && Number(p.rating) > 0) return Number(p.rating);
+  return Math.round((4.3 + ((reviewSeedServer(p) >>> 8) % 7) / 10) * 10) / 10;
+}
+/* [STEP5-DELIVERY] Store delivery free hai ya nahi (client
+   isFreeDeliveryStore jaisa hisaab): flat 0, ya flat unset aur saaray
+   active products fee 0. */
+function isFreeDeliveryStoreServer(data) {
+  const s = (data && data.settings) || {};
+  const flat = (typeof s.delivery_fee_flat === 'number' && isFinite(s.delivery_fee_flat) && s.delivery_fee_flat >= 0) ? Math.floor(s.delivery_fee_flat) : null;
+  if (flat !== null) return flat === 0;
+  if (typeof s.free_delivery_min === 'number' && Math.floor(s.free_delivery_min) === 0) return true;
+  const list = (Array.isArray(data && data.products) ? data.products : []).filter(function (p) { return p && p.active !== false; });
+  return list.length > 0 && list.every(function (p) { return Math.max(0, Number(p.delivery_fee) || 0) === 0; });
+}
 function slugOfProduct(p, slugMap) {
   if (slugMap) { for (const k in slugMap) { if (slugMap[k] === p) return k; } }
   return slugify(p && p.name) || ('product-' + (p && p.id));
@@ -696,8 +727,8 @@ function serverCard(p, url, slugMap) {
   const actions = out
     ? '<button class="mini-btn oos" type="button" disabled>OUT OF STOCK</button>'
     : '<button class="mini-btn add" type="button" data-add="' + escAttr(p.id) + '">Add to Cart</button><button class="mini-btn order" type="button" data-order="' + escAttr(p.id) + '">Order Now</button>';
-  const rating = Number(p.rating) || 0;
-  const reviews = Number(p.reviews) || 0;
+  const rating = ratingOfServer(p); /* [STEP5-REVIEWS] */
+  const reviews = seededReviewsServer(p);
   const fee = Math.max(0, Number(p.delivery_fee) || 0);
   const deliv = fee === 0
     ? '<svg class="ic ic-inline" aria-hidden="true"><use href="#i-truck"/></svg> FREE Delivery'
@@ -817,8 +848,8 @@ function injectFirstContent(html, data, url, route) {
         out = setInnerById(out, 'pdpPrice', '<strong>' + escAttr(fmtRs(p.price)) + '</strong>' +
           (saveAmt ? '<del>' + escAttr(fmtRs(p.old)) + '</del>' : '') + pill +
           (isOut ? '<span class="save-pill oos-pill">OUT OF STOCK</span>' : ''));
-        const rating = Number(p.rating) || 0;
-        const reviews = Number(p.reviews) || 0;
+        const rating = ratingOfServer(p); /* [STEP5-REVIEWS] */
+        const reviews = seededReviewsServer(p);
         const fee = Math.max(0, Number(p.delivery_fee) || 0);
         out = setInnerById(out, 'pdpRating', starsOf(rating) + ' <small>' + rating.toFixed(1) + ' (' + reviews + '+ Reviews)</small>' +
           (fee === 0 ? ' <span class="pdp-free-del">🚚 FREE Delivery</span>' : ''));
@@ -933,7 +964,12 @@ function injectFirstContent(html, data, url, route) {
       out = setInnerById(out, 'policyPageTitle', escAttr(POLICY_TITLES[route.slug] || 'Policy'));
       const pages = (s.policies && typeof s.policies === 'object') ? s.policies : {};
       const raw = cleanText(pages[route.slug] || pages[route.slug.replace(/-/g, '_')] || '');
-      if (raw) out = setInnerById(out, 'policyPageBody', '<p>' + escAttr(truncate(raw, 800)) + '</p>');
+      /* [STEP5-DELIVERY] Free delivery store par shipping policy ki pehli
+         paint bhi free wali hi ho, charges wali purani baat nahi. */
+      if (route.slug === 'shipping-policy' && isFreeDeliveryStoreServer(data)) {
+        out = setInnerById(out, 'policyPageBody', '<p>Orders aam taur par 3–5 working days mein deliver kiye jate hain. Delivery bilkul FREE hai — koi delivery charges nahi hain.</p><p>Har parcel dispatch se pehle quality-check kiya jata hai.</p>');
+      }
+      else if (raw) out = setInnerById(out, 'policyPageBody', '<p>' + escAttr(truncate(raw, 800)) + '</p>');
       else if (isContact) {
         const prof = s.profile || {};
         const bits = [cleanText(prof.phone), cleanText(prof.email), cleanText(prof.address)].filter(Boolean);
@@ -942,7 +978,15 @@ function injectFirstContent(html, data, url, route) {
       return out;
     }
     // spa: cart / checkout / custom page / funnel / search
-    if (slug === 'cart') return showOnlyPage(out, 'cartPage');
+    if (slug === 'cart') {
+      out = showOnlyPage(out, 'cartPage');
+      /* [STEP5-DELIVERY] Cart note pehli paint par bhi asal fee jaisa:
+         free store par free, paid store par charges total mein shamil. */
+      out = setInnerById(out, 'cpSummaryNote', isFreeDeliveryStoreServer(data)
+        ? 'FREE Delivery hai — delivery charges nahi hain.'
+        : 'Delivery charges upar total mein shamil hain.');
+      return out;
+    }
     if (slug === 'checkout') return showOnlyPage(out, 'checkoutPage');
     const custom = Array.isArray(s.customPages) ? s.customPages.find(function (p) { return p && String(p.slug || '').toLowerCase() === slug; }) : null;
     if (custom) {
@@ -1132,7 +1176,7 @@ export async function onRequest(context) {
     // Cache: host + path + store param key hai — doosri store ka meta
     // kabhi mix nahi hoga. Sirf kamyab injection cache hoti hai.
     const cacheKeyUrl = url.origin + url.pathname +
-      (url.searchParams.get("store") ? "?store=" + url.searchParams.get("store") : "") + (url.searchParams.get("store") ? "&" : "?") + "__v=step4v28";
+      (url.searchParams.get("store") ? "?store=" + url.searchParams.get("store") : "") + (url.searchParams.get("store") ? "&" : "?") + "__v=step5v29";
     const cache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
     if (cache && !legacy) {
       const hit = await cache.match(cacheKeyUrl);
