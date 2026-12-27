@@ -113,7 +113,7 @@ async function resolveStorefront(url, context) {
   const host = (url.hostname || "").toLowerCase();
   const keySlug = param || ((host && PLATFORM_HOSTS.indexOf(host) === -1) ? host : "shopnest");
   const cache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
-  const cacheKey = url.origin + "/__sn_storefront_cache__?store=" + encodeURIComponent(keySlug) + "&__v=optionA1";
+  const cacheKey = url.origin + "/__sn_storefront_cache__?store=" + encodeURIComponent(keySlug) + "&__v=step3v19";
   if (cache) {
     try {
       const hit = await cache.match(cacheKey);
@@ -602,8 +602,11 @@ function injectIdentity(html, data, url, route) {
       .map(function (c) { return cleanText(c.name); });
     const catNames = cats.length ? cats : Array.from(new Set((data.products || []).map(function (p) { return cleanText(p && p.cat); }).filter(Boolean)));
     if (catNames.length) {
-      const nav = '<button type="button" class="active" data-nav-cat="All">All</button>' +
-        catNames.map(function (c) { return '<button type="button" data-nav-cat="' + escAttr(c) + '">' + escAttr(c) + '</button>'; }).join('');
+      const activeSlug = (route && route.kind === 'category') ? route.slug : '';
+      const nav = '<button type="button"' + (activeSlug ? '' : ' class="active"') + ' data-nav-cat="All">All</button>' +
+        catNames.map(function (c) { return '<button type="button"' + (slugify(c) === activeSlug ? ' class="active"' : '') + ' data-nav-cat="' + escAttr(c) + '">' + escAttr(c) + '</button>'; }).join('') +
+        (Array.isArray(s.customPages) ? s.customPages.filter(function (p) { return p && p.slug && p.showInHeader; }).map(function (p) { return '<button type="button" data-custompage="' + escAttr(p.slug) + '">' + escAttr(cleanText(p.title)) + '</button>'; }).join('') : '') +
+        (blogPostsOf(data).length ? '<button type="button" data-blognav="1">Blog</button>' : '');
       out = setInnerById(out, 'catNav', nav);
       out = setInnerById(out, 'footerCats', catNames.map(function (c) {
         return '<a href="/category/' + slugify(c) + '">' + escAttr(c) + '</a>';
@@ -625,6 +628,145 @@ function injectIdentity(html, data, url, route) {
     });
     out = out.replace(/Loading products…/g, '');
     return out;
+  } catch (e) { return html; }
+}
+
+/* [OPTIONA-PHASE2] Har page ka pehla content server se: refresh par wohi
+   page direct khule, home ki jhalak na aaye. Client baad mein page zinda
+   kar deta hai. Fail-open har jagah. */
+function showOnlyPage(html, pageId) {
+  const pages = ['homeView','collectionPage','customPage','blogPage','blogPostPage','policyPage','funnelPage','productPage','cartPage','checkoutPage','successPage'];
+  let out = html;
+  pages.forEach(function (id) {
+    out = (id === pageId) ? removeAttrById(out, id, 'hidden') : addAttrById(out, id, 'hidden');
+  });
+  return out;
+}
+function fmtRs(n) { const v = Number(n) || 0; return 'Rs.' + v.toLocaleString('en-PK'); }
+function serverCard(p, url) {
+  const im = absoluteImage(p.img, url.origin);
+  return '<article class="card"><a href="/' + slugify(p.name) + '">' +
+    (im ? '<img src="' + escAttr(im) + '" alt="' + escAttr(cleanText(p.name)) + '" loading="lazy">' : '') +
+    '<h3>' + escAttr(cleanText(p.name)) + '</h3><p>' + escAttr(fmtRs(p.price)) + '</p></a></article>';
+}
+function injectFirstContent(html, data, url, route) {
+  try {
+    const s = (data && data.settings) || {};
+    const store = storeName(data);
+    let out = html;
+    const slug = url.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+    if (route.kind === 'home') {
+      out = showOnlyPage(out, 'homeView');
+      const prods = (Array.isArray(data.products) ? data.products : []).filter(function (p) { return p && p.active !== false; });
+      const cats = (Array.isArray(data.categories) ? data.categories : []).filter(function (c) { return c && c.visible !== false && cleanText(c.name); });
+      if (cats.length) out = setInnerById(out, 'catTiles', cats.slice(0, 8).map(function (c) {
+        const im = absoluteImage(c.image, url.origin);
+        return '<a class="cat-tile" href="/category/' + slugify(c.name) + '">' +
+          (im ? '<img src="' + escAttr(im) + '" alt="' + escAttr(cleanText(c.name)) + '" loading="lazy">' : '') +
+          '<span>' + escAttr(cleanText(c.name)) + '</span></a>';
+      }).join(''));
+      const best = prods.filter(function (p) { return p.featured; });
+      const bestList = (best.length ? best : prods).slice(0, 8);
+      if (bestList.length) out = setInnerById(out, 'bestGrid', bestList.map(function (p) { return serverCard(p, url); }).join(''));
+      if (prods.length) out = setInnerById(out, 'grid', prods.slice(0, 12).map(function (p) { return serverCard(p, url); }).join(''));
+      return out;
+    }
+    if (route.kind === 'product') {
+      const p = buildSlugMap(Array.isArray(data.products) ? data.products : [])[route.slug];
+      if (!p) {
+        const custom = Array.isArray(s.customPages) ? s.customPages.find(function (x) { return x && String(x.slug || '').toLowerCase() === route.slug; }) : null;
+        if (custom) {
+          out = showOnlyPage(out, 'customPage');
+          out = setInnerById(out, 'customPageTitle', escAttr(cleanText(custom.title)));
+          const body = truncate(cleanText(custom.body || custom.content), 800);
+          if (body) out = setInnerById(out, 'customPageBody', '<p>' + escAttr(body) + '</p>');
+          out = out.replace(/<title>[\s\S]*?<\/title>/i, '<title>' + escAttr(cleanText(custom.title) + ' | ' + store) + '</title>');
+          return out;
+        }
+      }
+      out = showOnlyPage(out, 'productPage');
+      if (p) {
+        out = setInnerById(out, 'pdpTitle', escAttr(cleanText(p.name)));
+        out = setInnerById(out, 'pdpCrumbName', escAttr(cleanText(p.name)));
+        if (cleanText(p.cat)) out = setInnerById(out, 'pdpCrumbCat', escAttr(cleanText(p.cat)));
+        const img = absoluteImage(p.img, url.origin);
+        if (img) { out = setAttrById(out, 'pdpImg', 'src', img); out = setAttrById(out, 'pdpImg', 'alt', cleanText(p.name)); }
+        out = setInnerById(out, 'pdpPrice', '<strong>' + escAttr(fmtRs(p.price)) + '</strong>' +
+          (Number(p.old) > Number(p.price) ? ' <s>' + escAttr(fmtRs(p.old)) + '</s>' : ''));
+        const desc = truncate(cleanText(p.desc), 400);
+        if (desc) out = setInnerById(out, 'pdpDesc', '<p>' + escAttr(desc) + '</p>');
+      }
+      return out;
+    }
+    if (route.kind === 'category') {
+      out = showOnlyPage(out, 'collectionPage');
+      const cats = Array.isArray(data.categories) ? data.categories : [];
+      let cat = cats.find(function (c) { return c && slugify(c.name) === route.slug; });
+      if (!cat) { const pr = (data.products || []).find(function (p) { return p && slugify(p.cat) === route.slug; }); if (pr) cat = { name: pr.cat }; }
+      if (cat) {
+        out = setInnerById(out, 'collTitle', escAttr(cleanText(cat.name)));
+        const img = absoluteImage(cat.image, url.origin);
+        if (img) { out = setAttrById(out, 'collImg', 'src', img); out = removeAttrById(out, 'collImg', 'hidden'); }
+        const names = (data.products || []).filter(function (p) { return p && slugify(p.cat) === route.slug; }).slice(0, 8);
+        if (names.length) out = setInnerById(out, 'collectionGrid', names.map(function (p) {
+          const im = absoluteImage(p.img, url.origin);
+          return '<article class="card"><a href="/' + slugify(p.name) + '">' +
+            (im ? '<img src="' + escAttr(im) + '" alt="' + escAttr(cleanText(p.name)) + '" loading="lazy">' : '') +
+            '<h3>' + escAttr(cleanText(p.name)) + '</h3><p>' + escAttr(fmtRs(p.price)) + '</p></a></article>';
+        }).join(''));
+      }
+      return out;
+    }
+    if (route.kind === 'blog') {
+      out = showOnlyPage(out, 'blogPage');
+      const posts = blogPostsOf(data).slice(0, 12);
+      if (posts.length) out = setInnerById(out, 'blogListGrid', posts.map(function (b) {
+        const im = absoluteImage(b.img, url.origin);
+        return '<article class="blog-card"><a href="/blog/' + b.slug + '">' +
+          (im ? '<img src="' + escAttr(im) + '" alt="' + escAttr(b.imgAlt || b.title) + '" loading="lazy">' : '') +
+          '<h3>' + escAttr(b.title) + '</h3>' +
+          (b.excerpt ? '<p>' + escAttr(truncate(b.excerpt, 160)) + '</p>' : '') + '</a></article>';
+      }).join(''));
+      return out;
+    }
+    if (route.kind === 'blogpost') {
+      out = showOnlyPage(out, 'blogPostPage');
+      const post = blogPostsOf(data).find(function (b) { return b.slug === route.slug; });
+      if (post) {
+        out = setInnerById(out, 'blogPostTitle', escAttr(post.title));
+        const im = absoluteImage(post.img, url.origin);
+        if (im) { out = setAttrById(out, 'blogPostImg', 'src', im); out = setAttrById(out, 'blogPostImg', 'alt', post.imgAlt || post.title); out = removeAttrById(out, 'blogPostImg', 'hidden'); }
+        const first = truncate(cleanText(post.excerpt || post.body), 600);
+        if (first) out = setInnerById(out, 'blogPostBody', '<p>' + escAttr(first) + '</p>');
+      }
+      return out;
+    }
+    if (route.kind === 'policy') {
+      const isContact = route.slug === 'contact-us';
+      out = showOnlyPage(out, 'policyPage');
+      out = setInnerById(out, 'policyPageTitle', escAttr(POLICY_TITLES[route.slug] || 'Policy'));
+      const pages = (s.policies && typeof s.policies === 'object') ? s.policies : {};
+      const raw = cleanText(pages[route.slug] || pages[route.slug.replace(/-/g, '_')] || '');
+      if (raw) out = setInnerById(out, 'policyPageBody', '<p>' + escAttr(truncate(raw, 800)) + '</p>');
+      else if (isContact) {
+        const prof = s.profile || {};
+        const bits = [cleanText(prof.phone), cleanText(prof.email), cleanText(prof.address)].filter(Boolean);
+        if (bits.length) out = setInnerById(out, 'policyPageBody', bits.map(function (b) { return '<p>' + escAttr(b) + '</p>'; }).join(''));
+      }
+      return out;
+    }
+    // spa: cart / checkout / custom page / funnel / search
+    if (slug === 'cart') return showOnlyPage(out, 'cartPage');
+    if (slug === 'checkout') return showOnlyPage(out, 'checkoutPage');
+    const custom = Array.isArray(s.customPages) ? s.customPages.find(function (p) { return p && String(p.slug || '').toLowerCase() === slug; }) : null;
+    if (custom) {
+      out = showOnlyPage(out, 'customPage');
+      out = setInnerById(out, 'customPageTitle', escAttr(cleanText(custom.title)));
+      const body = truncate(cleanText(custom.body || custom.content), 800);
+      if (body) out = setInnerById(out, 'customPageBody', '<p>' + escAttr(body) + '</p>');
+      return out;
+    }
+    return showOnlyPage(out, 'homeView');
   } catch (e) { return html; }
 }
 
@@ -651,7 +793,7 @@ export async function onRequest(context) {
     // Cache: host + path + store param key hai — doosri store ka meta
     // kabhi mix nahi hoga. Sirf kamyab injection cache hoti hai.
     const cacheKeyUrl = url.origin + url.pathname +
-      (url.searchParams.get("store") ? "?store=" + url.searchParams.get("store") : "") + (url.searchParams.get("store") ? "&" : "?") + "__v=optionA1";
+      (url.searchParams.get("store") ? "?store=" + url.searchParams.get("store") : "") + (url.searchParams.get("store") ? "&" : "?") + "__v=step3v19";
     const cache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
     if (cache) {
       const hit = await cache.match(cacheKeyUrl);
@@ -666,7 +808,7 @@ export async function onRequest(context) {
     const contentType = original.headers.get("content-type") || "";
     if (!original.ok || contentType.indexOf("text/html") === -1) return original;
     const html = await original.clone().text();
-    const serverTheme = resolveServerTheme(data);     const injected = injectHeroData(injectIdentity(injectTheme(meta ? injectMeta(html, meta, url) : html, serverTheme), data, url, route), data);
+    const serverTheme = resolveServerTheme(data);     const injected = injectHeroData(injectFirstContent(injectIdentity(injectTheme(meta ? injectMeta(html, meta, url) : html, serverTheme), data, url, route), data, url, route), data);
     if (!injected) return original; // fail-open
 
     const headers = new Headers(original.headers);
