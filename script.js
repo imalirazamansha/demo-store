@@ -2242,7 +2242,7 @@ function openProduct(id, push){
       if (_sl){
            if (_lc.stockShow && p.stock !== "out"){
         var _leftEl = $("#pdpStockLeft");
-              if (_leftEl) _leftEl.textContent = (p.options && typeof p.options.items_left === "number" && isFinite(p.options.items_left)) ? Math.max(1, Math.min(100, Math.floor(p.options.items_left))) : liveSeeded(p.id, 1, _lc.stockLimit, 202);
+              if (_leftEl) _leftEl.textContent = (p.options && typeof p.options.items_left === "number" && isFinite(p.options.items_left) && p.options.items_left > 0) ? Math.max(1, Math.min(100, Math.floor(p.options.items_left))) : 10; /* [STEP4-STOCK] stock na likha ho to display + limit dono 10. */
               _sl.hidden = false;
            } else {
                 _sl.hidden = true;
@@ -2482,16 +2482,83 @@ window.addEventListener("scroll", updatePdpSticky, { passive: true });
 
 $("#crumbHome").onclick = pdpBackToShop;
 $("#pdpCrumbCat").onclick = () => { const p = findP(pdpId); if (p) setFilter({ cat: p.cat, maxPrice: null }); };
-/* F-4: PDP qty 1–99 clamp (stepper buttons bhi usi hisaab se disable). */
+/* [STEP4-STOCK] Quantity rok: product par items_left likha ho to limit wahi,
+   na likha ho to limit 10. Display wala "Only X left" bhi yahi number hai
+   (client + server dono), taake dikhai dene wala stock aur rok takrayein nahi.
+   Rok har jagah hai: PDP plus, Add to Cart (cart mein pehle se mojood mila kar,
+   saaray variants mila kar), cart plus, Order Now, purani over-limit cart/checkout. */
+function stockLimitFor(p){
+  if (!p) return 10;
+  if (p.stock === "out") return 0;
+  var v = p.options && p.options.items_left;
+  return (typeof v === "number" && isFinite(v) && v > 0) ? Math.max(1, Math.min(100, Math.floor(v))) : 10;
+}
+function cartQtyForProduct(id, exceptKey){
+  return Object.entries(cart).reduce(function(a, en){
+    if (exceptKey !== undefined && en[0] === exceptKey) return a;
+    return parseCartKey(en[0]).id === Number(id) ? a + (Number(en[1]) || 0) : a;
+  }, 0);
+}
+function stockLimitMessage(p, limit){
+  toast("Sirf " + limit + " hi available hain \u2014 is se zyada order nahi ho sakta.");
+}
+function clampCartToStock(){
+  var seen = {}, changed = false;
+  Object.keys(cart).forEach(function(k){
+    var id = parseCartKey(k).id, p = findP(id);
+    if (!p) return;
+    var limit = stockLimitFor(p);
+    var allowed = Math.max(0, limit - (seen[id] || 0));
+    var q = Number(cart[k]) || 0;
+    if (q > allowed){
+      changed = true;
+      if (allowed <= 0) delete cart[k]; else cart[k] = allowed;
+      seen[id] = (seen[id] || 0) + allowed;
+      stockLimitMessage(p, limit);
+    } else seen[id] = (seen[id] || 0) + q;
+  });
+  if (changed) saveCart();
+  return changed;
+}
+function clampEntriesToStock(entries){
+  var seen = {}, out = [];
+  (entries || []).forEach(function(en){
+    var k = en[0], id = parseCartKey(k).id, p = findP(id);
+    var qty = Math.max(0, Math.floor(Number(en[1]) || 0));
+    if (p){
+      var limit = stockLimitFor(p);
+      var allowed = Math.max(0, limit - (seen[id] || 0));
+      if (qty > allowed){ qty = allowed; stockLimitMessage(p, limit); }
+      seen[id] = (seen[id] || 0) + qty;
+    }
+    if (qty > 0) out.push([k, qty]);
+  });
+  return out;
+}
+/* [/STEP4-STOCK] */
+/* F-4 + STEP4: PDP qty stock limit tak (cart mein pehle se mojood mila kar).
+   Plus limit par disable nahi hota — dabane par saaf message aata hai. */
+function pdpQtyCap(){
+  const p = pdpId !== null ? findP(pdpId) : null;
+  if (!p) return 10;
+  return Math.max(1, stockLimitFor(p) - cartQtyForProduct(p.id));
+}
 function syncPdpQty(){
-  pdpQty = Math.max(1, Math.min(99, Number(pdpQty) || 1));
+  pdpQty = Math.max(1, Math.min(pdpQtyCap(), Number(pdpQty) || 1));
   $("#pdpQty").textContent = pdpQty;
   const _mn = $("#pdpMinus"), _pl = $("#pdpPlus");
   if (_mn) _mn.disabled = pdpQty <= 1;
-  if (_pl) _pl.disabled = pdpQty >= 99;
+  if (_pl) _pl.disabled = false;
 }
 $("#pdpMinus").onclick = () => { pdpQty--; syncPdpQty(); };
-$("#pdpPlus").onclick = () => { pdpQty++; syncPdpQty(); };
+$("#pdpPlus").onclick = () => {
+  if (pdpQty >= pdpQtyCap()){
+    const p = pdpId !== null ? findP(pdpId) : null;
+    if (p) stockLimitMessage(p, stockLimitFor(p));
+    syncPdpQty(); return;
+  }
+  pdpQty++; syncPdpQty();
+};
 $("#pdpAdd").onclick = () => { if (pdpId !== null) addToCart(pdpId, pdpQty, pdpVariant); };
 $("#pdpOrder").onclick = () => { if (pdpId !== null) buyNow(pdpId, pdpQty, pdpVariant); };
 
@@ -2515,10 +2582,15 @@ function pruneCart(){
 }
 function cartSubtotal(){ return cartEntries().reduce((sum,[k,q]) => { const p = findP(parseCartKey(k).id); return p ? sum + Number(p.price) * q : sum; }, 0); }
 function addToCart(id, qty, variant){
-   const k = cartKey(id, variant); cart[k] = Math.min(99, (Number(cart[k]) || 0) + qty); /* F-4: qty cap 1–99 */
+  const p = findP(id); if (!p) return 0;
+  const limit = stockLimitFor(p);
+  const wanted = Math.max(0, Math.floor(Number(qty) || 0));
+  const actual = Math.min(wanted, Math.max(0, limit - cartQtyForProduct(id)));
+  if (actual <= 0){ stockLimitMessage(p, limit); return 0; }
+  const k = cartKey(id, variant); cart[k] = (Number(cart[k]) || 0) + actual;
   saveCart(); renderCart();
-  const p = findP(id); if (p) toast(`Added: ${p.name}`);
-   metaAddToCart(id, qty); /* V5 Phase 5: Meta AddToCart. */
+  if (actual < wanted) stockLimitMessage(p, limit); else toast(`Added: ${p.name}`);
+  metaAddToCart(id, actual); /* V5 Phase 5: Meta AddToCart (asal added qty). */
   /* V3.2 cart bump: icon ek dafa uchhalta hai, animationend par class hat
      jati hai taa ke agla add dobara bump kare. */
   const cb = document.getElementById("cartBtn");
@@ -2528,13 +2600,25 @@ function addToCart(id, qty, variant){
     cb.classList.add("bump");
     cb.addEventListener("animationend", function h(){ cb.classList.remove("bump"); cb.removeEventListener("animationend", h); });
   }
+  return actual;
 }
 function setQty(key, q){
-  if (q <= 0) delete cart[key]; else cart[key] = Math.min(99, q); /* F-4: qty cap 1–99 */
+  if (q <= 0){ delete cart[key]; saveCart(); renderCart(); return; }
+  const p = findP(parseCartKey(key).id);
+  if (p){
+    const limit = stockLimitFor(p);
+    const max = Math.max(0, limit - cartQtyForProduct(p.id, key));
+    if (q > max){
+      if (max <= 0) delete cart[key]; else cart[key] = max;
+      saveCart(); renderCart(); stockLimitMessage(p, limit); return;
+    }
+    cart[key] = q;
+  } else cart[key] = Math.min(99, q);
   saveCart(); renderCart();
 }
 function updateCartFloat(n){ var b=document.getElementById("cartFloat"); if(!b) return; if(n===undefined) n=cartCount(); var hide=["cartPage","checkoutPage","successPage"].some(function(id){ var el=document.getElementById(id); return el && !el.hidden; }); b.hidden = !(n>0) || hide; b.innerHTML = "Cart ("+n+") &bull; Checkout &rarr;"; b.onclick = function(){ openCartPage(); }; }
 function renderCart(){
+  clampCartToStock(); /* [STEP4-STOCK] purani cart limit se zyada ho to yahin ruk jaye. */
   const n = cartCount();
   $("#cartCount").textContent = n;
   updateCartFloat(n);
@@ -2548,7 +2632,7 @@ function renderCart(){
     return `<div class="cart-row">
       <img src="${imgSrc(p.img || "")}" alt="${esc(productAlt(p))}" loading="lazy" width="800" height="800">
       <div><h3>${esc(p.name)}</h3><p>${fmt(p.price)} each • ${delivText(p)}</p>${vt ? `<p class="cart-variant">${esc(vt)}</p>` : ""}
-        <div class="cart-controls"><button class="qty-btn" type="button" data-cdec="${esc(k)}">−</button><strong>${q}</strong><button class="qty-btn" type="button" data-cinc="${esc(k)}"${q >= 99 ? " disabled" : ""}>+</button><button class="remove-link" type="button" data-crem="${esc(k)}">Remove</button></div>
+        <div class="cart-controls"><button class="qty-btn" type="button" data-cdec="${esc(k)}">−</button><strong>${q}</strong><button class="qty-btn" type="button" data-cinc="${esc(k)}">+</button><button class="remove-link" type="button" data-crem="${esc(k)}">Remove</button></div>
       </div><strong class="line-total">${fmt(Number(p.price) * q)}</strong>
     </div>`;
   }).join("");
@@ -2670,10 +2754,15 @@ function snCoDraftKey(){ return "sn_co_draft_" + (STORE_SLUG || "default"); }
 function snCoSaveDraft(){ try { var f = document.getElementById("checkoutForm"); if (!f) return; var o = { ts: Date.now() }; ["name","phone","city","address","landmark"].forEach(function(k){ var el = f.elements[k]; if (el) o[k] = el.value || ""; }); o.cf = {}; Array.prototype.forEach.call(f.querySelectorAll("[name^='cf_']"), function(el){ o.cf[el.name] = el.value || ""; }); sessionStorage.setItem(snCoDraftKey(), JSON.stringify(o)); } catch(e){} }
 function snCoRestoreDraft(){ try { var raw = sessionStorage.getItem(snCoDraftKey()); if (!raw) return; var o = JSON.parse(raw); if (!o || !o.ts || Date.now() - o.ts > 86400000) return; var f = document.getElementById("checkoutForm"); if (!f) return; ["name","phone","city","address","landmark"].forEach(function(k){ var el = f.elements[k]; if (el && !el.value && o[k]) el.value = o[k]; }); if (o.cf) Object.keys(o.cf).forEach(function(k){ var el = f.elements[k]; if (el && !el.value && o.cf[k]) el.value = o.cf[k]; }); } catch(e){} }
 function snCoClearDraft(){ try { sessionStorage.removeItem(snCoDraftKey()); } catch(e){} }
-function showCheckoutPage(push){ if(typeof refreshCouponVisibility==="function") refreshCouponVisibility(); renderCheckoutFields(); snCoRestoreDraft(); renderCheckoutSummary(); if (push !== false){ __saveHomeScroll(); var _cs = { view: "checkout", source: (checkoutState && checkoutState.source) || "cart", pdp: null, entries: (checkoutState && checkoutState.entries) || [] }; if (_cs.source === "buynow" && checkoutState && checkoutState.entries && checkoutState.entries.length){ try { _cs.pdp = parseCartKey(checkoutState.entries[0][0]).id; } catch (e) {} } __pushViewState(_cs, snUrl("/checkout")); } showPage("checkoutPage"); if (push !== false) metaInitiateCheckout(); /* V5 Phase 5: Meta InitiateCheckout. */ }
+function showCheckoutPage(push){ if (checkoutState && checkoutState.entries && checkoutState.entries.length) checkoutState.entries = clampEntriesToStock(checkoutState.entries); if(typeof refreshCouponVisibility==="function") refreshCouponVisibility(); renderCheckoutFields(); snCoRestoreDraft(); renderCheckoutSummary(); if (push !== false){ __saveHomeScroll(); var _cs = { view: "checkout", source: (checkoutState && checkoutState.source) || "cart", pdp: null, entries: (checkoutState && checkoutState.entries) || [] }; if (_cs.source === "buynow" && checkoutState && checkoutState.entries && checkoutState.entries.length){ try { _cs.pdp = parseCartKey(checkoutState.entries[0][0]).id; } catch (e) {} } __pushViewState(_cs, snUrl("/checkout")); } showPage("checkoutPage"); if (push !== false) metaInitiateCheckout(); /* V5 Phase 5: Meta InitiateCheckout. */ }
 function buyNow(id, qty, variant){
-  if (!findP(id)) return;
-  checkoutState = { source: "buynow", entries: [[cartKey(id, variant), qty]] };
+  const p = findP(id); if (!p) return;
+  const limit = stockLimitFor(p);
+  if (limit <= 0){ toast("Ye product abhi out of stock hai."); return; }
+  const wanted = Math.max(1, Math.floor(Number(qty) || 1));
+  const actual = Math.min(wanted, limit);
+  if (actual < wanted) stockLimitMessage(p, limit);
+  checkoutState = { source: "buynow", entries: [[cartKey(id, variant), actual]] };
   showCheckoutPage();
 }
 $("#continueBtn").onclick = showHome;
@@ -3847,7 +3936,7 @@ function showCartPopup(p,qty){
   document.getElementById("cpOrderBtn").onclick=function(){ box.remove(); checkoutState={source:"cart",entries:cartEntries()}; showCheckoutPage(); };
 }
 var __origAddToCart = addToCart;
-addToCart = function(id,qty,variant){ __origAddToCart(id,qty,variant); var p=findP(id); if(p && !document.getElementById("productPage").hidden) showCartPopup(p,qty); };
+addToCart = function(id,qty,variant){ var added = __origAddToCart(id,qty,variant); var p=findP(id); if(added > 0 && p && !document.getElementById("productPage").hidden) showCartPopup(p,added); return added; };
 async function refreshCouponVisibility(){
   var box=document.getElementById("couponBox"); if(!box) return;
   try{ var r=await sb.rpc("has_active_coupon", STORE_ID?{p_store:STORE_ID}:{}); box.hidden = !(r && r.data===true); }
