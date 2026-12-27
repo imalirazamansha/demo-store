@@ -113,7 +113,7 @@ async function resolveStorefront(url, context) {
   const host = (url.hostname || "").toLowerCase();
   const keySlug = param || ((host && PLATFORM_HOSTS.indexOf(host) === -1) ? host : "shopnest");
   const cache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
-  const cacheKey = url.origin + "/__sn_storefront_cache__?store=" + encodeURIComponent(keySlug) + "&__v=step46v22";
+  const cacheKey = url.origin + "/__sn_storefront_cache__?store=" + encodeURIComponent(keySlug) + "&__v=step47v23";
   if (cache) {
     try {
       const hit = await cache.match(cacheKey);
@@ -632,11 +632,96 @@ function showOnlyPage(html, pageId) {
   return out;
 }
 function fmtRs(n) { const v = Number(n) || 0; return 'Rs.' + v.toLocaleString('en-PK'); }
-function serverCard(p, url) {
+/* [STEP47] Server card asal cardHTML jaisa: refresh par saada tasveer+naam+qeemat
+   wala kharab card kabhi na dikhe. Badge, rating, purani qeemat, FREE Delivery
+   aur Add to Cart / Order Now button sab server se. Client data aane par
+   renderInto wohi card dobara bana kar buttons bind kar deta hai. */
+function pctOf(p) {
+  const custom = Number(p && p.discount_pct);
+  if (Number.isFinite(custom) && custom > 0) return Math.min(90, Math.round(custom));
+  return (p && Number(p.old) > Number(p.price)) ? Math.round((1 - Number(p.price) / Number(p.old)) * 100) : 0;
+}
+function starsOf(r) {
+  const f = Math.max(0, Math.min(5, Math.round(Number(r) || 0)));
+  return '★'.repeat(f) + '☆'.repeat(5 - f);
+}
+function slugOfProduct(p, slugMap) {
+  if (slugMap) { for (const k in slugMap) { if (slugMap[k] === p) return k; } }
+  return slugify(p && p.name) || ('product-' + (p && p.id));
+}
+function serverCard(p, url, slugMap) {
   const im = absoluteImage(p.img, url.origin);
-  return '<article class="card"><a href="/' + slugify(p.name) + '">' +
-    (im ? '<img src="' + escAttr(im) + '" alt="' + escAttr(cleanText(p.name)) + '" loading="lazy">' : '') +
-    '<h3>' + escAttr(cleanText(p.name)) + '</h3><p>' + escAttr(fmtRs(p.price)) + '</p></a></article>';
+  const slug = slugOfProduct(p, slugMap);
+  const off = pctOf(p);
+  const out = p.stock === 'out';
+  const badge = off > 0 ? '<span class="discount-badge">-' + off + '%</span>' : '';
+  const oosBadge = out ? '<span class="oos-badge">OUT OF STOCK</span>' : '';
+  const actions = out
+    ? '<button class="mini-btn oos" type="button" disabled>OUT OF STOCK</button>'
+    : '<button class="mini-btn add" type="button" data-add="' + escAttr(p.id) + '">Add to Cart</button><button class="mini-btn order" type="button" data-order="' + escAttr(p.id) + '">Order Now</button>';
+  const rating = Number(p.rating) || 0;
+  const reviews = Number(p.reviews) || 0;
+  const fee = Math.max(0, Number(p.delivery_fee) || 0);
+  const deliv = fee === 0
+    ? '<svg class="ic ic-inline" aria-hidden="true"><use href="#i-truck"/></svg> FREE Delivery'
+    : '<svg class="ic ic-inline" aria-hidden="true"><use href="#i-truck"/></svg> Delivery: ' + escAttr(fmtRs(fee));
+  return '<article class="card reveal' + (out ? ' is-oos' : '') + '" data-card="' + escAttr(p.id) + '">' +
+    '<a class="card-imgwrap" href="/' + slug + '" data-view="' + escAttr(p.id) + '">' +
+    (im ? '<img src="' + escAttr(im) + '" alt="' + escAttr(cleanText(p.name)) + '" loading="lazy" width="800" height="800">' : '') +
+    badge + oosBadge + (out ? '' : '<button type="button" class="lux-plus" data-add="' + escAttr(p.id) + '" aria-label="Add to cart">+</button>') + '</a>' +
+    '<div class="card-body">' +
+    '<p class="card-fabric' + (p.fabric ? ' has-fabric' : '') + '">' + escAttr(cleanText(p.fabric)) + '</p>' +
+    '<a class="card-title" href="/' + slug + '" data-view="' + escAttr(p.id) + '">' + escAttr(cleanText(p.name)) + '</a>' +
+    '<p class="stars">' + starsOf(rating) + ' <small>' + rating.toFixed(1) + ' (' + reviews + ')</small></p>' +
+    '<div class="price"><strong>' + escAttr(fmtRs(p.price)) + '</strong>' +
+    (Number(p.old) > Number(p.price) ? '<del>' + escAttr(fmtRs(p.old)) + '</del>' : '') +
+    (off > 0 ? '<span class="sale-off-badge">-' + off + '%</span>' : '') + '</div>' +
+    '<p class="deliv' + (fee ? ' paid' : '') + '">' + deliv + '</p>' +
+    '<div class="card-actions">' + actions + '</div>' +
+    '</div></article>';
+}
+/* [STEP47] Client liveCfg/liveSeeded ki exact copy: server par wohi live
+   numbers jo client baad mein lagata hai, 0 kabhi na dikhe. */
+function liveCfgServer(settings) {
+  const s = settings || {};
+  function num(v, def, lo, hi) { const n = (typeof v === 'number' && isFinite(v)) ? Math.floor(v) : def; return Math.max(lo, Math.min(hi, n)); }
+  function bool(v, def) { return (typeof v === 'boolean') ? v : def; }
+  let sMin = num(s.live_sold_min, 8, 0, 10000);
+  let sMax = num(s.live_sold_max, 45, 0, 10000); if (sMax < sMin) sMax = sMin;
+  let vMin = num(s.live_view_min, 3, 0, 1000);
+  let vMax = num(s.live_view_max, 25, 0, 1000); if (vMax < vMin) vMax = vMin;
+  return { show: bool(s.live_show, true), soldMin: sMin, soldMax: sMax, viewMin: vMin, viewMax: vMax,
+    stockShow: bool(s.live_stock_show, true), stockLimit: num(s.live_stock_limit, 5, 1, 100) };
+}
+function liveSeededServer(id, min, max, salt) {
+  if (max <= min) return min;
+  const n = Math.abs(Math.floor(Number(id) || 0)) + (salt || 0);
+  const h = (n * 2654435761) % 4294967296;
+  return min + (h % (max - min + 1));
+}
+function pktDateText(days) {
+  try {
+    const d = new Date(Date.now() + days * 86400000);
+    return new Intl.DateTimeFormat('en-PK', { timeZone: 'Asia/Karachi', weekday: 'short', day: 'numeric', month: 'short' }).format(d);
+  } catch (e) { return ''; }
+}
+function megaTimerText(settings) {
+  try {
+    const raw = settings && settings.mega_sale_end;
+    let end = raw ? new Date(raw) : null;
+    if (!end || !isFinite(end.getTime())) {
+      // Aaj raat 23:59:59 PKT = 18:59:59 UTC (client rolling wala hi hisaab).
+      end = new Date(); end.setUTCHours(18, 59, 59, 999);
+      if (end.getTime() <= Date.now()) end.setUTCDate(end.getUTCDate() + 1);
+    }
+    let ms = end.getTime() - Date.now();
+    if (ms <= 0) return null;
+    const sec = Math.floor(ms / 1000);
+    const hh = String(Math.floor(sec / 3600)).padStart(2, '0');
+    const mm = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+    const ss = String(sec % 60).padStart(2, '0');
+    return hh + ':' + mm + ':' + ss;
+  } catch (e) { return null; }
 }
 function injectFirstContent(html, data, url, route) {
   try {
@@ -656,8 +741,9 @@ function injectFirstContent(html, data, url, route) {
       }).join(''));
       const best = prods.filter(function (p) { return p.featured; });
       const bestList = (best.length ? best : prods).slice(0, 8);
-      if (bestList.length) out = setInnerById(out, 'bestGrid', bestList.map(function (p) { return serverCard(p, url); }).join(''));
-      if (prods.length) out = setInnerById(out, 'grid', prods.slice(0, 12).map(function (p) { return serverCard(p, url); }).join(''));
+      const slugMapHome = buildSlugMap(data.products);
+      if (bestList.length) out = setInnerById(out, 'bestGrid', bestList.map(function (p) { return serverCard(p, url, slugMapHome); }).join(''));
+      if (prods.length) out = setInnerById(out, 'grid', prods.slice(0, 12).map(function (p) { return serverCard(p, url, slugMapHome); }).join(''));
       return out;
     }
     if (route.kind === 'product') {
@@ -680,10 +766,76 @@ function injectFirstContent(html, data, url, route) {
         if (cleanText(p.cat)) out = setInnerById(out, 'pdpCrumbCat', escAttr(cleanText(p.cat)));
         const img = absoluteImage(p.img, url.origin);
         if (img) { out = setAttrById(out, 'pdpImg', 'src', img); out = setAttrById(out, 'pdpImg', 'alt', cleanText(p.name)); }
+        /* [STEP47] Product page ki saari asal cheezein server se: rating,
+           badges, stock, live numbers, mega sale, delivery date. Refresh
+           par saada page (live 0, cheezein ghayab) kabhi na dikhe. Client
+           openProduct baad mein wohi values dobara laga kar buttons zinda
+           karta hai (script.js guard fix). */
+        const pct = pctOf(p);
+        const saveAmt = Number(p.old) > Number(p.price) ? Number(p.old) - Number(p.price) : 0;
+        let pill = '';
+        if (saveAmt) pill = '<span class="save-pill">Save ' + escAttr(fmtRs(saveAmt)) + (pct ? ' (-' + pct + '%)' : '') + '</span>';
+        else if (pct) pill = '<span class="save-pill">-' + pct + '% OFF</span>';
+        const isOut = p.stock === 'out';
         out = setInnerById(out, 'pdpPrice', '<strong>' + escAttr(fmtRs(p.price)) + '</strong>' +
-          (Number(p.old) > Number(p.price) ? ' <s>' + escAttr(fmtRs(p.old)) + '</s>' : ''));
-        const desc = truncate(cleanText(p.desc), 400);
-        if (desc) out = setInnerById(out, 'pdpDesc', '<p>' + escAttr(desc) + '</p>');
+          (saveAmt ? '<del>' + escAttr(fmtRs(p.old)) + '</del>' : '') + pill +
+          (isOut ? '<span class="save-pill oos-pill">OUT OF STOCK</span>' : ''));
+        const rating = Number(p.rating) || 0;
+        const reviews = Number(p.reviews) || 0;
+        const fee = Math.max(0, Number(p.delivery_fee) || 0);
+        out = setInnerById(out, 'pdpRating', starsOf(rating) + ' <small>' + rating.toFixed(1) + ' (' + reviews + '+ Reviews)</small>' +
+          (fee === 0 ? ' <span class="pdp-free-del">🚚 FREE Delivery</span>' : ''));
+        out = p.featured ? removeAttrById(out, 'pdpBadgeBest', 'hidden') : addAttrById(out, 'pdpBadgeBest', 'hidden');
+        if (pct > 0) { out = setInnerById(out, 'pdpBadgeOff', '-' + pct + '%'); out = removeAttrById(out, 'pdpBadgeOff', 'hidden'); }
+        else out = addAttrById(out, 'pdpBadgeOff', 'hidden');
+        out = setInnerById(out, 'pdpStock', '<span class="stock-dot"></span> ' + (isOut ? 'Out of Stock' : 'In Stock'));
+        const lc = liveCfgServer(s);
+        if (!lc.show) {
+          out = addAttrById(out, 'pdpLiveLine', 'hidden');
+          out = addAttrById(out, 'pdpStockLine', 'hidden');
+        } else {
+          out = removeAttrById(out, 'pdpLiveLine', 'hidden');
+          out = setInnerById(out, 'pdpSold', String(liveSeededServer(p.id, lc.soldMin, lc.soldMax, 0)));
+          out = setInnerById(out, 'pdpVisiting', String(liveSeededServer(p.id, lc.viewMin, lc.viewMax, 101)));
+          if (lc.stockShow && !isOut) {
+            const left = (p.options && typeof p.options.items_left === 'number' && isFinite(p.options.items_left))
+              ? Math.max(1, Math.min(100, Math.floor(p.options.items_left)))
+              : liveSeededServer(p.id, 1, lc.stockLimit, 202);
+            out = setInnerById(out, 'pdpStockLeft', String(left));
+            out = removeAttrById(out, 'pdpStockLine', 'hidden');
+          } else out = addAttrById(out, 'pdpStockLine', 'hidden');
+        }
+        const megaText = megaTimerText(s);
+        if (megaText) {
+          out = removeAttrById(out, 'pdpMegaBar', 'hidden');
+          out = setInnerById(out, 'pdpMegaTimer', megaText);
+          if (pct > 0) {
+            out = setInnerById(out, 'pdpMegaOffPct', pct + '% OFF');
+            if (saveAmt > 0) { out = setInnerById(out, 'pdpMegaOffSave', 'Save ' + escAttr(fmtRs(saveAmt))); out = removeAttrById(out, 'pdpMegaOffSave', 'hidden'); }
+            else out = addAttrById(out, 'pdpMegaOffSave', 'hidden');
+            out = removeAttrById(out, 'pdpMegaOff', 'hidden');
+          } else out = addAttrById(out, 'pdpMegaOff', 'hidden');
+        }
+        out = setInnerById(out, 'pdpEtaText', 'Get it by ' + pktDateText(3) + ' – ' + pktDateText(5));
+        out = setInnerById(out, 'pdpD1', pktDateText(0));
+        out = setInnerById(out, 'pdpD2', pktDateText(1));
+        out = setInnerById(out, 'pdpD3', pktDateText(3) + ' – ' + pktDateText(5));
+        out = setInnerById(out, 'pdpStickyPrice', escAttr(fmtRs(p.price)));
+        out = setInnerById(out, 'pdpStickyName', escAttr(cleanText(p.name)));
+        if (isOut) {
+          out = addAttrById(out, 'pdpAdd', 'disabled'); out = setInnerById(out, 'pdpAdd', 'OUT OF STOCK');
+          out = addAttrById(out, 'pdpOrder', 'disabled'); out = setInnerById(out, 'pdpOrder', 'OUT OF STOCK');
+          out = addAttrById(out, 'pdpStickyAdd', 'disabled');
+          out = addAttrById(out, 'pdpStickyOrder', 'disabled');
+        }
+        const descRaw = String(p.desc || '').trim();
+        const descParas = descRaw
+          ? descRaw.split(/\n\s*\n/).map(function (b) { return '<p>' + escAttr(cleanText(b)) + '</p>'; }).join('')
+          : '<p>Quality checked product — dispatch se pehle test kiya jata hai.</p>';
+        out = setInnerById(out, 'pdpDesc', descParas +
+          '<p style="margin-top:12px">' + escAttr(cleanText(p.name)) + ' online Pakistan mein ' + escAttr(store) +
+          ' par sirf ' + escAttr(fmtRs(p.price)) + ' mein | Cash on Delivery available hai, payment parcel milne par karein. ' +
+          (cleanText(p.cat) ? escAttr(cleanText(p.cat)) + ' category ka ye product quality checked hai aur poore Pakistan mein delivery hoti hai.' : 'Quality checked product, poore Pakistan mein delivery.') + '</p>');
       }
       return out;
     }
@@ -696,13 +848,21 @@ function injectFirstContent(html, data, url, route) {
         out = setInnerById(out, 'collTitle', escAttr(cleanText(cat.name)));
         const img = absoluteImage(cat.image, url.origin);
         if (img) { out = setAttrById(out, 'collImg', 'src', img); out = removeAttrById(out, 'collImg', 'hidden'); }
-        const names = (data.products || []).filter(function (p) { return p && slugify(p.cat) === route.slug; }).slice(0, 8);
-        if (names.length) out = setInnerById(out, 'collectionGrid', names.map(function (p) {
-          const im = absoluteImage(p.img, url.origin);
-          return '<article class="card"><a href="/' + slugify(p.name) + '">' +
-            (im ? '<img src="' + escAttr(im) + '" alt="' + escAttr(cleanText(p.name)) + '" loading="lazy">' : '') +
-            '<h3>' + escAttr(cleanText(p.name)) + '</h3><p>' + escAttr(fmtRs(p.price)) + '</p></a></article>';
-        }).join(''));
+        /* [STEP47] Category card asal cardHTML jaisa server se + collSub
+           wohi line jo client renderCollection lagata hai. */
+        const pool = (data.products || []).filter(function (p) { return p && p.active !== false && slugify(p.cat) === route.slug; });
+        const collRows = Array.isArray(s.collectionPages) ? s.collectionPages : [];
+        const collRow = collRows.find(function (x) { return x && String(x.cat || '').trim().toLowerCase() === cleanText(cat.name).toLowerCase(); });
+        const collTitle = collRow && String(collRow.title || '').trim() ? String(collRow.title).trim() : cleanText(cat.name);
+        if (collTitle !== cleanText(cat.name)) out = setInnerById(out, 'collTitle', escAttr(collTitle));
+        const collSub = collRow && String(collRow.subtitle || '').trim() ? String(collRow.subtitle).trim()
+          : collTitle + ' online Pakistan mein | ' + pool.length + (pool.length === 1 ? ' product' : ' products') +
+            ', sab Cash on Delivery ke saath. Quality checked products, ghar baithe order karein, payment parcel milne par.';
+        out = setInnerById(out, 'collSub', escAttr(collSub));
+        if (pool.length) {
+          const slugMapCat = buildSlugMap(data.products);
+          out = setInnerById(out, 'collectionGrid', pool.slice(0, 24).map(function (p) { return serverCard(p, url, slugMapCat); }).join(''));
+        }
       }
       return out;
     }
@@ -782,7 +942,7 @@ export async function onRequest(context) {
     // Cache: host + path + store param key hai — doosri store ka meta
     // kabhi mix nahi hoga. Sirf kamyab injection cache hoti hai.
     const cacheKeyUrl = url.origin + url.pathname +
-      (url.searchParams.get("store") ? "?store=" + url.searchParams.get("store") : "") + (url.searchParams.get("store") ? "&" : "?") + "__v=step46v22";
+      (url.searchParams.get("store") ? "?store=" + url.searchParams.get("store") : "") + (url.searchParams.get("store") ? "&" : "?") + "__v=step47v23";
     const cache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
     if (cache) {
       const hit = await cache.match(cacheKeyUrl);
