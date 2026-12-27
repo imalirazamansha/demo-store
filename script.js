@@ -2256,14 +2256,22 @@ function openProduct(id, push){
     stockEl.className = "pdp-stock " + (isOut ? "out" : "in");
     stockEl.innerHTML = `<span class="stock-dot"></span> ${isOut ? "Out of Stock" : "In Stock"}`;
   }
-  /* Share row: is store ke link ke saath share (SPA hai — store slug wala base link). */
-  const shareUrl = location.origin + location.pathname + "?store=" + encodeURIComponent(STORE_SLUG);
+  /* [STEP3-SHARE] Share link hamesha IS product ka canonical link:
+     origin + base + /<product-slug>. Pehle location.pathname liya jata
+     tha — category se product khola ho to pathname category wala rehta
+     tha, share par category link + ?store=shopnest jata tha. Ab product
+     slug se banta hai, mojooda page jo bhi ho. ?store= sirf tab jab
+     platform host (staging/localhost) par default se alag store ho —
+     wahan baghair param ke ghalat store khulega; custom domain
+     (tapkart.store) par saaf link, koi param nahi. */
+  const shareNeedsStore = PLATFORM_HOSTS.includes((location.hostname || "").toLowerCase()) && STORE_SLUG && STORE_SLUG !== "shopnest";
+  const shareUrl = location.origin + SN_BASE + "/" + productSlug(p) + (shareNeedsStore ? "?store=" + encodeURIComponent(STORE_SLUG) : "");
   const shareText = `${p.name} — ${fmt(p.price)} | ${SETTINGS.store_name}`;
   const waShare = $("#shareWa"); if (waShare) waShare.href = "https://wa.me/?text=" + encodeURIComponent(shareText + " " + shareUrl);
   const fbShare = $("#shareFb"); if (fbShare) fbShare.href = "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(shareUrl);
   const copyBtn = $("#shareCopy");
   if (copyBtn) copyBtn.onclick = async () => {
-    try { await navigator.clipboard.writeText(shareUrl); toast("Store link copy ho gaya"); }
+    try { await navigator.clipboard.writeText(shareUrl); toast("Product link copy ho gaya"); }
     catch (e) { toast(shareUrl); }
   };
   /* product_fields: values sirf product.custom?.[id] se — na hon to khamoshi se skip. */
