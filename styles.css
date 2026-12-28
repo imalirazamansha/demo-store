@@ -1353,3 +1353,43 @@ body #homeView #categoriesSection,body #homeView #budgetSection{padding-top:20px
 .hero-slide.is-image-only picture{aspect-ratio:3/1}
 .hero-slide.is-image-only .hero-banner-img{aspect-ratio:3/1}
 @media(max-width:760px){#heroTrack:empty{min-height:56.25vw}.hero-slide.is-image-only picture{aspect-ratio:16/9}.hero-slide.is-image-only .hero-banner-img{aspect-ratio:16/9}}
+
+/* [WASLIDE] Order-success WhatsApp slide-confirm — unique prefix, sirf success box */
+.waslide-box{position:relative;text-align:center}
+.waslide-box[hidden]{display:none}
+.waslide-steps{display:flex;justify-content:space-between;font-size:12px;font-weight:900;color:#64748b;letter-spacing:.02em}
+.waslide-pending{color:#ff6a00}
+.waslide-bar{height:10px;background:#e2e8f0;border-radius:99px;margin:10px 0 16px;overflow:hidden}
+.waslide-bar-fill{width:82%;height:100%;background:linear-gradient(90deg,#16a34a,#ff6a00);border-radius:99px;transition:width .4s}
+.waslide-title{color:#0b1f3a;font-size:clamp(24px,6vw,29px);line-height:1.12;margin:4px 0 6px;font-weight:900}
+.waslide-copy{font-weight:800;color:#243447!important;line-height:1.4;margin:0}
+.waslide-scene{position:relative;height:138px;margin:16px 4px 6px;background:linear-gradient(#eef7f2,#fff);border-radius:18px;overflow:hidden}
+.waslide-road{position:absolute;left:16px;right:16px;bottom:25px;height:5px;background:#cbd5e1;border-radius:99px}
+.waslide-road::after{content:"";position:absolute;left:8px;right:8px;top:0;border-top:3px dashed #94a3b8;opacity:.55}
+.waslide-truck{position:absolute;right:10px;bottom:20px;width:150px;height:96px;z-index:1;transition:transform 1.15s cubic-bezier(.35,.65,.3,1);will-change:transform}
+.waslide-truck svg{width:150px;height:96px;display:block}
+.waslide-done .waslide-truck{transform:translateX(280px)}
+.waslide-parcel{position:absolute;left:20px;bottom:36px;width:62px;height:62px;z-index:3;transition:opacity .18s;will-change:transform,opacity}
+.waslide-parcel svg{width:62px;height:62px;display:block}
+.waslide-confetti{position:absolute;width:8px;height:14px;top:16px;opacity:0;z-index:5}
+.waslide-c1{left:18%;background:#ff6a00}.waslide-c2{left:38%;background:#22c55e}.waslide-c3{left:58%;background:#0b1f3a}.waslide-c4{left:78%;background:#facc15}
+.waslide-done .waslide-confetti{animation:waslideConfetti 1.2s ease forwards}
+.waslide-done .waslide-c2{animation-delay:.08s}.waslide-done .waslide-c3{animation-delay:.16s}.waslide-done .waslide-c4{animation-delay:.04s}
+@keyframes waslideConfetti{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(130px) rotate(540deg);opacity:0}}
+.waslide-order{background:#0b1f3a;color:#fff;border-radius:14px;padding:12px;margin:12px 0;font-weight:800}
+.waslide-track{position:relative}
+.waslide-range{-webkit-appearance:none;appearance:none;width:100%;height:64px;border-radius:999px;background:linear-gradient(90deg,#22c55e var(--waslide-fill,0%),#dcfce7 var(--waslide-fill,0%));outline:none;margin:0;touch-action:pan-y}
+.waslide-range::-webkit-slider-thumb{-webkit-appearance:none;width:58px;height:58px;border-radius:50%;background:#16a34a;border:4px solid #fff;box-shadow:0 6px 18px rgba(22,163,74,.4);cursor:pointer}
+.waslide-range::-moz-range-thumb{width:54px;height:54px;border-radius:50%;background:#16a34a;border:4px solid #fff;box-shadow:0 6px 18px rgba(22,163,74,.4);cursor:pointer}
+.waslide-label{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-weight:900;color:#14532d;padding-left:64px;font-size:15px}
+.waslide-hint{position:absolute;left:8px;top:50%;transform:translateY(-50%);pointer-events:none;z-index:2;animation:waslideNudge 1.7s ease-in-out infinite}
+.waslide-hint span{width:48px;height:48px;border-radius:50%;background:#16a34a;display:grid;place-items:center;animation:waslideGlow 1.7s infinite}
+.waslide-hint svg{width:29px;height:29px}
+.waslide-touched .waslide-hint,.waslide-touched .waslide-hint span{animation:none}
+@keyframes waslideNudge{0%,55%,100%{transform:translate(0,-50%) scale(1)}18%{transform:translate(16px,-50%) scale(1.12)}34%{transform:translate(3px,-50%) scale(1.04)}}
+@keyframes waslideGlow{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.45)}50%{box-shadow:0 0 0 12px rgba(34,197,94,0)}}
+.waslide-status{font-size:13px;margin-top:10px}
+.waslide-tap{display:inline-block;margin-top:6px;font-size:13px;font-weight:700;color:#15803d;text-decoration:underline}
+.waslide-tap[hidden]{display:none}
+.success-box .waslide-continue{margin-top:14px;padding:8px 14px;font-size:13px;min-height:0;background:transparent;color:#64748b;box-shadow:none;text-decoration:underline}
+@media (prefers-reduced-motion:reduce){.waslide-hint,.waslide-hint span,.waslide-done .waslide-confetti{animation:none}.waslide-truck{transition:none}}

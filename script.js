@@ -1975,6 +1975,69 @@ function waDefaultOrderMsg(){
 function waDigits(){
   return String(SETTINGS.whatsapp_number || (SETTINGS.profile && SETTINGS.profile.phone) || (STORE && STORE.phone) || "").replace(/[^0-9]/g, "");
 }
+/* [WASLIDE] Order-success WhatsApp slide-confirm. Sirf tab chalta hai jab
+   WA number ho aur admin toggle on ho; warna purana success page bilkul
+   waisa hi rehta hai. Slide complete -> parcel truck cargo mein exact,
+   short pause, truck rawana + confetti, phir wohi purana wa.me link
+   (admin template/default message, order id/total/items same). */
+function waSlideInit(waUrl, orderLabel){
+  var box = document.getElementById("waSlideBox");
+  var range = document.getElementById("waSlideRange");
+  var tap = document.getElementById("successWaBtn");
+  if (!box || !range || !tap) return false;
+  var scene = document.getElementById("waSlideScene");
+  var parcel = document.getElementById("waSlideParcel");
+  var label = document.getElementById("waSlideLabel");
+  var status = document.getElementById("waSlideStatus");
+  var bar = document.getElementById("waSlideBarFill");
+  var order = document.getElementById("waSlideOrder");
+  var done = false;
+  tap.href = waUrl; tap.hidden = false;
+  if (order) order.textContent = orderLabel;
+  ["successIcon","successTitle","successOrderId","successText","successCallText"].forEach(function(id){
+    var el = document.getElementById(id); if (el) el.hidden = true;
+  });
+  var cont = document.getElementById("continueBtn");
+  if (cont) cont.classList.add("waslide-continue");
+  box.hidden = false;
+  function paint(){
+    var v = Number(range.value) || 0;
+    range.style.setProperty("--waslide-fill", v + "%");
+    if (label) label.style.opacity = (v > 55 && !done) ? "0" : "1";
+    var t = Math.min(v, 96) / 96;
+    var targetX = Math.max(120, (scene ? scene.clientWidth : 320) - 178);
+    var lift = Math.sin(t * Math.PI) * 18;
+    if (parcel) parcel.style.transform = "translate(" + (t * targetX) + "px," + (-lift - 4 * t) + "px) scale(" + (1 - t * 0.34) + ") rotate(" + (t * 5) + "deg)";
+  }
+  range.value = 0; box.classList.remove("waslide-done","waslide-touched");
+  if (parcel) parcel.style.opacity = "1";
+  if (bar) bar.style.width = "82%";
+  if (label){ label.textContent = "WHATSAPP BUTTON SLIDE KAREIN \u2192"; label.style.color = ""; }
+  if (status) status.textContent = "WhatsApp icon aage peeche ho raha hai, usay slide karein";
+  paint();
+  range.onpointerdown = function(){ box.classList.add("waslide-touched"); };
+  range.oninput = function(){
+    box.classList.add("waslide-touched"); paint();
+    if (Number(range.value) >= 96 && !done){
+      done = true; range.value = 100; paint();
+      if (label){ label.textContent = "PARCEL TRUCK MEIN RAKH DIYA \u2713"; label.style.opacity = "1"; label.style.color = "#fff"; }
+      if (status) status.textContent = "Parcel truck mein rakh diya gaya hai.";
+      setTimeout(function(){ if (parcel) parcel.style.opacity = "0"; }, 260);
+      setTimeout(function(){
+        box.classList.add("waslide-done");
+        if (bar) bar.style.width = "100%";
+        if (label) label.textContent = "CONFIRM HO GAYA \u2713";
+        if (status) status.textContent = "Zabardast! WhatsApp khul raha hai, sirf Send dabana hai.";
+      }, 620);
+      setTimeout(function(){
+        var win = window.open(waUrl, "_blank");
+        if (!win) window.location.href = waUrl;
+      }, 1500);
+    }
+  };
+  range.onchange = function(){ if (Number(range.value) < 96 && !done){ range.value = 0; paint(); } };
+  return true;
+}
 function wtSanitize(raw){
   const patterns = { ga4Id: /^G-[A-Z0-9]{4,20}/, tiktokPixelId: /^[A-Za-z0-9]{10,30}/, gtmId: /^GTM-[A-Z0-9]{4,12}/, clarityId: /^[a-z0-9]{6,20}/, gscVerification: /^[A-Za-z0-9_-]{10,100}/ };
   const out = { ga4Id: "", tiktokPixelId: "", gtmId: "", clarityId: "", gscVerification: "" };
@@ -3116,8 +3179,11 @@ $("#checkoutForm").onsubmit = async e => {
       var _tpl = String((SETTINGS.waMessages || {}).orderConfirm || "").trim() || waDefaultOrderMsg();
       var _items = serverLines.map(function(l){ return (l.name || "Item") + " x" + (l.qty || 1); }).join(", ");
       var _msg = waRenderTemplate(_tpl, { store: SETTINGS.store_name || "", order_id: serverOrder.order_id, name: String(f.get("name") || "").trim(), total: fmt(serverTotal), items: _items });
-      _waBtn.href = "https://wa.me/" + _waDigits + "?text=" + encodeURIComponent(_msg);
-      _waBtn.hidden = false;
+      var _waUrl = "https://wa.me/" + _waDigits + "?text=" + encodeURIComponent(_msg);
+      /* [WASLIDE] slide design; koi ghalti ho to purana button fallback */
+      var _slideOk = false;
+      try { _slideOk = waSlideInit(_waUrl, "Order #" + serverOrder.order_id + " \u2022 Total (COD): " + fmt(serverTotal)); } catch (e3) { _slideOk = false; }
+      if (!_slideOk){ _waBtn.href = _waUrl; _waBtn.hidden = false; }
     } else if (_waBtn){ _waBtn.hidden = true; }
   } catch (e2) {}
   acMarkRecovered(String(f.get("phone") || ""), serverOrder.order_id); /* [ABANDONED-CART] */
