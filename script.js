@@ -2978,6 +2978,13 @@ async function createOrderAttempt(rpcBody, rpcLines){
   return { error, serverOrder, idemDuplicate };
 }
 
+/* [PHONE11] (2026-12-28) Checkout mobile number kam az kam 11 digits lazmi:
+   kam digits wala number poora nahi hota, order RPC se pehle hi ruk jata hai
+   aur customer ko saaf message milta hai. Dash/space/+ ginay nahi jate, sirf
+   digits ginte hain — 0300-1234567 (11 digits) aur +92 300 1234567 (12 digits)
+   dono chalte hain. Letters hon to bhi rukta hai (server bhi yahi maanta hai). */
+function snPhoneDigitCount(v){ return String(v || "").replace(/[^0-9]/g, "").length; }
+function snPhoneOk(v){ var s = String(v || "").trim(); return /^[0-9+\- ]+$/.test(s) && snPhoneDigitCount(s) >= 11; }
 $("#checkoutForm").onsubmit = async e => {
   e.preventDefault();
   if (!checkoutState || !checkoutState.entries.length) return;
@@ -2989,6 +2996,17 @@ $("#checkoutForm").onsubmit = async e => {
   err.textContent = "";
   const _rb0 = $("#idemRetryBtn"); if (_rb0) _rb0.hidden = true;
   const f = new FormData(e.target);
+  /* [PHONE11] Number 11 digits se kam ho to order yahin rukay — server par
+     bhejna hi nahi, customer ko saaf batao kitne digits likhe hain. */
+  var _phoneVal = String(f.get("phone") || "").trim();
+  if (!snPhoneOk(_phoneVal)){
+    var _pd = snPhoneDigitCount(_phoneVal);
+    err.textContent = "Mobile number poora likhein — 11 digits ka number lazmi hai (misal: 0300-1234567)." + (_pd ? " Aap ne " + _pd + " digits likhe hain." : "");
+    toast(err.textContent);
+    var _pinp = e.target.querySelector('[name="phone"]');
+    if (_pinp) _pinp.focus();
+    return;
+  }
   /* Custom fields: required wale khaali hon to inline error + submit rokein. */
   const coFields = Array.isArray(SETTINGS.checkout_fields) ? SETTINGS.checkout_fields : [];
   let firstMissing = null;
