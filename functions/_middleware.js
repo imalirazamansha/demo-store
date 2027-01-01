@@ -114,7 +114,7 @@ async function resolveStorefront(url, context) {
   const host = (url.hostname || "").toLowerCase();
   const keySlug = param || ((host && PLATFORM_HOSTS.indexOf(host) === -1) ? host : "shopnest");
   const cache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
-  const cacheKey = url.origin + "/__sn_storefront_cache__?store=" + encodeURIComponent(keySlug) + "&__v=waslide33";
+  const cacheKey = url.origin + "/__sn_storefront_cache__?store=" + encodeURIComponent(keySlug) + "&__v=landing37";
   if (cache) {
     try {
       const hit = await cache.match(cacheKey);
@@ -1080,6 +1080,13 @@ function routeExists(route, data, url) {
       if (slugMap[route.slug]) return true;
       const custom = Array.isArray(s.customPages) ? s.customPages : [];
       if (custom.some(function (x) { return x && String(x.slug || "").toLowerCase() === route.slug; })) return true;
+      const landings = Array.isArray(s.landingPages) ? s.landingPages : [];
+      const lp = landings.find(function (x) {
+        return x && x.active !== false && String(x.slug || "").trim().toLowerCase() === route.slug;
+      });
+      if (lp) {
+        return !!(lp.productId && products.some(function (pr) { return Number(pr && pr.id) === Number(lp.productId); }));
+      }
       const funnels = Array.isArray(s.funnelPages) ? s.funnelPages : [];
       const f = funnels.find(function (x) {
         return x && x.active !== false && String(x.slug || "").trim().toLowerCase() === route.slug;
@@ -1196,7 +1203,7 @@ export async function onRequest(context) {
     // Cache: host + path + store param key hai — doosri store ka meta
     // kabhi mix nahi hoga. Sirf kamyab injection cache hoti hai.
     const cacheKeyUrl = url.origin + url.pathname +
-      (url.searchParams.get("store") ? "?store=" + url.searchParams.get("store") : "") + (url.searchParams.get("store") ? "&" : "?") + "__v=waslide33";
+      (url.searchParams.get("store") ? "?store=" + url.searchParams.get("store") : "") + (url.searchParams.get("store") ? "&" : "?") + "__v=landing37";
     const cache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
     if (cache && !legacy) {
       const hit = await cache.match(cacheKeyUrl);
