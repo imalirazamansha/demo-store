@@ -189,7 +189,7 @@ const ADMIN_DEFAULT_SETTINGS = {
   live_interval_sec: 5,
   live_stock_show: true,
   live_stock_limit: 5,
-  /* V3.6: Instagram reels + blog */ instaHandle: "", instaReels: [], blogPosts: [], showReels: true, showBlog: true, /* V3.9: fashion options + editable section/PDP text */ showSizes: true, showColors: true, showDisclaimer: true, sectionText: {}, pdpText: { details: "", related: "", delivery: "" }, /* V3.10: Luxury theme content (Festive tiles, Collection tabs, Editorial banner) */ luxuryTiles: [], luxuryTabs: [], luxuryBanner: { img: "", eyebrow: "", title: "", button: "", cat: "" }, /* V3.11: Ready To Wear tabs + Editorial slider banners */ luxuryRtwTabs: [], luxuryBanners: [], collectionPages: [], /* --- V5 Phase 4: custom pages --- */ customPages: [], funnelPages: [], /* --- V5 Phase 5: Meta + custom code (har theme) --- */ meta: { pixelId: "", capiEnabled: false, testEventCode: "", hasCapiToken: false, capiTokenLast4: "" }, customCode: { head: "", body: "" }, webtools: { ga4Id: "", tiktokPixelId: "", gtmId: "", clarityId: "", gscVerification: "" }, waMessages: { orderConfirm: "", greeting: "", confirmEnabled: true }, reviewsEnabled: true, /* [REVIEWS-TOGGLE] default on */ sections: { best: true, hot: true, arrivals: true, deals: true, budget: true, about: true, howto: true, faq: true, reviews: true, promos: true },
+  /* V3.6: Instagram reels + blog */ instaHandle: "", instaReels: [], blogPosts: [], showReels: true, showBlog: true, /* V3.9: fashion options + editable section/PDP text */ showSizes: true, showColors: true, showDisclaimer: true, sectionText: {}, pdpText: { details: "", related: "", delivery: "" }, /* V3.10: Luxury theme content (Festive tiles, Collection tabs, Editorial banner) */ luxuryTiles: [], luxuryTabs: [], luxuryBanner: { img: "", eyebrow: "", title: "", button: "", cat: "" }, /* V3.11: Ready To Wear tabs + Editorial slider banners */ luxuryRtwTabs: [], luxuryBanners: [], collectionPages: [], /* --- V5 Phase 4: custom pages --- */ customPages: [], funnelPages: [], landingPages: [], /* --- V5 Phase 5: Meta + custom code (har theme) --- */ meta: { pixelId: "", capiEnabled: false, testEventCode: "", hasCapiToken: false, capiTokenLast4: "" }, customCode: { head: "", body: "" }, webtools: { ga4Id: "", tiktokPixelId: "", gtmId: "", clarityId: "", gscVerification: "" }, waMessages: { orderConfirm: "", greeting: "", confirmEnabled: true }, reviewsEnabled: true, /* [REVIEWS-TOGGLE] default on */ sections: { best: true, hot: true, arrivals: true, deals: true, budget: true, about: true, howto: true, faq: true, reviews: true, promos: true },
   policies: { shipping: "", refund: "", privacy: "", terms: "", contact: "" },
   profile: { logo_url: "", email: "", phone: "", address: "" },
   /* V2 keys — storefront inhein consume karega (Part B) */
@@ -721,7 +721,7 @@ function orderLines(o){
 }
 function orderMeta(o){
   if (o && o.items && !Array.isArray(o.items)) return { coupon: o.items.coupon || null, discount: Number(o.items.discount) || 0 };
-  return { coupon: null, discount: 0 }; } /* V3.9: order line label — variant (size/color) ke saath. */ function lineLabel(i){ const v = []; if (i.size) v.push("Size: " + i.size); if (i.color) v.push(i.color); return esc(i.name) + " × " + i.qty + (v.length? " <small>(" + v.map(esc).join(", ") + ")</small>": "");} function lineLabelPlain(i){ const v = []; if (i.size) v.push("Size: " + i.size); if (i.color) v.push(i.color); return i.name + " x" + i.qty + (v.length? " (" + v.join(", ") + ")": "");}
+  return { coupon: null, discount: 0 }; } /* V3.9: order line label — variant (size/color) ke saath. */ function lineLabel(i){ const v = []; if (i.size) v.push("Size: " + i.size); if (i.color) v.push(i.color); const lp = i.landing_slug ? ` <small style="display:inline-block;padding:1px 7px;border-radius:999px;background:#e8f7ef;color:#087f4d;font-weight:700">Landing Page: ${esc(i.landing_slug)}</small>` : ""; return esc(i.name) + " × " + i.qty + lp + (v.length? " <small>(" + v.map(esc).join(", ") + ")</small>": "");} function lineLabelPlain(i){ const v = []; if (i.size) v.push("Size: " + i.size); if (i.color) v.push(i.color); return i.name + " x" + i.qty + (v.length? " (" + v.join(", ") + ")": "");}
 
 /* [ORDER-SOURCE] Order ki ad pehchan: badge, detail, kul hisaab.
    Jo tag link mein tha wohi dikhta hai, kuch hardcoded nahi.
@@ -1227,7 +1227,7 @@ async function loadProducts(){
   renderLowStock();
   refreshCatList();
   renderProductsList();
-  if (typeof refreshFunnelProductOptions === "function") refreshFunnelProductOptions();
+  if (typeof renderLandingPagesAdmin === "function") renderLandingPagesAdmin();
   /* Edit form khula ho to usay fresh data se dobara bhar dein (save ke baad). */
   if (EDITING_PRODUCT_ID != null){
     const p = PRODUCTS_CACHE.find(x => x.id === EDITING_PRODUCT_ID);
@@ -1393,9 +1393,10 @@ function renderProductsList(){
       <td>${lowStockBadge(p)}${p.stock === "out" ? `<span class="pill grey"><svg class="ic" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Out of Stock</span>` : `<span class="pill green">In Stock</span>`}</td>
       <td>${p.active ? `<span class="pill green">Live</span>` : `<span class="pill grey">Hidden</span>`}</td>
       <td>${p.featured ? `<span class="star-on" title="Featured">★</span>` : `<span class="star-off" title="Featured nahi">★</span>`}</td>
-      <td style="white-space:nowrap"><button class="btn small" data-edit-prod="${p.id}">✎ Edit</button> <button class="btn small danger" data-del-prod="${p.id}">Delete</button></td>
+      <td style="white-space:nowrap"><button class="btn small" data-edit-prod="${p.id}">✎ Edit</button> <button class="btn small" data-landing-prod="${p.id}">Landing Page${landingForProduct(p.id) ? " ✓" : ""}</button> <button class="btn small danger" data-del-prod="${p.id}">Delete</button></td>
     </tr>`).join("")}</tbody></table>`;
   wrap.querySelectorAll("[data-edit-prod]").forEach(b => b.onclick = () => openProductForm(+b.dataset.editProd));
+  wrap.querySelectorAll("[data-landing-prod]").forEach(b => b.onclick = () => openLandingForm(+b.dataset.landingProd));
   /* Bulk select wiring — selection search badalne par bhi mehfooz rehti hai. */
   const bulkCount = wrap.querySelector("#bulkCount");
   const bulkBtn = wrap.querySelector("#bulkDelBtn");
@@ -2716,7 +2717,7 @@ function mergeAdminSettings(raw){
     return { product: cs(x.product), name: cs(x.name), city: cs(x.city), rating: Number.isFinite(r) ? Math.min(5, Math.max(1, r)) : 5, text: cs(x.text) };
   });
   if (Array.isArray(raw.budgetTiles)) out.budgetTiles = raw.budgetTiles.filter(x => x && typeof x === "object").map(x => ({ label: cs(x.label), amount: cs(x.amount), note: cs(x.note), budget: cs(x.budget) }));
-  if (Array.isArray(raw.trustItems)) out.trustItems = raw.trustItems.filter(x => x && typeof x === "object").map(x => ({ title: cs(x.title), sub: cs(x.sub) })); /* V3.6: Instagram reels + blog */ if (typeof raw.instaHandle === "string") out.instaHandle = raw.instaHandle.trim(); if (Array.isArray(raw.instaReels)) out.instaReels = raw.instaReels.filter(x => x && typeof x === "object").map(x => ({ user: cs(x.user), avatar: cs(x.avatar), video: cs(x.video), poster: cs(x.poster), title: cs(x.title) })); if (Array.isArray(raw.blogPosts)) out.blogPosts = raw.blogPosts.filter(x => x && typeof x === "object").map(x => ({ title: cs(x.title), excerpt: cs(x.excerpt), img: cs(x.img), link: cs(x.link), slug: cs(x.slug), body: cs(x.body), date: cs(x.date), seoTitle: cs(x.seoTitle), imgAlt: cs(x.imgAlt), authorName: cs(x.authorName), authorRole: cs(x.authorRole), authorImg: cs(x.authorImg) })); if (typeof raw.showReels === "boolean") out.showReels = raw.showReels; if (typeof raw.showBlog === "boolean") out.showBlog = raw.showBlog; /* V3.9: fashion toggles + section/PDP text. */ if (typeof raw.showSizes === "boolean") out.showSizes = raw.showSizes; if (typeof raw.showColors === "boolean") out.showColors = raw.showColors; if (typeof raw.showDisclaimer === "boolean") out.showDisclaimer = raw.showDisclaimer; if (raw.sectionText && typeof raw.sectionText === "object"){ SECTION_TEXT_KEYS_ADMIN.forEach(k => { const v = raw.sectionText[k]; if (v && typeof v === "object") out.sectionText[k] = { eyebrow: String(v.eyebrow || ""), title: String(v.title || "") }; }); } if (raw.pdpText && typeof raw.pdpText === "object"){ ["details", "related", "delivery"].forEach(k => { if (typeof raw.pdpText[k] === "string") out.pdpText[k] = raw.pdpText[k]; }); } const luxCs = v => String(v || ""); if (Array.isArray(raw.luxuryTiles)) out.luxuryTiles = raw.luxuryTiles.filter(x => x && typeof x === "object").map(x => ({ label: luxCs(x.label), cat: luxCs(x.cat), img: luxCs(x.img) })).filter(x => x.label || x.cat || x.img).slice(0, 4); if (Array.isArray(raw.luxuryTabs)) out.luxuryTabs = raw.luxuryTabs.filter(x => x && typeof x === "object").map(x => ({ label: luxCs(x.label), cat: luxCs(x.cat) })).filter(x => x.label || x.cat).slice(0, 4); if (raw.luxuryBanner && typeof raw.luxuryBanner === "object"){ ["img", "eyebrow", "title", "button", "cat"].forEach(k => { if (typeof raw.luxuryBanner[k] === "string") out.luxuryBanner[k] = raw.luxuryBanner[k]; }); } if (Array.isArray(raw.luxuryRtwTabs)) out.luxuryRtwTabs = raw.luxuryRtwTabs.filter(x => x && typeof x === "object").map(x => ({ label: luxCs(x.label), cat: luxCs(x.cat) })).filter(x => x.label || x.cat).slice(0, 4); if (Array.isArray(raw.collectionPages)) out.collectionPages = raw.collectionPages.filter(x => x && typeof x === "object").map(x => ({ cat: luxCs(x.cat), title: luxCs(x.title), subtitle: luxCs(x.subtitle), img: luxCs(x.img) })).filter(x => x.cat).slice(0, 12); if (Array.isArray(raw.funnelPages)) out.funnelPages = raw.funnelPages.filter(x => x && typeof x === "object").map(x => ({ slug: String(x.slug || "").trim().toLowerCase(), productId: Number(x.productId) || 0, productSlug: String(x.productSlug || "").trim().toLowerCase(), headline: cs(x.headline), sub: cs(x.sub), img: cs(x.img), oldPrice: Number(x.oldPrice) || 0, desc: String(x.desc || "").slice(0, 2000), benefits: String(x.benefits || "").slice(0, 3000), steps: String(x.steps || "").slice(0, 2000), faqs: String(x.faqs || "").slice(0, 4000), active: x.active !== false })).filter(x => x.slug).slice(0, 20); if (Array.isArray(raw.customPages)) out.customPages = raw.customPages.filter(x => x && typeof x === "object").map(x => ({ slug: String(x.slug || "").trim().toLowerCase(), title: luxCs(x.title), body: String(x.body || "").slice(0, 20000), seoTitle: luxCs(x.seoTitle), showInHeader: x.showInHeader === true, showInFooter: x.showInFooter === true })).filter(x => x.slug).slice(0, 20); /* V5 Phase 5: Meta + custom code — whitelist rebuild; capiToken yahan KABHI nahi (wo store_meta_secrets mein hai, Part B). */ if (raw.meta && typeof raw.meta === "object"){ out.meta = { pixelId: String(raw.meta.pixelId || "").replace(/[^0-9]/g, "").slice(0, 20), capiEnabled: raw.meta.capiEnabled === true, testEventCode: String(raw.meta.testEventCode || "").slice(0, 64), hasCapiToken: raw.meta.hasCapiToken === true, capiTokenLast4: String(raw.meta.capiTokenLast4 || "").slice(-4) }; } if (raw.customCode && typeof raw.customCode === "object"){ out.customCode = { head: String(raw.customCode.head || "").slice(0, 50000), body: String(raw.customCode.body || "").slice(0, 50000) }; }
+  if (Array.isArray(raw.trustItems)) out.trustItems = raw.trustItems.filter(x => x && typeof x === "object").map(x => ({ title: cs(x.title), sub: cs(x.sub) })); /* V3.6: Instagram reels + blog */ if (typeof raw.instaHandle === "string") out.instaHandle = raw.instaHandle.trim(); if (Array.isArray(raw.instaReels)) out.instaReels = raw.instaReels.filter(x => x && typeof x === "object").map(x => ({ user: cs(x.user), avatar: cs(x.avatar), video: cs(x.video), poster: cs(x.poster), title: cs(x.title) })); if (Array.isArray(raw.blogPosts)) out.blogPosts = raw.blogPosts.filter(x => x && typeof x === "object").map(x => ({ title: cs(x.title), excerpt: cs(x.excerpt), img: cs(x.img), link: cs(x.link), slug: cs(x.slug), body: cs(x.body), date: cs(x.date), seoTitle: cs(x.seoTitle), imgAlt: cs(x.imgAlt), authorName: cs(x.authorName), authorRole: cs(x.authorRole), authorImg: cs(x.authorImg) })); if (typeof raw.showReels === "boolean") out.showReels = raw.showReels; if (typeof raw.showBlog === "boolean") out.showBlog = raw.showBlog; /* V3.9: fashion toggles + section/PDP text. */ if (typeof raw.showSizes === "boolean") out.showSizes = raw.showSizes; if (typeof raw.showColors === "boolean") out.showColors = raw.showColors; if (typeof raw.showDisclaimer === "boolean") out.showDisclaimer = raw.showDisclaimer; if (raw.sectionText && typeof raw.sectionText === "object"){ SECTION_TEXT_KEYS_ADMIN.forEach(k => { const v = raw.sectionText[k]; if (v && typeof v === "object") out.sectionText[k] = { eyebrow: String(v.eyebrow || ""), title: String(v.title || "") }; }); } if (raw.pdpText && typeof raw.pdpText === "object"){ ["details", "related", "delivery"].forEach(k => { if (typeof raw.pdpText[k] === "string") out.pdpText[k] = raw.pdpText[k]; }); } const luxCs = v => String(v || ""); if (Array.isArray(raw.luxuryTiles)) out.luxuryTiles = raw.luxuryTiles.filter(x => x && typeof x === "object").map(x => ({ label: luxCs(x.label), cat: luxCs(x.cat), img: luxCs(x.img) })).filter(x => x.label || x.cat || x.img).slice(0, 4); if (Array.isArray(raw.luxuryTabs)) out.luxuryTabs = raw.luxuryTabs.filter(x => x && typeof x === "object").map(x => ({ label: luxCs(x.label), cat: luxCs(x.cat) })).filter(x => x.label || x.cat).slice(0, 4); if (raw.luxuryBanner && typeof raw.luxuryBanner === "object"){ ["img", "eyebrow", "title", "button", "cat"].forEach(k => { if (typeof raw.luxuryBanner[k] === "string") out.luxuryBanner[k] = raw.luxuryBanner[k]; }); } if (Array.isArray(raw.luxuryRtwTabs)) out.luxuryRtwTabs = raw.luxuryRtwTabs.filter(x => x && typeof x === "object").map(x => ({ label: luxCs(x.label), cat: luxCs(x.cat) })).filter(x => x.label || x.cat).slice(0, 4); if (Array.isArray(raw.collectionPages)) out.collectionPages = raw.collectionPages.filter(x => x && typeof x === "object").map(x => ({ cat: luxCs(x.cat), title: luxCs(x.title), subtitle: luxCs(x.subtitle), img: luxCs(x.img) })).filter(x => x.cat).slice(0, 12); if (Array.isArray(raw.funnelPages)) out.funnelPages = raw.funnelPages.filter(x => x && typeof x === "object").map(x => ({ slug: String(x.slug || "").trim().toLowerCase(), productId: Number(x.productId) || 0, productSlug: String(x.productSlug || "").trim().toLowerCase(), headline: cs(x.headline), sub: cs(x.sub), img: cs(x.img), oldPrice: Number(x.oldPrice) || 0, desc: String(x.desc || "").slice(0, 2000), benefits: String(x.benefits || "").slice(0, 3000), steps: String(x.steps || "").slice(0, 2000), faqs: String(x.faqs || "").slice(0, 4000), active: x.active !== false })).filter(x => x.slug).slice(0, 20); if (Array.isArray(raw.landingPages)) out.landingPages = raw.landingPages.filter(x => x && typeof x === "object").map(x => ({ slug: String(x.slug || "").trim().toLowerCase(), productId: Number(x.productId) || 0, name: cs(x.name), price: Math.max(0, Math.round(Number(x.price) || 0)), old: Number(x.old) > 0 ? Math.round(Number(x.old)) : null, cat: cs(x.cat), img: cs(x.img), gallery: Array.isArray(x.gallery) ? x.gallery.map(cs).filter(Boolean).slice(0, 10) : [], desc: String(x.desc || "").slice(0, 20000), rating: Math.min(5, Math.max(0, Number(x.rating) || 0)), reviews: Math.max(0, Math.round(Number(x.reviews) || 0)), delivery_fee: Math.max(0, Math.round(Number(x.delivery_fee) || 0)), discount_pct: Number(x.discount_pct) > 0 ? Math.min(90, Math.round(Number(x.discount_pct))) : null, featured: x.featured === true, fabric: cs(x.fabric) || null, sizes: Array.isArray(x.sizes) ? x.sizes.map(cs).filter(Boolean).slice(0, 12) : [], colors: Array.isArray(x.colors) ? x.colors.filter(c => c && typeof c === "object").map(c => ({ name: cs(c.name), hex: /^#[0-9a-fA-F]{6}$/.test(String(c.hex || "")) ? String(c.hex) : "#8A8A8A" })).filter(c => c.name).slice(0, 12) : [], active: x.active !== false })).filter(x => x.slug && x.productId).slice(0, 200); if (Array.isArray(raw.customPages)) out.customPages = raw.customPages.filter(x => x && typeof x === "object").map(x => ({ slug: String(x.slug || "").trim().toLowerCase(), title: luxCs(x.title), body: String(x.body || "").slice(0, 20000), seoTitle: luxCs(x.seoTitle), showInHeader: x.showInHeader === true, showInFooter: x.showInFooter === true })).filter(x => x.slug).slice(0, 20); /* V5 Phase 5: Meta + custom code — whitelist rebuild; capiToken yahan KABHI nahi (wo store_meta_secrets mein hai, Part B). */ if (raw.meta && typeof raw.meta === "object"){ out.meta = { pixelId: String(raw.meta.pixelId || "").replace(/[^0-9]/g, "").slice(0, 20), capiEnabled: raw.meta.capiEnabled === true, testEventCode: String(raw.meta.testEventCode || "").slice(0, 64), hasCapiToken: raw.meta.hasCapiToken === true, capiTokenLast4: String(raw.meta.capiTokenLast4 || "").slice(-4) }; } if (raw.customCode && typeof raw.customCode === "object"){ out.customCode = { head: String(raw.customCode.head || "").slice(0, 50000), body: String(raw.customCode.body || "").slice(0, 50000) }; }
   if (raw.webtools && typeof raw.webtools === "object"){ out.webtools = wtSanitize(raw.webtools); } /* [WEB-TOOLS] */
   if (raw.waMessages && typeof raw.waMessages === "object"){ out.waMessages = waMsgSanitize(raw.waMessages); } /* [WA-MESSAGE] */
   if (raw.reviewsEnabled === false) out.reviewsEnabled = false; /* [REVIEWS-TOGGLE] sirf asal false band, missing/ghalat = on */
@@ -3893,7 +3894,7 @@ function fillContent(s){
   renderCntList("cntFaqWrap", s.faqs || [], FAQ_FIELDS);
   renderCntList("cntReviewsWrap", s.reviews || [], REVIEW_FIELDS);
   renderCntList("cntBudgetWrap", s.budgetTiles || [], BUDGET_FIELDS);
-  renderCntList("cntTrustWrap", s.trustItems || [], TRUST_FIELDS); /* V3.6: Instagram + blog (checkboxes: stored false ho to uncheck). */ if (g("cntInstaHandle")) g("cntInstaHandle").value = s.instaHandle || ""; if (g("cntShowReels")) g("cntShowReels").checked = s.showReels !== false; if (g("cntShowBlog")) g("cntShowBlog").checked = s.showBlog !== false; /* V3.9: fashion toggles + section/PDP text. */ if (g("cntShowSizes")) g("cntShowSizes").checked = s.showSizes !== false; if (g("cntShowColors")) g("cntShowColors").checked = s.showColors !== false; if (g("cntShowDisclaimer")) g("cntShowDisclaimer").checked = s.showDisclaimer !== false; SECTION_TEXT_KEYS_ADMIN.forEach(k => { if (g("cntSec_" + k + "_eyebrow")) g("cntSec_" + k + "_eyebrow").value = (s.sectionText && s.sectionText[k] && s.sectionText[k].eyebrow) || ""; if (g("cntSec_" + k + "_title")) g("cntSec_" + k + "_title").value = (s.sectionText && s.sectionText[k] && s.sectionText[k].title) || "";}); if (g("cntPdpDetails")) g("cntPdpDetails").value = (s.pdpText && s.pdpText.details) || ""; if (g("cntPdpRelated")) g("cntPdpRelated").value = (s.pdpText && s.pdpText.related) || ""; if (g("cntPdpDelivery")) g("cntPdpDelivery").value = (s.pdpText && s.pdpText.delivery) || ""; /* V3.10: Luxury tiles/tabs/banner. */ renderCntList("cntLuxTilesWrap", s.luxuryTiles || [], LUX_TILE_FIELDS); renderCntList("cntLuxTabsWrap", s.luxuryTabs || [], LUX_TAB_FIELDS); /* V3.11: Ready To Wear tabs + Editorial slider banners. */ renderCntList("cntLuxRtwTabsWrap", s.luxuryRtwTabs || [], LUX_TAB_FIELDS); renderCntList("cntLuxBannersWrap", s.luxuryBanners || [], LUX_BANNER_FIELDS); renderCntList("cntCollPagesWrap", s.collectionPages || [], COLL_PAGE_FIELDS); renderCustomPages(s.customPages || []); renderFunnelPages(s.funnelPages || []); renderCntList("cntReelsWrap", s.instaReels || [], REEL_FIELDS); initBlogAdmin(s.blogPosts || []);
+  renderCntList("cntTrustWrap", s.trustItems || [], TRUST_FIELDS); /* V3.6: Instagram + blog (checkboxes: stored false ho to uncheck). */ if (g("cntInstaHandle")) g("cntInstaHandle").value = s.instaHandle || ""; if (g("cntShowReels")) g("cntShowReels").checked = s.showReels !== false; if (g("cntShowBlog")) g("cntShowBlog").checked = s.showBlog !== false; /* V3.9: fashion toggles + section/PDP text. */ if (g("cntShowSizes")) g("cntShowSizes").checked = s.showSizes !== false; if (g("cntShowColors")) g("cntShowColors").checked = s.showColors !== false; if (g("cntShowDisclaimer")) g("cntShowDisclaimer").checked = s.showDisclaimer !== false; SECTION_TEXT_KEYS_ADMIN.forEach(k => { if (g("cntSec_" + k + "_eyebrow")) g("cntSec_" + k + "_eyebrow").value = (s.sectionText && s.sectionText[k] && s.sectionText[k].eyebrow) || ""; if (g("cntSec_" + k + "_title")) g("cntSec_" + k + "_title").value = (s.sectionText && s.sectionText[k] && s.sectionText[k].title) || "";}); if (g("cntPdpDetails")) g("cntPdpDetails").value = (s.pdpText && s.pdpText.details) || ""; if (g("cntPdpRelated")) g("cntPdpRelated").value = (s.pdpText && s.pdpText.related) || ""; if (g("cntPdpDelivery")) g("cntPdpDelivery").value = (s.pdpText && s.pdpText.delivery) || ""; /* V3.10: Luxury tiles/tabs/banner. */ renderCntList("cntLuxTilesWrap", s.luxuryTiles || [], LUX_TILE_FIELDS); renderCntList("cntLuxTabsWrap", s.luxuryTabs || [], LUX_TAB_FIELDS); /* V3.11: Ready To Wear tabs + Editorial slider banners. */ renderCntList("cntLuxRtwTabsWrap", s.luxuryRtwTabs || [], LUX_TAB_FIELDS); renderCntList("cntLuxBannersWrap", s.luxuryBanners || [], LUX_BANNER_FIELDS); renderCntList("cntCollPagesWrap", s.collectionPages || [], COLL_PAGE_FIELDS); renderCustomPages(s.customPages || []); renderLandingPagesAdmin(); renderCntList("cntReelsWrap", s.instaReels || [], REEL_FIELDS); initBlogAdmin(s.blogPosts || []);
   contentFilled = true;
 }
 function addCntRow(wrapId, fields, rowClass){
@@ -4285,7 +4286,7 @@ async function persistAllSettings(){
         return { ...r, rating: Number.isFinite(v) ? Math.min(5, Math.max(1, v)) : 5 };
       });
       data.budgetTiles = readCntList("cntBudgetWrap", BUDGET_FIELDS);
-      data.trustItems = readCntList("cntTrustWrap", TRUST_FIELDS); /* V3.6: Instagram + blog (Content tab bhara ho to wahi jeet-ta hai). */ data.instaHandle = (document.getElementById("cntInstaHandle") ? document.getElementById("cntInstaHandle").value.trim() : ""); data.showReels = document.getElementById("cntShowReels") ? document.getElementById("cntShowReels").checked : true; data.showBlog = document.getElementById("cntShowBlog") ? document.getElementById("cntShowBlog").checked : true; /* V3.9: fashion toggles + section/PDP text. */ data.showSizes = document.getElementById("cntShowSizes") ? document.getElementById("cntShowSizes").checked : true; data.showColors = document.getElementById("cntShowColors") ? document.getElementById("cntShowColors").checked : true; data.showDisclaimer = document.getElementById("cntShowDisclaimer") ? document.getElementById("cntShowDisclaimer").checked : true; if (contentTextDirty){ data.sectionText = {}; SECTION_TEXT_KEYS_ADMIN.forEach(k => { const eb = document.getElementById("cntSec_" + k + "_eyebrow"); const ti = document.getElementById("cntSec_" + k + "_title"); const e = eb ? eb.value.trim() : "", t = ti ? ti.value.trim() : ""; if (e || t) data.sectionText[k] = { eyebrow: e, title: t };}); } data.pdpText = { details: document.getElementById("cntPdpDetails") ? document.getElementById("cntPdpDetails").value.trim() : "", related: document.getElementById("cntPdpRelated") ? document.getElementById("cntPdpRelated").value.trim() : "", delivery: document.getElementById("cntPdpDelivery") ? document.getElementById("cntPdpDelivery").value.trim() : "" }; /* V3.10: Luxury tiles/tabs/banner. */ data.luxuryTiles = readCntList("cntLuxTilesWrap", LUX_TILE_FIELDS); data.luxuryTabs = readCntList("cntLuxTabsWrap", LUX_TAB_FIELDS); /* V3.11: Ready To Wear tabs + Editorial slider banners. */ data.luxuryRtwTabs = readCntList("cntLuxRtwTabsWrap", LUX_TAB_FIELDS); data.luxuryBanners = readCntList("cntLuxBannersWrap", LUX_BANNER_FIELDS); data.collectionPages = readCntList("cntCollPagesWrap", COLL_PAGE_FIELDS); /* V5 Phase 4: wrap na ho to customPages bilkul nahi likhte (purani values mehfooz). */ if (document.getElementById("cntCustomPagesWrap")) data.customPages = readCustomPages(); if (document.getElementById("cntFunnelPagesWrap")) data.funnelPages = readFunnelPages(); data.instaReels = readCntList("cntReelsWrap", REEL_FIELDS); data.blogPosts = blogAdminCollect(); try { const _fresh = await sb.rpc("get_store_settings", { p_store_id: STORE_ID }); const _row = Array.isArray(_fresh && _fresh.data) ? _fresh.data[0] : (_fresh && _fresh.data); const _remote = _row && Array.isArray(_row.blogPosts) ? _row.blogPosts : (_row && _row.data && Array.isArray(_row.data.blogPosts) ? _row.data.blogPosts : []); if (_remote.length) { const _localSlugs = new Set(data.blogPosts.map(p => p && p.slug)); const _deleted = window.__BLOG_DELETED_SLUGS || new Set(); const _missing = _remote.filter(p => p && p.slug && !_localSlugs.has(p.slug) && !_deleted.has(p.slug)); if (_missing.length) { data.blogPosts = data.blogPosts.concat(_missing); BLOG_STATE = data.blogPosts.slice(); } } } catch (e) { /* merge-guard refetch fail: local save jari */ }
+      data.trustItems = readCntList("cntTrustWrap", TRUST_FIELDS); /* V3.6: Instagram + blog (Content tab bhara ho to wahi jeet-ta hai). */ data.instaHandle = (document.getElementById("cntInstaHandle") ? document.getElementById("cntInstaHandle").value.trim() : ""); data.showReels = document.getElementById("cntShowReels") ? document.getElementById("cntShowReels").checked : true; data.showBlog = document.getElementById("cntShowBlog") ? document.getElementById("cntShowBlog").checked : true; /* V3.9: fashion toggles + section/PDP text. */ data.showSizes = document.getElementById("cntShowSizes") ? document.getElementById("cntShowSizes").checked : true; data.showColors = document.getElementById("cntShowColors") ? document.getElementById("cntShowColors").checked : true; data.showDisclaimer = document.getElementById("cntShowDisclaimer") ? document.getElementById("cntShowDisclaimer").checked : true; if (contentTextDirty){ data.sectionText = {}; SECTION_TEXT_KEYS_ADMIN.forEach(k => { const eb = document.getElementById("cntSec_" + k + "_eyebrow"); const ti = document.getElementById("cntSec_" + k + "_title"); const e = eb ? eb.value.trim() : "", t = ti ? ti.value.trim() : ""; if (e || t) data.sectionText[k] = { eyebrow: e, title: t };}); } data.pdpText = { details: document.getElementById("cntPdpDetails") ? document.getElementById("cntPdpDetails").value.trim() : "", related: document.getElementById("cntPdpRelated") ? document.getElementById("cntPdpRelated").value.trim() : "", delivery: document.getElementById("cntPdpDelivery") ? document.getElementById("cntPdpDelivery").value.trim() : "" }; /* V3.10: Luxury tiles/tabs/banner. */ data.luxuryTiles = readCntList("cntLuxTilesWrap", LUX_TILE_FIELDS); data.luxuryTabs = readCntList("cntLuxTabsWrap", LUX_TAB_FIELDS); /* V3.11: Ready To Wear tabs + Editorial slider banners. */ data.luxuryRtwTabs = readCntList("cntLuxRtwTabsWrap", LUX_TAB_FIELDS); data.luxuryBanners = readCntList("cntLuxBannersWrap", LUX_BANNER_FIELDS); data.collectionPages = readCntList("cntCollPagesWrap", COLL_PAGE_FIELDS); /* V5 Phase 4: wrap na ho to customPages bilkul nahi likhte (purani values mehfooz). */ if (document.getElementById("cntCustomPagesWrap")) data.customPages = readCustomPages(); data.funnelPages = Array.isArray(data.funnelPages) ? data.funnelPages : []; data.landingPages = Array.isArray(data.landingPages) ? data.landingPages : []; data.instaReels = readCntList("cntReelsWrap", REEL_FIELDS); data.blogPosts = blogAdminCollect(); try { const _fresh = await sb.rpc("get_store_settings", { p_store_id: STORE_ID }); const _row = Array.isArray(_fresh && _fresh.data) ? _fresh.data[0] : (_fresh && _fresh.data); const _remote = _row && Array.isArray(_row.blogPosts) ? _row.blogPosts : (_row && _row.data && Array.isArray(_row.data.blogPosts) ? _row.data.blogPosts : []); if (_remote.length) { const _localSlugs = new Set(data.blogPosts.map(p => p && p.slug)); const _deleted = window.__BLOG_DELETED_SLUGS || new Set(); const _missing = _remote.filter(p => p && p.slug && !_localSlugs.has(p.slug) && !_deleted.has(p.slug)); if (_missing.length) { data.blogPosts = data.blogPosts.concat(_missing); BLOG_STATE = data.blogPosts.slice(); } } } catch (e) { /* merge-guard refetch fail: local save jari */ }
     }
     if (sectionsTextDirty){ data.sectionText = readSectionsText();}
  /* Module 3b: settings save update_store_settings RPC se hoti hai (staff ke
@@ -4571,11 +4572,33 @@ function acTimeAgo(iso){
   if (hours < 24) return hours + " ghante pehle";
   return Math.round(hours / 24) + " din pehle";
 }
-function acItemsText(items){
+function acCartLandingSlug(c){
+  if (!c) return "";
+  if (c.landing_slug) return String(c.landing_slug);
+  var l = (Array.isArray(c.items) ? c.items : []).find(function(x){ return x && x.landing_slug; });
+  return l ? String(l.landing_slug) : "";
+}
+function acCartLanding(c){
+  var slug = acCartLandingSlug(c);
+  if (!slug || typeof landingPagesState !== "function") return null;
+  return landingPagesState().find(function(x){ return x && x.slug === slug; }) || null;
+}
+function acCartTotal(c){
+  var lp = acCartLanding(c);
+  if (!lp || !(Number(lp.price) > 0) || !Array.isArray(c.items)) return c.total;
+  return c.items.reduce(function(sum, l){
+    var isLanding = (l.landing_slug && l.landing_slug === lp.slug) || Number(l.id) === Number(lp.productId);
+    var unit = isLanding ? Number(lp.price) : (Number(l.price) || 0);
+    return sum + unit * (Number(l.qty) || 1);
+  }, 0);
+}
+function acItemsText(items, cart){
   if (!Array.isArray(items)) return "";
+  var lp = cart ? acCartLanding(cart) : null;
   return items.map(function(l){
     var variant = [l.size, l.color].filter(Boolean).join(" / ");
-    return (l.name || "Item") + (variant ? " (" + variant + ")" : "") + " x" + (l.qty || 1);
+    var name = (lp && Number(l.id) === Number(lp.productId) && lp.name) ? lp.name : (l.name || "Item");
+    return name + (variant ? " (" + variant + ")" : "") + " x" + (l.qty || 1);
   }).join(", ");
 }
 async function acUpdateBadge(){
@@ -4590,7 +4613,7 @@ async function acUpdateBadge(){
     badge.hidden = n < 1;
   } catch (e) {}
 }
-function acProductLinks(items, token){ /* [RECOVERY-TRACKING] token = kis cart se order aaya */
+function acProductLinks(items, token, cartSlug){ /* [RECOVERY-TRACKING] token = kis cart se order aaya */
   if (!Array.isArray(items) || !items.length) return "";
   /* Link admin wali jagah se banao: origin + base path (staging subpath
      /demo-store-staging/ bhi saath rahe, production root par "/") +
@@ -4605,6 +4628,17 @@ function acProductLinks(items, token){ /* [RECOVERY-TRACKING] token = kis cart s
     if (!slug) return "";
     /* Query-form link: base index har jagah serve hota hai (staging GH
        Pages subpath + production root). Slug-path staging par 404 tha. */
+    var landingSlug = l.landing_slug || cartSlug || "";
+    if (landingSlug){
+      var isStaging = /\.github\.io$/i.test(location.hostname) || base.length > 1;
+      if (!isStaging){
+        /* Production: saaf path link /<slug>?rc=token */
+        return location.origin + base + encodeURIComponent(landingSlug) + (token ? "?rc=" + encodeURIComponent(token) : "");
+      }
+      var ql = qs.concat(["landing=" + encodeURIComponent(landingSlug)]);
+      if (token) ql.push("rc=" + encodeURIComponent(token));
+      return location.origin + base + "?" + ql.join("&");
+    }
     var q2 = qs.concat(["product=" + encodeURIComponent(slug)]);
     if (token) q2.push("rc=" + encodeURIComponent(token));
     return location.origin + base + "?" + q2.join("&");
@@ -4636,6 +4670,7 @@ function acOrderForm(c){
       var line = { id: l.id, qty: q };
       if (l.size) line.size = l.size;
       if (l.color) line.color = l.color;
+      if (l.landing_slug || c.landing_slug) line.landing_slug = l.landing_slug || c.landing_slug;
       return line;
     });
     msg.textContent = "Order ban raha hai...";
@@ -4785,11 +4820,13 @@ async function loadAbandonedCarts(){
           + (c.recovered_order_id ? " (Order #" + c.recovered_order_id + ")" : "") + "</span>"
       : c.status === "dismissed" ? ' <span class="pill">Band ki hui</span>' : "";
     if (c.whatsapp_count > 0) statusNote += ' <span class="pill">WhatsApp bheja x' + c.whatsapp_count + "</span>";
+    var _acSlug = acCartLandingSlug(c);
+    if (_acSlug) statusNote += ' <span class="pill green">Landing Page: ' + esc(_acSlug) + "</span>";
     return '<div style="border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:12px;margin-bottom:10px">'
       + "<strong>" + esc(c.name || "Naam nahi likha") + "</strong>" + statusNote
       + ' <small style="color:var(--muted)">' + esc(acTimeAgo(c.updated_at)) + (c.city ? " • " + esc(c.city) : "") + "</small><br>"
-      + '<span style="font-size:14px">' + esc(acItemsText(c.items)) + "</span><br>"
-      + "<strong>" + esc(fmt(c.total)) + '</strong> <span style="color:var(--muted);font-size:13px">(delivery alag)</span> '
+      + '<span style="font-size:14px">' + esc(acItemsText(c.items, c)) + "</span><br>"
+      + "<strong>" + esc(fmt(acCartTotal(c))) + '</strong> <span style="color:var(--muted);font-size:13px">(delivery alag)</span> '
       + '<span style="font-size:14px">' + esc(c.phone) + "</span><br>"
       + '<button class="btn small" data-ac-wa="' + c.id + '" type="button">💬 WhatsApp karein</button> '
       + (c.status === "open" ? '<button class="btn small" data-ac-order="' + c.id + '" type="button">🧾 Order Banaein</button> ' : "")
@@ -4804,11 +4841,11 @@ async function loadAbandonedCarts(){
       if (!c) return;
       var nl = String.fromCharCode(10);
       var msg = ["Assalam o Alaikum " + (c.name || "") + "!",
-        "Aap ka order adhoora reh gaya tha: " + acItemsText(c.items) + ".",
-        "Total (COD): " + fmt(c.total) + " (delivery Free).",
+        "Aap ka order adhoora reh gaya tha: " + acItemsText(c.items, c) + ".",
+        "Total (COD): " + fmt(acCartTotal(c)) + " (delivery Free).",
         "",
         "Order mukammal karne ke liye apna naam, mobile number, sheher aur mukammal pata yahan bhej dein. Ya is page par ja kar order proper place kar dein:",
-        acProductLinks(c.items, c.recovery_token),
+        acProductLinks(c.items, c.recovery_token, acCartLandingSlug(c)),
         "",
         "Cash on Delivery hai, paisay parcel milne par dene hain. Shukriya!"].filter(function(x){ return x !== null && x !== undefined && x !== ""; }).join(nl);
       window.open("https://wa.me/" + c.phone + "?text=" + encodeURIComponent(msg), "_blank");
@@ -5023,82 +5060,287 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") refreshCurrentTab();
 });
 
-/* ===== [FUNNEL] Campaign landing pages editor (2026-12-19) ===== */
-function funnelRowHtml(f){
-  f = f || {};
-  const slug = escAttr(f.slug || "");
-  const link = slug ? ("index.html?store=" + encodeURIComponent(STORE_SLUG || "shopnest") + "&funnel=" + encodeURIComponent(slug)) : "";
-  const prodOpts = (typeof PRODUCTS_CACHE !== "undefined" ? PRODUCTS_CACHE : []).map(function(p){ return '<option value="' + p.id + '"' + (Number(f.productId) === Number(p.id) ? " selected" : "") + '>' + escAttr(p.name) + '</option>'; }).join("");
-  return `<div class="cnt-row" data-funnel-row>
-    <label style="font-size:13px;color:var(--muted)">Product chunein (qeemat isi product ki lagegi)</label>
-    <select data-f="productId"><option value="0">— Product chunein —</option>${prodOpts}</select>
-    <label style="font-size:13px;color:var(--muted)">Slug (link ka hissa, maslan mop-offer)</label>
-    <input data-f="slug" type="text" value="${slug}" placeholder="mop-offer">
-    <p data-funnel-link style="color:var(--muted);font-size:13px;margin:6px 0 0">${link ? ("Ad wala link: <a href=\"" + escAttr(link) + "\" target=\"_blank\" rel=\"noopener\">" + escAttr(link) + "</a> — asal store par yehi page /" + slug + " se bhi khulega.") : "Slug likhte hi link yahan dikhega."}</p>
-    <label style="font-size:13px;color:var(--muted)">Headline (dard wala, pehli screen)</label>
-    <input data-f="headline" type="text" value="${escAttr(f.headline || "")}" placeholder="Balti uthaye baghair farsh saaf karein">
-    <label style="font-size:13px;color:var(--muted)">Chhoti line (headline ke neeche, khaali bhi chalega)</label>
-    <input data-f="sub" type="text" value="${escAttr(f.sub || "")}">
-    <label style="font-size:13px;color:var(--muted)">Purani qeemat (kata hua dikhega, khaali ho to nahi dikhega)</label>
-    <input data-f="oldPrice" type="number" value="${f.oldPrice ? escAttr(f.oldPrice) : ""}" placeholder="2299">
-    <label style="font-size:13px;color:var(--muted)">Tasveer ka link (khaali ho to product ki tasveer)</label>
-    <input data-f="img" type="url" value="${escAttr(f.img || "")}">
-    <label style="font-size:13px;color:var(--muted)">Description (buttons ke neeche)</label>
-    <textarea data-f="desc" rows="3">${escAttr(f.desc || "")}</textarea>
-    <label style="font-size:13px;color:var(--muted)">Faiday — har line: Title | tafseel</label>
-    <textarea data-f="benefits" rows="4" placeholder="Spray wala system | Handle par spray dabayein, balti ki zaroorat nahi.">${escAttr(f.benefits || "")}</textarea>
-    <label style="font-size:13px;color:var(--muted)">Steps — har line: Title | tafseel</label>
-    <textarea data-f="steps" rows="3" placeholder="Paani bharein | Bottle mein paani daal dein.">${escAttr(f.steps || "")}</textarea>
-    <label style="font-size:13px;color:var(--muted)">FAQ — har line: Sawal | Jawab</label>
-    <textarea data-f="faqs" rows="4" placeholder="Payment kaise karni hai? | Cash on Delivery hai.">${escAttr(f.faqs || "")}</textarea>
-    <label class="checkline"><input type="checkbox" data-f="active"${f.active !== false ? " checked" : ""}> Page live hai (band karne par link nahi khulega)</label>
-    <div class="cnt-row-actions"><button class="btn small danger" type="button" data-cnt-del>Delete</button></div></div>`;
+/* ===== [LANDING] Product landing pages admin (2026-12-31) =====
+   Products tab: har product ka aik hi landing page. Snapshot settings
+   .landingPages mein save hota hai, asal product se alag. Store par list
+   nahi, sirf direct link. Purana funnelPages sirf migration ke liye parha
+   jata hai; Mop jaisa page naye system mein banne ke baad woh record hat
+   jata hai. */
+function landingPagesState(){
+  return (SETTINGS_STATE && Array.isArray(SETTINGS_STATE.landingPages)) ? SETTINGS_STATE.landingPages : [];
 }
-function bindFunnelRows(wrap){
+function landingForProduct(productId){
+  return landingPagesState().find(function(x){ return Number(x.productId) === Number(productId); }) || null;
+}
+function landingLink(slug){
+  var base = location.pathname.replace(/[^/]*$/, "");
+  var qs = [];
+  if (STORE_SLUG) qs.push("store=" + encodeURIComponent(STORE_SLUG));
+  qs.push("landing=" + encodeURIComponent(slug));
+  return location.origin + base + "index.html?" + qs.join("&");
+}
+function landingSnapshotFromProduct(p, existing){
+  var o = optionsOf(p);
+  var base = {
+    productId: p.id,
+    slug: slugifyPageTitle(p.slug || p.name) + "-offer",
+    name: p.name || "", price: Number(p.price) || 0,
+    old: Number(p.old) > 0 ? Number(p.old) : null,
+    cat: p.cat || "General", img: p.img || "",
+    gallery: Array.isArray(p.gallery) ? p.gallery.slice() : [],
+    desc: p.desc || "", rating: Number(p.rating) || 4.5,
+    reviews: Number(p.reviews) || 0,
+    delivery_fee: Number(p.delivery_fee) || 0,
+    discount_pct: Number(p.discount_pct) > 0 ? Number(p.discount_pct) : null,
+    featured: !!p.featured, fabric: p.fabric || null,
+    sizes: o.sizes, colors: o.colors, active: true
+  };
+  return existing ? Object.assign(base, existing, { productId: p.id }) : base;
+}
+async function landingSaveAll(nextLanding, nextFunnel){
+  var fresh = await sb.rpc("get_store_settings", { p_store_id: STORE_ID });
+  if (fresh.error) throw fresh.error;
+  var remote = mergeAdminSettings(fresh.data);
+  var payload = { landingPages: nextLanding };
+  if (nextFunnel !== undefined) payload.funnelPages = nextFunnel;
+  else if (Array.isArray(remote.funnelPages)) payload.funnelPages = remote.funnelPages;
+  var res = await sb.rpc("update_store_settings", { p_store_id: STORE_ID, p_data: payload });
+  if (res.error) throw res.error;
+  if (!SETTINGS_STATE) SETTINGS_STATE = remote;
+  SETTINGS_STATE.landingPages = nextLanding;
+  if (nextFunnel !== undefined) SETTINGS_STATE.funnelPages = nextFunnel;
+  renderLandingPagesAdmin();
+  renderProductsList();
+}
+function landingValidate(lp, all){
+  if (!lp.name.trim()) return "Title khaali nahi ho sakta.";
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(lp.slug)) return "Link slug sirf chhoti English, number aur dash mein ho.";
+  if (!(Number(lp.price) > 0)) return "Landing price 0 se zyada hona chahiye.";
+  var clash = all.find(function(x){ return x.slug === lp.slug && Number(x.productId) !== Number(lp.productId); });
+  if (clash) return "Ye slug pehle se istemal mein hai: " + lp.slug;
+  var prodClash = (PRODUCTS_CACHE || []).find(function(p){ return String(p.slug || "") === lp.slug; });
+  if (prodClash) return "Ye slug asal product ka hai, doosra slug likhein.";
+  return "";
+}
+function openLandingForm(productId){
+  var p = PRODUCTS_CACHE.find(function(x){ return x.id === productId; });
+  if (!p) return;
+  var lp = landingSnapshotFromProduct(p, landingForProduct(productId));
+  var wrap = document.getElementById("landingFormWrap");
   if (!wrap) return;
-  wrap.querySelectorAll("[data-funnel-row]").forEach(function(row){
-    const del = row.querySelector("[data-cnt-del]"); if (del) del.onclick = () => row.remove();
-    const slugEl = row.querySelector('[data-f="slug"]');
-    const linkEl = row.querySelector("[data-funnel-link]");
-    if (slugEl && linkEl) slugEl.oninput = function(){
-      const slug = slugifyPageTitle(slugEl.value);
-      const href = "index.html?store=" + encodeURIComponent(STORE_SLUG || "shopnest") + "&funnel=" + encodeURIComponent(slug);
-      linkEl.innerHTML = slug ? ("Ad wala link: <a href=\"" + escAttr(href) + "\" target=\"_blank\" rel=\"noopener\">" + escAttr(href) + "</a> — asal store par yehi page /" + slug + " se bhi khulega.") : "Slug likhte hi link yahan dikhega.";
+  var pseudo = Object.assign({}, p, lp, { gallery: lp.gallery || [] });
+  wrap.innerHTML = `<div style="border:1.5px solid var(--line);border-radius:14px;padding:16px;margin-bottom:18px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px">
+      <h4 style="margin:0">Landing Page — ${esc(p.name || "")}</h4>
+      <button class="btn small ghost" id="closeLandingForm" type="button">✕ Form band karein</button>
+    </div>
+    <p class="hint">Ye asal product se alag snapshot hai. Yahan qeemat, title, tasveer ya description badalne se store wala product nahi badlega. Page store par list nahi hoga, sirf link se khulega. Stock display asal product wala hi chalega.</p>
+    <div class="prod" data-landing-card>
+      <img class="img-preview" data-preview src="${safeUrl(lp.img || PLACEHOLDER_IMG)}" alt="">
+      <label>Title</label><input data-lf="name" value="${esc(lp.name || "")}">
+      <div class="row2">
+        <div><label>Landing Page Price (Rs)</label><input data-lf="price" type="number" min="1" value="${lp.price || 0}"></div>
+        <div><label>Old price (Rs, optional)</label><input data-lf="old" type="number" min="0" value="${lp.old || ""}"></div>
+      </div>
+      <div class="row2">
+        <div><label>Link slug</label><input data-lf="slug" value="${esc(lp.slug || "")}" placeholder="holder-offer"><p class="hint">Link: <span data-landing-link-preview>${esc(landingLink(lp.slug || ""))}</span></p></div>
+        <div><label>Category (snapshot)</label><input data-lf="cat" value="${esc(lp.cat || "")}"></div>
+      </div>
+      <div class="row2">
+        <div><label>Rating (0 – 5)</label><input data-lf="rating" type="number" step="0.1" min="0" max="5" value="${lp.rating ?? 4.5}"></div>
+        <div><label>Reviews (number)</label><input data-lf="reviews" type="number" min="0" value="${lp.reviews || 0}"></div>
+      </div>
+      <div class="row2">
+        <div><label>Delivery fee (Rs)</label><input data-lf="delivery_fee" type="number" min="0" value="${lp.delivery_fee || 0}"></div>
+        <div><label>Discount % badge (0–90, khaali = auto)</label><input data-lf="discount_pct" type="number" min="0" max="90" value="${lp.discount_pct ?? ""}"></div>
+      </div>
+      <div class="row2">
+        <div><label>Sizes (comma se alag)</label><input data-lf="sizes" value="${esc((lp.sizes || []).join(", "))}" placeholder="S, M, L, XL"></div>
+        <div><label>Colors (naam + hex)</label><input data-lf="colors" value="${esc((lp.colors || []).map(function(c){ return c.name + " " + c.hex; }).join(", "))}" placeholder="Maroon #7F1D1D"></div>
+      </div>
+      <div><label>Fabric</label><input data-lf="fabric" value="${esc(lp.fabric || "")}"></div>
+      <label>Images upload (ek saath kai select karein)</label>
+      <input data-landing-file type="file" accept="image/*" multiple>
+      <p class="upload-msg" data-landing-msg>Files select karein to Save dabane par upload hongi. 1 file = main image, 2 ya zyada = poori image set.</p>
+      <label>Ya main image URL</label><input data-f="img" value="${esc(lp.img || "")}" placeholder="https://…">
+      <label>Extra images</label><div data-gallery-wrap>${galleryInputs(pseudo)}</div>
+      <label>Images ki tartib (pehli = main)</label>
+      <div class="img-order" data-img-order style="display:flex;gap:8px;flex-wrap:wrap"></div>
+      <label>Description</label><textarea data-lf="desc" rows="6">${esc(lp.desc || "")}</textarea>
+      <label class="checkline"><input data-lf="active" type="checkbox" ${lp.active !== false ? "checked" : ""}> Landing page live hai</label>
+      <label class="checkline"><input data-lf="featured" type="checkbox" ${lp.featured ? "checked" : ""}> BEST SELLER badge dikhayein</label>
+      <div class="actions">
+        <button class="btn small" id="saveLandingBtn" type="button">Landing Page Save Karein</button>
+        <button class="btn small ghost" id="previewLandingBtn" type="button">Preview</button>
+      </div>
+    </div>
+  </div>`;
+  wrap.classList.remove("hidden");
+  wrap.scrollIntoView({ behavior: "smooth", block: "start" });
+  var card = wrap.querySelector("[data-landing-card]");
+  renderImgOrder(card);
+  card.addEventListener("input", function(e){
+    if (e.target.matches('[data-f="img"]') || e.target.closest("[data-gallery-wrap]")) renderImgOrder(card);
+    if (e.target.matches('[data-lf="slug"]')){
+      var el = card.querySelector("[data-landing-link-preview]");
+      if (el) el.textContent = landingLink(slugifyPageTitle(e.target.value));
+    }
+    if (e.target.matches('[data-f="img"]')){
+      var prev = card.querySelector("[data-preview]");
+      if (prev) prev.src = e.target.value.trim() || PLACEHOLDER_IMG;
+    }
+  });
+  document.getElementById("closeLandingForm").onclick = function(){ wrap.innerHTML = ""; wrap.classList.add("hidden"); };
+  document.getElementById("previewLandingBtn").onclick = function(){
+    var slug = slugifyPageTitle(card.querySelector('[data-lf="slug"]').value);
+    window.open(landingLink(slug), "_blank", "noopener");
+  };
+  document.getElementById("saveLandingBtn").onclick = async function(){
+    var btn = this;
+    var get = function(k){ var el = card.querySelector('[data-lf="' + k + '"]'); return el ? el.value.trim() : ""; };
+    var msg = card.querySelector("[data-landing-msg]");
+    var files = Array.from(card.querySelector("[data-landing-file]").files || []).slice(0, 10);
+    btn.disabled = true; btn.textContent = files.length ? "Uploading…" : "Saving…";
+    try {
+      if (files.length){
+        var urls = [];
+        for (var i = 0; i < files.length; i++) urls.push(await uploadImage(files[i], "landing/" + productId));
+        if (urls.length === 1){
+          card.querySelector('[data-f="img"]').value = urls[0];
+          card.querySelector("[data-preview]").src = urls[0];
+        } else writeImgOrder(card, urls);
+        renderImgOrder(card);
+      }
+      var next = {
+        productId: productId,
+        slug: slugifyPageTitle(get("slug")),
+        name: get("name"), price: parseInt(get("price"), 10) || 0,
+        old: get("old") ? parseInt(get("old"), 10) : null,
+        cat: get("cat") || "General",
+        img: card.querySelector('[data-f="img"]').value.trim(),
+        gallery: Array.from(card.querySelectorAll("[data-gallery-wrap] input")).map(function(el){ return el.value.trim(); }).filter(Boolean),
+        desc: get("desc"),
+        rating: Math.min(5, Math.max(0, parseFloat(get("rating")) || 0)),
+        reviews: Math.max(0, parseInt(get("reviews"), 10) || 0),
+        delivery_fee: Math.max(0, parseInt(get("delivery_fee"), 10) || 0),
+        discount_pct: get("discount_pct") ? Math.min(90, parseInt(get("discount_pct"), 10) || 0) : null,
+        featured: !!card.querySelector('[data-lf="featured"]').checked,
+        fabric: get("fabric") || null,
+        sizes: parseSizes(get("sizes")), colors: parseColors(get("colors")),
+        active: !!card.querySelector('[data-lf="active"]').checked
+      };
+      var all = landingPagesState().filter(function(x){ return Number(x.productId) !== Number(productId); });
+      var err = landingValidate(next, all);
+      if (err) throw new Error(err);
+      all.push(next);
+      await landingSaveAll(all);
+      setUploadMsg(msg, "✅ Landing page save ho gaya. Link: " + landingLink(next.slug), "ok");
+      showToast("✅ Landing page save ho gaya — link Landing Pages list mein hai.", "ok");
+    } catch (e) {
+      setUploadMsg(msg, "Save fail: " + e.message, "err");
+      showToast("Landing page save fail: " + e.message, "err");
+    } finally {
+      btn.disabled = false; btn.textContent = "Landing Page Save Karein";
+    }
+  };
+}
+function renderLandingPagesAdmin(){
+  var wrap = document.getElementById("landingPagesWrap");
+  if (!wrap) return;
+  var rows = landingPagesState();
+  var funnels = (SETTINGS_STATE && Array.isArray(SETTINGS_STATE.funnelPages)) ? SETTINGS_STATE.funnelPages : [];
+  var migrateHtml = funnels.length ? `<div style="border:1.5px solid #ffb37a;background:#fff8ec;border-radius:12px;padding:14px;margin-bottom:14px">
+    <strong>Purana landing page system</strong>
+    <p class="hint">Neeche purane page hain. Pehle har page naye system mein banega, phir purana record hat jayega. Link slug waisa hi rahega.</p>
+    ${funnels.map(function(f, i){
+      var prod = (PRODUCTS_CACHE || []).find(function(p){ return Number(p.id) === Number(f.productId); });
+      var pickHtml = prod ? "" : `<label style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">Product chunein <select data-migrate-product="${i}">${(PRODUCTS_CACHE || []).map(function(p){ return `<option value="${p.id}">${esc(p.name || "")} — ${esc(fmt(p.price))}</option>`; }).join("")}</select></label><span class="hint">Purane page ka product link nahi mila, is liye product khud chunein.</span>`;
+      return `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><span><strong>${esc(f.slug || "")}</strong> — ${esc(prod ? prod.name : ("Product #" + (f.productId || "?")))}</span>${pickHtml}<button class="btn small" type="button" data-migrate-funnel="${i}">Naye system mein banao, purana hatao</button></div>`;
+    }).join("")}
+  </div>` : "";
+  if (!rows.length){
+    wrap.innerHTML = `<h4 style="margin:22px 0 6px">Landing Pages</h4>${migrateHtml}<p class="empty-note">Abhi koi landing page nahi hai. Kisi product ke Landing Page button se banayein.</p>`;
+  } else {
+    wrap.innerHTML = `<h4 style="margin:22px 0 6px">Landing Pages</h4>${migrateHtml}
+    <table><thead><tr><th>Photo</th><th>Landing Page</th><th>Asal Product</th><th>Price</th><th>Link</th><th>Status</th><th></th></tr></thead><tbody>
+    ${rows.map(function(lp){
+      var prod = (PRODUCTS_CACHE || []).find(function(p){ return Number(p.id) === Number(lp.productId); });
+      var link = landingLink(lp.slug);
+      return `<tr>
+        <td><img class="prod-thumb" src="${safeUrl(lp.img || (prod && prod.img) || PLACEHOLDER_IMG)}" alt=""></td>
+        <td><strong>${esc(lp.name || "")}</strong><br><small style="color:var(--muted)">${esc(lp.slug || "")}</small></td>
+        <td>${esc(prod ? prod.name : ("#" + lp.productId))}<br><small style="color:var(--muted)">Store ${prod ? fmt(prod.price) : ""}</small></td>
+        <td><strong>${fmt(lp.price)}</strong></td>
+        <td><code style="word-break:break-all">${esc(link)}</code></td>
+        <td>${lp.active !== false ? '<span class="pill green">On</span>' : '<span class="pill grey">Off</span>'}</td>
+        <td style="white-space:nowrap">
+          <button class="btn small" type="button" data-landing-copy="${escAttr(lp.slug)}">Copy Link</button>
+          <a class="btn small ghost" href="${escAttr(link)}" target="_blank" rel="noopener">Preview</a>
+          <button class="btn small" type="button" data-landing-edit="${lp.productId}">Edit</button>
+          <button class="btn small ghost" type="button" data-landing-toggle="${lp.productId}">${lp.active !== false ? "Off" : "On"}</button>
+          <button class="btn small danger" type="button" data-landing-del="${lp.productId}">Delete</button>
+        </td></tr>`;
+    }).join("")}
+    </tbody></table>`;
+  }
+  wrap.querySelectorAll("[data-landing-copy]").forEach(function(b){
+    b.onclick = async function(){
+      var link = landingLink(b.dataset.landingCopy);
+      try { await navigator.clipboard.writeText(link); showToast("Link copy ho gaya: " + link, "ok"); }
+      catch (e) { showToast(link, "info"); }
     };
   });
-}
-function renderFunnelPages(rows){
-  const wrap = document.getElementById("cntFunnelPagesWrap");
-  if (!wrap) return;
-  wrap.innerHTML = (rows || []).map(function(f){ return funnelRowHtml(f); }).join("");
-  bindFunnelRows(wrap);
-}
-function addFunnelPageRow(){
-  const wrap = document.getElementById("cntFunnelPagesWrap");
-  if (!wrap) return;
-  wrap.insertAdjacentHTML("beforeend", funnelRowHtml({}));
-  bindFunnelRows(wrap);
-}
-function readFunnelPages(){
-  const wrap = document.getElementById("cntFunnelPagesWrap");
-  if (!wrap) return [];
-  const seen = {}; const out = [];
-  wrap.querySelectorAll("[data-funnel-row]").forEach(function(row){
-    const get = function(k){ const el = row.querySelector('[data-f="' + k + '"]'); return el ? el.value.trim() : ""; };
-    let slug = slugifyPageTitle(get("slug"));
-    if (!slug) return;
-    while (seen[slug]) slug = slug + "-2";
-    seen[slug] = true;
-    const actEl = row.querySelector('[data-f="active"]');
-    out.push({ slug: slug, productId: Number(get("productId")) || 0, productSlug: "", headline: get("headline"), sub: get("sub"), img: get("img"), oldPrice: Number(get("oldPrice")) || 0, desc: get("desc").slice(0, 2000), benefits: get("benefits").slice(0, 3000), steps: get("steps").slice(0, 2000), faqs: get("faqs").slice(0, 4000), active: actEl ? actEl.checked : true });
+  wrap.querySelectorAll("[data-landing-edit]").forEach(function(b){ b.onclick = function(){ openLandingForm(+b.dataset.landingEdit); }; });
+  wrap.querySelectorAll("[data-landing-toggle]").forEach(function(b){
+    b.onclick = async function(){
+      var id = +b.dataset.landingToggle;
+      var next = landingPagesState().map(function(x){ return Number(x.productId) === id ? Object.assign({}, x, { active: x.active === false }) : x; });
+      try { await landingSaveAll(next); showToast("Landing page update ho gaya.", "ok"); }
+      catch (e) { showToast("Update fail: " + e.message, "err"); }
+    };
   });
-  return out.slice(0, 20);
-}
-
-function refreshFunnelProductOptions(){
-  document.querySelectorAll('[data-funnel-row] select[data-f="productId"]').forEach(function(sel){
-    const cur = sel.value;
-    sel.innerHTML = '<option value="0">— Product chunein —</option>' + (PRODUCTS_CACHE||[]).map(function(p){ return '<option value="' + p.id + '">' + escAttr(p.name) + '</option>'; }).join("");
-    if (cur && cur !== "0") sel.value = cur;
+  wrap.querySelectorAll("[data-landing-del]").forEach(function(b){
+    b.onclick = async function(){
+      if (!confirm("Ye landing page delete kar dein? Link band ho jayega.")) return;
+      var id = +b.dataset.landingDel;
+      try {
+        await landingSaveAll(landingPagesState().filter(function(x){ return Number(x.productId) !== id; }));
+        showToast("Landing page delete ho gaya.", "ok");
+      } catch (e) { showToast("Delete fail: " + e.message, "err"); }
+    };
+  });
+  wrap.querySelectorAll("[data-migrate-funnel]").forEach(function(b){
+    b.onclick = async function(){
+      var idx = +b.dataset.migrateFunnel;
+      var funnelsNow = (SETTINGS_STATE && Array.isArray(SETTINGS_STATE.funnelPages)) ? SETTINGS_STATE.funnelPages.slice() : [];
+      var f = funnelsNow[idx];
+      if (!f) return;
+      var prod = (PRODUCTS_CACHE || []).find(function(p){ return Number(p.id) === Number(f.productId); });
+      if (!prod){
+        var sel = wrap.querySelector('[data-migrate-product="' + idx + '"]');
+        if (sel) prod = (PRODUCTS_CACHE || []).find(function(p){ return Number(p.id) === Number(sel.value); });
+      }
+      if (!prod){ showToast("Pehle product chunein, phir migration chalegi.", "err"); return; }
+      b.disabled = true; b.textContent = "Ban raha hai…";
+      try {
+        var next = landingPagesState().filter(function(x){ return Number(x.productId) !== Number(prod.id); });
+        var lp = landingSnapshotFromProduct(prod, landingForProduct(prod.id));
+        lp.slug = slugifyPageTitle(f.slug) || lp.slug;
+        lp.name = f.headline || lp.name;
+        lp.desc = f.desc || lp.desc;
+        lp.img = f.img || lp.img;
+        lp.old = Number(f.oldPrice) > 0 ? Number(f.oldPrice) : lp.old;
+        lp.active = f.active !== false;
+        var err = landingValidate(lp, next);
+        if (err) throw new Error(err);
+        next.push(lp);
+        funnelsNow.splice(idx, 1);
+        await landingSaveAll(next, funnelsNow);
+        showToast("✅ Naya landing page ban gaya aur purana record hat gaya: " + landingLink(lp.slug), "ok");
+      } catch (e) {
+        b.disabled = false; b.textContent = "Naye system mein banao, purana hatao";
+        showToast("Migration fail, purana page waisa hi hai: " + e.message, "err");
+      }
+    };
   });
 }

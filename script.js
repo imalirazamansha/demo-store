@@ -185,7 +185,7 @@ const DEFAULT_SETTINGS = {
    live_interval_sec: 5,
    live_stock_show: true,
    live_stock_limit: 5,
-  /* --- V3.6 Playful Pop layout: Instagram reels + blog (Content tab se) --- */ instaHandle: "", instaReels: [], blogPosts: [], showReels: true, showBlog: true, /* --- V3.9 Fashion options + editable section/PDP text --- */ showSizes: true, showColors: true, showDisclaimer: true, sectionText: {}, pdpText: { details: "", related: "", delivery: "" }, /* --- V3.10 Luxury theme content (Festive tiles, Collection tabs, Editorial banner) --- */ luxuryTiles: [], luxuryTabs: [], luxuryBanner: { img: "", eyebrow: "", title: "", button: "", cat: "" }, /* --- V3.11 Luxury: Ready To Wear tabs + Editorial slider --- */ luxuryRtwTabs: [], luxuryBanners: [], collectionPages: [], /* --- V5 Phase 4: custom pages (har theme, menu + SEO) --- */ customPages: [], funnelPages: [], /* --- V5 Phase 5: Meta (Pixel + CAPI) + custom code (har theme) --- */ meta: { pixelId: "", capiEnabled: false, testEventCode: "", hasCapiToken: false, capiTokenLast4: "" }, customCode: { head: "", body: "" }, webtools: { ga4Id: "", tiktokPixelId: "", gtmId: "", clarityId: "", gscVerification: "" }, waMessages: { orderConfirm: "", greeting: "", confirmEnabled: true }, reviewsEnabled: true, /* [REVIEWS-TOGGLE] default on */ /* --- V2 keys (Part A admin contract) --- */
+  /* --- V3.6 Playful Pop layout: Instagram reels + blog (Content tab se) --- */ instaHandle: "", instaReels: [], blogPosts: [], showReels: true, showBlog: true, /* --- V3.9 Fashion options + editable section/PDP text --- */ showSizes: true, showColors: true, showDisclaimer: true, sectionText: {}, pdpText: { details: "", related: "", delivery: "" }, /* --- V3.10 Luxury theme content (Festive tiles, Collection tabs, Editorial banner) --- */ luxuryTiles: [], luxuryTabs: [], luxuryBanner: { img: "", eyebrow: "", title: "", button: "", cat: "" }, /* --- V3.11 Luxury: Ready To Wear tabs + Editorial slider --- */ luxuryRtwTabs: [], luxuryBanners: [], collectionPages: [], /* --- V5 Phase 4: custom pages (har theme, menu + SEO) --- */ customPages: [], funnelPages: [], landingPages: [], /* --- V5 Phase 5: Meta (Pixel + CAPI) + custom code (har theme) --- */ meta: { pixelId: "", capiEnabled: false, testEventCode: "", hasCapiToken: false, capiTokenLast4: "" }, customCode: { head: "", body: "" }, webtools: { ga4Id: "", tiktokPixelId: "", gtmId: "", clarityId: "", gscVerification: "" }, waMessages: { orderConfirm: "", greeting: "", confirmEnabled: true }, reviewsEnabled: true, /* [REVIEWS-TOGGLE] default on */ /* --- V2 keys (Part A admin contract) --- */
   font_family: { name: "", stack: "", google: "" },
   theme_color: "",
   logo_url: "",
@@ -255,7 +255,8 @@ function stars(r){
   const f = Math.max(0, Math.min(5, Math.round(Number(r) || 0)));
   return "★".repeat(f) + "☆".repeat(5 - f);
 }
-function findP(id){ return PRODUCTS.find(x => x.id === +id); }
+var LANDING_PAGE = null; var LANDING_PRODUCT = null;
+function findP(id){ if (LANDING_PRODUCT && LANDING_PRODUCT.id === +id) return LANDING_PRODUCT; return PRODUCTS.find(x => x.id === +id); }
 /* [STEP5-REVIEWS] Har product ka reviews number 250-1400 ke darmiyan,
    product id se seeded: har product ka alag, refresh par wohi, badalta
    nahi (Math.random nahi). Server (_middleware) mein exact yehi hisaab
@@ -499,7 +500,7 @@ function mergeSettings(raw){
     return { product: cleanStr(x.product), name: cleanStr(x.name), city: cleanStr(x.city), rating: Number.isFinite(r) ? Math.min(5, Math.max(1, r)) : 5, text: cleanStr(x.text) };
   });
   if (Array.isArray(raw.budgetTiles)) out.budgetTiles = raw.budgetTiles.filter(x => x && typeof x === "object").map(x => ({ label: cleanStr(x.label), amount: cleanStr(x.amount), note: cleanStr(x.note), budget: cleanStr(x.budget) }));
-  if (Array.isArray(raw.trustItems)) out.trustItems = raw.trustItems.filter(x => x && typeof x === "object").map(x => ({ title: cleanStr(x.title), sub: cleanStr(x.sub) })); /* V3.6: Instagram reels + blog — key maujood ho to wahi (khaali = delete). */ if (typeof raw.instaHandle === "string") out.instaHandle = raw.instaHandle.trim(); if (Array.isArray(raw.instaReels)) out.instaReels = raw.instaReels.filter(x => x && typeof x === "object").map(x => ({ user: cleanStr(x.user), avatar: cleanStr(x.avatar), video: cleanStr(x.video), poster: cleanStr(x.poster), title: cleanStr(x.title) })); if (Array.isArray(raw.blogPosts)) out.blogPosts = raw.blogPosts.filter(x => x && typeof x === "object").map(x => ({ title: cleanStr(x.title), excerpt: cleanStr(x.excerpt), img: cleanStr(x.img), link: cleanStr(x.link), slug: cleanStr(x.slug), body: cleanStr(x.body), date: cleanStr(x.date), seoTitle: cleanStr(x.seoTitle), imgAlt: cleanStr(x.imgAlt), authorName: cleanStr(x.authorName), authorRole: cleanStr(x.authorRole), authorImg: cleanStr(x.authorImg) })); if (typeof raw.showReels === "boolean") out.showReels = raw.showReels; if (typeof raw.showBlog === "boolean") out.showBlog = raw.showBlog; /* V3.9: fashion toggles + section/PDP text. */ if (typeof raw.showSizes === "boolean") out.showSizes = raw.showSizes; if (typeof raw.showColors === "boolean") out.showColors = raw.showColors; if (raw.sectionText && typeof raw.sectionText === "object"){ Object.keys(raw.sectionText).forEach(k => { const v = raw.sectionText[k]; if (v && typeof v === "object") out.sectionText[k] = { eyebrow: String(v.eyebrow || ""), title: String(v.title || "") }; }); } if (raw.pdpText && typeof raw.pdpText === "object"){ ["details", "related", "delivery"].forEach(k => { if (typeof raw.pdpText[k] === "string") out.pdpText[k] = raw.pdpText[k]; }); } const luxStr = v => String(v || ""); if (Array.isArray(raw.luxuryTiles)) out.luxuryTiles = raw.luxuryTiles.filter(x => x && typeof x === "object").map(x => ({ label: luxStr(x.label), cat: luxStr(x.cat), img: luxStr(x.img) })).filter(x => x.label || x.cat || x.img).slice(0, 4); if (Array.isArray(raw.luxuryTabs)) out.luxuryTabs = raw.luxuryTabs.filter(x => x && typeof x === "object").map(x => ({ label: luxStr(x.label), cat: luxStr(x.cat) })).filter(x => x.label || x.cat).slice(0, 4); if (raw.luxuryBanner && typeof raw.luxuryBanner === "object"){ ["img", "eyebrow", "title", "button", "cat"].forEach(k => { if (typeof raw.luxuryBanner[k] === "string") out.luxuryBanner[k] = raw.luxuryBanner[k]; }); } if (Array.isArray(raw.luxuryRtwTabs)) out.luxuryRtwTabs = raw.luxuryRtwTabs.filter(x => x && typeof x === "object").map(x => ({ label: luxStr(x.label), cat: luxStr(x.cat) })).filter(x => x.label || x.cat).slice(0, 4); if (Array.isArray(raw.luxuryBanners)) out.luxuryBanners = raw.luxuryBanners.filter(x => x && typeof x === "object").map(x => ({ img: luxStr(x.img), eyebrow: luxStr(x.eyebrow), title: luxStr(x.title), button: luxStr(x.button), cat: luxStr(x.cat) })).filter(x => x.img).slice(0, 4); if (Array.isArray(raw.collectionPages)) out.collectionPages = raw.collectionPages.filter(x => x && typeof x === "object").map(x => ({ cat: luxStr(x.cat), title: luxStr(x.title), subtitle: luxStr(x.subtitle), img: luxStr(x.img) })).filter(x => x.cat).slice(0, 12); if (Array.isArray(raw.funnelPages)) out.funnelPages = raw.funnelPages.filter(x => x && typeof x === "object").map(x => ({ slug: String(x.slug || "").trim().toLowerCase(), productId: Number(x.productId) || 0, productSlug: String(x.productSlug || "").trim().toLowerCase(), headline: cleanStr(x.headline), sub: cleanStr(x.sub), img: cleanStr(x.img), oldPrice: Number(x.oldPrice) || 0, desc: String(x.desc || "").slice(0, 2000), benefits: String(x.benefits || "").slice(0, 3000), steps: String(x.steps || "").slice(0, 2000), faqs: String(x.faqs || "").slice(0, 4000), active: x.active !== false })).filter(x => x.slug).slice(0, 20); if (Array.isArray(raw.customPages)) out.customPages = raw.customPages.filter(x => x && typeof x === "object").map(x => ({ slug: String(x.slug || "").trim().toLowerCase(), title: luxStr(x.title), body: String(x.body || "").slice(0, 20000), seoTitle: luxStr(x.seoTitle), showInHeader: x.showInHeader === true, showInFooter: x.showInFooter === true })).filter(x => x.slug).slice(0, 20); /* V5 Phase 5: Meta + custom code — whitelist rebuild; capiToken yahan KABHI nahi aata (wo store_meta_secrets mein hai, Part B). */ if (raw.meta && typeof raw.meta === "object"){ out.meta = { pixelId: String(raw.meta.pixelId || "").replace(/[^0-9]/g, "").slice(0, 20), capiEnabled: raw.meta.capiEnabled === true, testEventCode: String(raw.meta.testEventCode || "").slice(0, 64), hasCapiToken: raw.meta.hasCapiToken === true, capiTokenLast4: String(raw.meta.capiTokenLast4 || "").slice(-4) }; } if (raw.customCode && typeof raw.customCode === "object"){ out.customCode = { head: String(raw.customCode.head || "").slice(0, 50000), body: String(raw.customCode.body || "").slice(0, 50000) }; }
+  if (Array.isArray(raw.trustItems)) out.trustItems = raw.trustItems.filter(x => x && typeof x === "object").map(x => ({ title: cleanStr(x.title), sub: cleanStr(x.sub) })); /* V3.6: Instagram reels + blog — key maujood ho to wahi (khaali = delete). */ if (typeof raw.instaHandle === "string") out.instaHandle = raw.instaHandle.trim(); if (Array.isArray(raw.instaReels)) out.instaReels = raw.instaReels.filter(x => x && typeof x === "object").map(x => ({ user: cleanStr(x.user), avatar: cleanStr(x.avatar), video: cleanStr(x.video), poster: cleanStr(x.poster), title: cleanStr(x.title) })); if (Array.isArray(raw.blogPosts)) out.blogPosts = raw.blogPosts.filter(x => x && typeof x === "object").map(x => ({ title: cleanStr(x.title), excerpt: cleanStr(x.excerpt), img: cleanStr(x.img), link: cleanStr(x.link), slug: cleanStr(x.slug), body: cleanStr(x.body), date: cleanStr(x.date), seoTitle: cleanStr(x.seoTitle), imgAlt: cleanStr(x.imgAlt), authorName: cleanStr(x.authorName), authorRole: cleanStr(x.authorRole), authorImg: cleanStr(x.authorImg) })); if (typeof raw.showReels === "boolean") out.showReels = raw.showReels; if (typeof raw.showBlog === "boolean") out.showBlog = raw.showBlog; /* V3.9: fashion toggles + section/PDP text. */ if (typeof raw.showSizes === "boolean") out.showSizes = raw.showSizes; if (typeof raw.showColors === "boolean") out.showColors = raw.showColors; if (raw.sectionText && typeof raw.sectionText === "object"){ Object.keys(raw.sectionText).forEach(k => { const v = raw.sectionText[k]; if (v && typeof v === "object") out.sectionText[k] = { eyebrow: String(v.eyebrow || ""), title: String(v.title || "") }; }); } if (raw.pdpText && typeof raw.pdpText === "object"){ ["details", "related", "delivery"].forEach(k => { if (typeof raw.pdpText[k] === "string") out.pdpText[k] = raw.pdpText[k]; }); } const luxStr = v => String(v || ""); if (Array.isArray(raw.luxuryTiles)) out.luxuryTiles = raw.luxuryTiles.filter(x => x && typeof x === "object").map(x => ({ label: luxStr(x.label), cat: luxStr(x.cat), img: luxStr(x.img) })).filter(x => x.label || x.cat || x.img).slice(0, 4); if (Array.isArray(raw.luxuryTabs)) out.luxuryTabs = raw.luxuryTabs.filter(x => x && typeof x === "object").map(x => ({ label: luxStr(x.label), cat: luxStr(x.cat) })).filter(x => x.label || x.cat).slice(0, 4); if (raw.luxuryBanner && typeof raw.luxuryBanner === "object"){ ["img", "eyebrow", "title", "button", "cat"].forEach(k => { if (typeof raw.luxuryBanner[k] === "string") out.luxuryBanner[k] = raw.luxuryBanner[k]; }); } if (Array.isArray(raw.luxuryRtwTabs)) out.luxuryRtwTabs = raw.luxuryRtwTabs.filter(x => x && typeof x === "object").map(x => ({ label: luxStr(x.label), cat: luxStr(x.cat) })).filter(x => x.label || x.cat).slice(0, 4); if (Array.isArray(raw.luxuryBanners)) out.luxuryBanners = raw.luxuryBanners.filter(x => x && typeof x === "object").map(x => ({ img: luxStr(x.img), eyebrow: luxStr(x.eyebrow), title: luxStr(x.title), button: luxStr(x.button), cat: luxStr(x.cat) })).filter(x => x.img).slice(0, 4); if (Array.isArray(raw.collectionPages)) out.collectionPages = raw.collectionPages.filter(x => x && typeof x === "object").map(x => ({ cat: luxStr(x.cat), title: luxStr(x.title), subtitle: luxStr(x.subtitle), img: luxStr(x.img) })).filter(x => x.cat).slice(0, 12); if (Array.isArray(raw.funnelPages)) out.funnelPages = raw.funnelPages.filter(x => x && typeof x === "object").map(x => ({ slug: String(x.slug || "").trim().toLowerCase(), productId: Number(x.productId) || 0, productSlug: String(x.productSlug || "").trim().toLowerCase(), headline: cleanStr(x.headline), sub: cleanStr(x.sub), img: cleanStr(x.img), oldPrice: Number(x.oldPrice) || 0, desc: String(x.desc || "").slice(0, 2000), benefits: String(x.benefits || "").slice(0, 3000), steps: String(x.steps || "").slice(0, 2000), faqs: String(x.faqs || "").slice(0, 4000), active: x.active !== false })).filter(x => x.slug).slice(0, 20); if (Array.isArray(raw.landingPages)) out.landingPages = raw.landingPages.filter(x => x && typeof x === "object").map(x => ({ slug: String(x.slug || "").trim().toLowerCase(), productId: Number(x.productId) || 0, name: cleanStr(x.name), price: Math.max(0, Math.round(Number(x.price) || 0)), old: Number(x.old) > 0 ? Math.round(Number(x.old)) : null, cat: cleanStr(x.cat), img: cleanStr(x.img), gallery: Array.isArray(x.gallery) ? x.gallery.map(cleanStr).filter(Boolean).slice(0, 10) : [], desc: String(x.desc || "").slice(0, 20000), rating: Math.min(5, Math.max(0, Number(x.rating) || 0)), reviews: Math.max(0, Math.round(Number(x.reviews) || 0)), delivery_fee: Math.max(0, Math.round(Number(x.delivery_fee) || 0)), discount_pct: Number(x.discount_pct) > 0 ? Math.min(90, Math.round(Number(x.discount_pct))) : null, featured: x.featured === true, fabric: cleanStr(x.fabric) || null, sizes: Array.isArray(x.sizes) ? x.sizes.map(cleanStr).filter(Boolean).slice(0, 12) : [], colors: Array.isArray(x.colors) ? x.colors.filter(c => c && typeof c === "object").map(c => ({ name: cleanStr(c.name), hex: /^#[0-9a-fA-F]{6}$/.test(String(c.hex || "")) ? String(c.hex) : "#8A8A8A" })).filter(c => c.name).slice(0, 12) : [], active: x.active !== false })).filter(x => x.slug && x.productId).slice(0, 200); if (Array.isArray(raw.customPages)) out.customPages = raw.customPages.filter(x => x && typeof x === "object").map(x => ({ slug: String(x.slug || "").trim().toLowerCase(), title: luxStr(x.title), body: String(x.body || "").slice(0, 20000), seoTitle: luxStr(x.seoTitle), showInHeader: x.showInHeader === true, showInFooter: x.showInFooter === true })).filter(x => x.slug).slice(0, 20); /* V5 Phase 5: Meta + custom code — whitelist rebuild; capiToken yahan KABHI nahi aata (wo store_meta_secrets mein hai, Part B). */ if (raw.meta && typeof raw.meta === "object"){ out.meta = { pixelId: String(raw.meta.pixelId || "").replace(/[^0-9]/g, "").slice(0, 20), capiEnabled: raw.meta.capiEnabled === true, testEventCode: String(raw.meta.testEventCode || "").slice(0, 64), hasCapiToken: raw.meta.hasCapiToken === true, capiTokenLast4: String(raw.meta.capiTokenLast4 || "").slice(-4) }; } if (raw.customCode && typeof raw.customCode === "object"){ out.customCode = { head: String(raw.customCode.head || "").slice(0, 50000), body: String(raw.customCode.body || "").slice(0, 50000) }; }
   if (raw.webtools && typeof raw.webtools === "object"){ out.webtools = wtSanitize(raw.webtools); } /* [WEB-TOOLS] */
   if (raw.waMessages && typeof raw.waMessages === "object"){ out.waMessages = waMsgSanitize(raw.waMessages); } /* [WA-MESSAGE] */
   if (raw.reviewsEnabled === false) out.reviewsEnabled = false; /* [REVIEWS-TOGGLE] sirf asal false band, missing/ghalat = on */
@@ -1231,8 +1232,8 @@ PRODUCTS = cachedProducts;
    /* [PDP-SLUG] (2026-12-09): refresh / shared link - slug path /<slug> ya purana #product/<id> ho to wahi product kholo; history stack bhi set karo taa ke back homepage par jaye. PDP pehle se khula ho to dobara na kholo. */
    /* [OPTION2] Refresh par wohi page: history.state cart/checkout ho to wohi kholo.
       Checkout entries state se, warna cart se. Fresh direct load par state nahi hota. */
-   try { var _hs = history.state; var _cc = snCartCheckoutPath(); if (_cc === "checkout" || (_hs && _hs.view === "checkout")){ var _en = (_hs && _hs.entries && _hs.entries.length) ? _hs.entries : cartEntries(); _en = _en.filter(function(en){ return isResolvableKey(en[0]); }); if (_en.length){ checkoutState = { source: (_hs && _hs.source) || "cart", entries: _en }; showCheckoutPage(false); return; } renderCart(); showPage("cartPage"); return; } if (_cc === "cart" || (_hs && _hs.view === "cart")){ renderCart(); showPage("cartPage"); return; } } catch(e){}
-   if (typeof funnelRoute === "function" && funnelRoute()) return;
+   try { var _hs = history.state; if (typeof landingContextFromUrl === "function") landingContextFromUrl(_hs && _hs.landingSlug); var _cc = snCartCheckoutPath(); if (_cc === "checkout" || (_hs && _hs.view === "checkout")){ var _en = (_hs && _hs.entries && _hs.entries.length) ? _hs.entries : cartEntries(); _en = _en.filter(function(en){ return isResolvableKey(en[0]); }); if (_en.length){ checkoutState = { source: (_hs && _hs.source) || "cart", entries: _en, landingSlug: (_hs && _hs.landingSlug) || (LANDING_PAGE && LANDING_PAGE.slug) || null }; showCheckoutPage(false); return; } renderCart(); showPage("cartPage"); return; } if (_cc === "cart" || (_hs && _hs.view === "cart")){ renderCart(); showPage("cartPage"); return; } } catch(e){}
+   if (typeof landingRoute === "function" && landingRoute()) return; if (typeof funnelRoute === "function" && funnelRoute()) return;
    (function(){ /* [STEP47] Server productPage khula bhejta hai, is liye !hidden ko "pehle se khula" samajhna ghalat tha: openProduct kabhi chalta hi nahi tha, pdpId null rehta tha, rating/stock/live/mega/delivery ghayab aur Add to Cart / Order Now dead thay. Ab slug se product dhoondh kar openProduct lazmi chalega; sirf wahi product pehle se asal mein khula ho (pdpId match) to dobara nahi. */ var hid = pdpHashId(); if (hid !== null){ var hp = null; try { hp = findP(hid); } catch (e) {} if (hp){ if (pdpId === hp.id) return; pdpSetupLoadStack(hp.id); openProduct(hp.id, false); return; } } var slug = pdpQuerySlug() || pdpSlugPath(); if (slug === null) return; var sp = null; try { sp = findBySlug(slug); } catch (e) {} if (!sp) return; if (pdpId === sp.id) return; pdpSetupLoadStack(sp.id); openProduct(sp.id, false); })();
    /* [CATEGORY-PAGES-STEP7] Direct load / refresh category URL par (products + categories load ke baad, sirf aik dafa) — koi aur page pehle se khula ho to na chheerein; unknown category slug homepage par saaf URL ke saath. */
    (function(){ if (__categoryPageOpened) return; __categoryPageOpened = true; var cs = categorySlugPath(); if (cs === null) return; var anyOpen = ["productPage", "customPage", "policyPage", "blogPage", "blogPostPage"] /* [STEP47] collectionPage is list se bahar: server refresh par collectionPage khula bhejta hai, pehle yehi guard openCategoryPage ko rok deta tha aur saada server card hi reh jata tha. __categoryPageOpened once-guard dobara render rokta hai. */.some(function(id){ var el = document.getElementById(id); return el && !el.hidden; }); if (anyOpen) return; var cat = findCategoryBySlug(cs); if (!cat){ cleanCategoryUrl(); return; } categorySetupLoadStack(cat, cat); openCategoryPage(cat, cat, false); })();
@@ -2331,9 +2332,9 @@ function dateText(days){
 }
 function openProduct(id, push){
   const p = findP(id); if (!p) return;
-  if (typeof showFloatVideo === "function") showFloatVideo(p);
+  if (!LANDING_PAGE && typeof showFloatVideo === "function") showFloatVideo(p); if (LANDING_PAGE && typeof hideFloatVideo === "function") hideFloatVideo();
   pdpId = id; pdpQty = 1;
-  applyProductSeo(p); /* [PRODUCT-SEO] title + meta + og + JSON-LD */
+  if (LANDING_PAGE){ document.title = p.name + " | " + (SETTINGS.store_name || "Store"); var _nr = document.querySelector('meta[name="robots"]'); if (!_nr){ _nr = document.createElement("meta"); _nr.name = "robots"; document.head.appendChild(_nr); } _nr.content = "noindex,nofollow"; } else applyProductSeo(p); /* [PRODUCT-SEO] title + meta + og + JSON-LD */
 
   $("#pdpImg").src = imgSrc(p.img || ""); $("#pdpImg").alt = productAlt(p);
    /* [PDP-REDESIGN] (2026-12-08): PDP gallery — dots + finger swipe + auto-slide (card-gallery V3.6 pattern). Thumbnail strip hata di — user: dots hone chahiye, thumbnail nahi. */
@@ -2357,7 +2358,7 @@ function openProduct(id, push){
    const _bsBadge = $("#pdpBadgeBest"); if (_bsBadge) _bsBadge.hidden = !p.featured;
    const _offBadge = $("#pdpBadgeOff"); if (_offBadge){ if (pct > 0){ _offBadge.textContent = "-" + pct + "%"; _offBadge.hidden = false; } else _offBadge.hidden = true; }
   const pdpAddBtn = $("#pdpAdd"), pdpOrderBtn = $("#pdpOrder");
-  pdpAddBtn.disabled = isOut; pdpAddBtn.textContent = isOut ? "OUT OF STOCK" : "ADD TO CART";
+  pdpAddBtn.disabled = isOut; pdpAddBtn.textContent = isOut ? "OUT OF STOCK" : (LANDING_PAGE ? "WhatsApp" : "ADD TO CART"); pdpAddBtn.classList.toggle("landing-wa-btn", !!LANDING_PAGE);
   pdpOrderBtn.disabled = isOut; pdpOrderBtn.innerHTML = isOut ? "OUT OF STOCK" : `${icon("lock", "ic-inline")} ORDER NOW`;
   /* [LIVE-COUNTER] (2026-12-08): live counters + stock line — admin-controlled (SETTINGS.live_*). */
    var _lc = liveCfg();
@@ -2413,8 +2414,8 @@ function openProduct(id, push){
   const stPrice = $("#pdpStickyPrice"); if (stPrice) stPrice.textContent = fmt(p.price);
   const stName = $("#pdpStickyName"); if (stName) stName.textContent = p.name;
   const stAdd = $("#pdpStickyAdd"), stOrder = $("#pdpStickyOrder");
-  if (stAdd) stAdd.disabled = isOut;
-  if (stOrder) stOrder.disabled = isOut;
+  if (stAdd){ stAdd.disabled = isOut; stAdd.textContent = LANDING_PAGE ? "WhatsApp" : "ADD TO CART"; stAdd.classList.toggle("landing-wa-btn", !!LANDING_PAGE); }
+  if (stOrder){ stOrder.disabled = isOut; stOrder.textContent = LANDING_PAGE ? "ORDER NOW" : "BUY NOW"; }
   pdpQty = 1; syncPdpQty();
   $("#pdpEtaText").textContent = `Get it by ${dateText(3)} – ${dateText(5)}`;
   $("#pdpD1").textContent = dateText(0);
@@ -2422,7 +2423,7 @@ function openProduct(id, push){
   $("#pdpD3").textContent = `${dateText(3)} – ${dateText(5)}`;
   $("#pdpDesc").innerHTML = descHtml(p.desc) + '<p style="margin-top:12px">' + esc(p.name) + ' online Pakistan mein ' + esc(SETTINGS.store_name || "hamare store") + ' par sirf ' + fmt(p.price) + ' mein | Cash on Delivery available hai, payment parcel milne par karein. ' + (p.cat ? esc(p.cat) + ' category ka ye product quality checked hai aur poore Pakistan mein delivery hoti hai.' : 'Quality checked product, poore Pakistan mein delivery.') + '</p>';
   renderPdpReviews(p); /* [REVIEWS] */
-  const related = PRODUCTS.filter(x => x.cat === p.cat && x.id !== p.id).slice(0, 4);
+  const related = LANDING_PAGE ? [] : PRODUCTS.filter(x => x.cat === p.cat && x.id !== p.id).slice(0, 4);
   const wrap = $("#relatedWrap");
   wrap.innerHTML = related.map(x => cardHTML(x, { buyOnly: true })).join("");
   bindCards(wrap);
@@ -2597,7 +2598,7 @@ function renderPdpCustomFields(p){
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeLb(); });
 })();
 /* ---------- PDP sticky buy bar (mobile) ---------- */
-$("#pdpStickyAdd").onclick = () => { if (pdpId !== null) addToCart(pdpId, pdpQty, pdpVariant); };
+$("#pdpStickyAdd").onclick = () => { if (LANDING_PAGE){ openLandingWhatsApp(); return; } if (pdpId !== null) addToCart(pdpId, pdpQty, pdpVariant); };
 $("#pdpStickyOrder").onclick = () => { if (pdpId !== null) buyNow(pdpId, pdpQty, pdpVariant); };
 function updatePdpSticky(){
   const bar = $("#pdpSticky");
@@ -2692,7 +2693,7 @@ $("#pdpPlus").onclick = () => {
   }
   pdpQty++; syncPdpQty();
 };
-$("#pdpAdd").onclick = () => { if (pdpId !== null) addToCart(pdpId, pdpQty, pdpVariant); };
+$("#pdpAdd").onclick = () => { if (LANDING_PAGE){ openLandingWhatsApp(); return; } if (pdpId !== null) addToCart(pdpId, pdpQty, pdpVariant); };
 $("#pdpOrder").onclick = () => { if (pdpId !== null) buyNow(pdpId, pdpQty, pdpVariant); };
 
 /* ---------- V3.9: per-product sizes/colors (products.options) ---------- options = { sizes: ["S","M","L","XL"], colors: [{name, hex}] }. Cart keys variant-aware hain: "id" (purani cart, bina variant) ya "id|size|color" — purani cart entries bina toote chalti rehti hain. */ let pdpVariant = { size: null, color: null }; const COLOR_NAME_HEX = {"red":"#DC2626","blue":"#2563EB","green":"#16A34A","black":"#111111","white":"#F5F5F5","yellow":"#EAB308","pink":"#EC4899","purple":"#9333EA","orange":"#EA580C","brown":"#92400E","grey":"#6B7280","gray":"#6B7280","beige":"#D6CDBF","maroon":"#7F1D1D","navy":"#1E3A8A","teal":"#0D9488","gold":"#D4A017","silver":"#C0C0C0","lavender":"#E6E6FA","mustard":"#D9A404","olive":"#808000","cream":"#FFFDD0","sky blue":"#38BDF8","coral":"#FF7F50"}; function productOptions(p){ const o = (p && p.options && typeof p.options === "object") ? p.options : {}; const sizes = Array.isArray(o.sizes) ? o.sizes.map(s => String(s).trim()).filter(Boolean).slice(0, 12) : []; const colors = Array.isArray(o.colors) ? o.colors.map(c => (typeof c === "string" ? { name: c.trim(), hex: COLOR_NAME_HEX[c.trim().toLowerCase()] || "#8A8A8A" } : c)).filter(c => c && typeof c === "object" && String(c.name || "").trim()).map(c => ({ name: String(c.name).trim(), hex: /^#[0-9a-fA-F]{6}$/.test(String(c.hex || "")) ? String(c.hex) : (COLOR_NAME_HEX[String(c.name).trim().toLowerCase()] || "#8A8A8A") })).slice(0, 12) : []; return { sizes, colors }; } function cartKey(id, v){ const s = (v && v.size) ? String(v.size) : ""; const c = (v && v.color) ? String(v.color) : ""; return (s || c) ? (id + "|" + s + "|" + c) : String(id); } function parseCartKey(k){ const parts = String(k).split("|"); return { id: +parts[0], size: parts[1] || null, color: parts[2] || null }; } function variantText(v){ const parts = []; if (v && v.size) parts.push("Size: " + v.size); if (v && v.color) parts.push(v.color); return parts.join(" • "); } function renderPdpOptions(p){ let box = document.getElementById("pdpOptions"); if (!box){ box = document.createElement("div"); box.id = "pdpOptions"; const qtyRow = document.querySelector(".pdp-info .qty-row"); if (qtyRow && qtyRow.parentNode) qtyRow.parentNode.insertBefore(box, qtyRow); else return; } const { sizes, colors } = productOptions(p); const showSizes = SETTINGS.showSizes !== false && sizes.length > 0; const showColors = SETTINGS.showColors !== false && colors.length > 0; pdpVariant = { size: showSizes ? sizes[0] : null, color: showColors ? colors[0].name : null }; let h = ""; if (showSizes) h += `<div class="opt-block"><span class="opt-label">Size: <strong>${esc(pdpVariant.size)}</strong></span><div class="size-pills">${sizes.map(s => `<button type="button" class="size-pill${s === pdpVariant.size ? " on" : ""}" data-size="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>`; if (showColors) h += `<div class="opt-block"><span class="opt-label">Color: <strong>${esc(pdpVariant.color)}</strong></span><div class="color-swatches">${colors.map(c => `<button type="button" class="color-swatch${c.name === pdpVariant.color ? " on" : ""}" data-color="${esc(c.name)}" style="background:${c.hex}" title="${esc(c.name)}" aria-label="${esc(c.name)}"></button>`).join("")}</div></div>`; box.innerHTML = h; box.hidden = !h; box.querySelectorAll("[data-size]").forEach(b => b.onclick = () => { pdpVariant.size = b.dataset.size; b.closest(".opt-block").querySelectorAll("[data-size]").forEach(x => x.classList.toggle("on", x === b)); b.closest(".opt-block").querySelector(".opt-label strong").textContent = b.dataset.size; }); box.querySelectorAll("[data-color]").forEach(b => b.onclick = () => { pdpVariant.color = b.dataset.color; b.closest(".opt-block").querySelectorAll("[data-color]").forEach(x => x.classList.toggle("on", x === b)); b.closest(".opt-block").querySelector(".opt-label strong").textContent = b.dataset.color; }); } /* ---------- Cart ---------- */
@@ -2888,7 +2889,7 @@ function snCoDraftKey(){ return "sn_co_draft_" + (STORE_SLUG || "default"); }
 function snCoSaveDraft(){ try { var f = document.getElementById("checkoutForm"); if (!f) return; var o = { ts: Date.now() }; ["name","phone","city","address","landmark"].forEach(function(k){ var el = f.elements[k]; if (el) o[k] = el.value || ""; }); o.cf = {}; Array.prototype.forEach.call(f.querySelectorAll("[name^='cf_']"), function(el){ o.cf[el.name] = el.value || ""; }); sessionStorage.setItem(snCoDraftKey(), JSON.stringify(o)); } catch(e){} }
 function snCoRestoreDraft(){ try { var raw = sessionStorage.getItem(snCoDraftKey()); if (!raw) return; var o = JSON.parse(raw); if (!o || !o.ts || Date.now() - o.ts > 86400000) return; var f = document.getElementById("checkoutForm"); if (!f) return; ["name","phone","city","address","landmark"].forEach(function(k){ var el = f.elements[k]; if (el && !el.value && o[k]) el.value = o[k]; }); if (o.cf) Object.keys(o.cf).forEach(function(k){ var el = f.elements[k]; if (el && !el.value && o.cf[k]) el.value = o.cf[k]; }); } catch(e){} }
 function snCoClearDraft(){ try { sessionStorage.removeItem(snCoDraftKey()); } catch(e){} }
-function showCheckoutPage(push){ if (checkoutState && checkoutState.entries && checkoutState.entries.length) checkoutState.entries = clampEntriesToStock(checkoutState.entries); if(typeof refreshCouponVisibility==="function") refreshCouponVisibility(); renderCheckoutFields(); snCoRestoreDraft(); renderCheckoutSummary(); if (push !== false){ __saveHomeScroll(); var _cs = { view: "checkout", source: (checkoutState && checkoutState.source) || "cart", pdp: null, entries: (checkoutState && checkoutState.entries) || [] }; if (_cs.source === "buynow" && checkoutState && checkoutState.entries && checkoutState.entries.length){ try { _cs.pdp = parseCartKey(checkoutState.entries[0][0]).id; } catch (e) {} } __pushViewState(_cs, snUrl("/checkout")); } showPage("checkoutPage"); if (push !== false) metaInitiateCheckout(); /* V5 Phase 5: Meta InitiateCheckout. */ }
+function showCheckoutPage(push){ if (checkoutState && checkoutState.entries && checkoutState.entries.length) checkoutState.entries = clampEntriesToStock(checkoutState.entries); if(typeof refreshCouponVisibility==="function") refreshCouponVisibility(); renderCheckoutFields(); snCoRestoreDraft(); renderCheckoutSummary(); if (push !== false){ __saveHomeScroll(); var _cs = { view: "checkout", source: (checkoutState && checkoutState.source) || "cart", pdp: null, entries: (checkoutState && checkoutState.entries) || [], landingSlug: (checkoutState && checkoutState.landingSlug) || (LANDING_PAGE && LANDING_PAGE.slug) || null }; if (_cs.source === "buynow" && checkoutState && checkoutState.entries && checkoutState.entries.length){ try { _cs.pdp = parseCartKey(checkoutState.entries[0][0]).id; } catch (e) {} } __pushViewState(_cs, snUrl("/checkout")); } showPage("checkoutPage"); if (push !== false) metaInitiateCheckout(); /* V5 Phase 5: Meta InitiateCheckout. */ }
 function buyNow(id, qty, variant){
   const p = findP(id); if (!p) return;
   const limit = stockLimitFor(p);
@@ -2896,7 +2897,7 @@ function buyNow(id, qty, variant){
   const wanted = Math.max(1, Math.floor(Number(qty) || 1));
   const actual = Math.min(wanted, limit);
   if (actual < wanted) stockLimitMessage(p, limit);
-  checkoutState = { source: "buynow", entries: [[cartKey(id, variant), actual]] };
+  checkoutState = { source: "buynow", entries: [[cartKey(id, variant), actual]], landingSlug: LANDING_PAGE ? LANDING_PAGE.slug : null };
   showCheckoutPage();
 }
 $("#continueBtn").onclick = showHome;
@@ -3108,7 +3109,7 @@ $("#checkoutForm").onsubmit = async e => {
   if (!idemKey){ idemKey = idemNewKey(); idemSetKey(idemKey); }
   const buildRpcBody = () => {
     const lines = checkoutState.entries.map(([k,q]) => { const { id, size, color } = parseCartKey(k);
-      const line = { id, qty: q }; if (size) line.size = size; if (color) line.color = color; return line;
+      const line = { id, qty: q }; if (size) line.size = size; if (color) line.color = color; if (checkoutState && checkoutState.landingSlug) line.landing_slug = checkoutState.landingSlug; return line;
     });
     /* Custom checkout fields: [{label, value}] — not price-relevant, stored as-is. */
     const customFields = coFields.length
@@ -3234,6 +3235,7 @@ function acSaveAbandoned(){
       var line = { id: parsed.id, qty: Number(en[1]) || 1 };
       if (parsed.size) line.size = parsed.size;
       if (parsed.color) line.color = parsed.color;
+      if (checkoutState.landingSlug){ line.landing_slug = checkoutState.landingSlug; var _lp = (typeof findLanding === "function") ? findLanding(checkoutState.landingSlug) : null; if (_lp && Number(_lp.productId) === Number(parsed.id)){ line.name = _lp.name; line.price = Number(_lp.price) || 0; } } /* [LANDING-RECOVERY-FIX] landing snapshot ki qeemat/title, store product ki nahi (findP ghalat tha) */
       return line;
     }).filter(function(l){ return l.id > 0; });
     if (!items.length) return;
@@ -3244,6 +3246,11 @@ function acSaveAbandoned(){
     _acLastSig = sig;
     acRpc("save_abandoned_cart", { p_store_id: STORE_ID, p_phone: phone, p_name: name, p_city: city, p_items: items });
     setTimeout(function(){ snAttachSource("attach_cart_source", { p_store_id: STORE_ID, p_phone: phone }); }, 1500); /* [ORDER-SOURCE] */
+    /* [LANDING-RECOVERY-FIX] attach_landing_cart_source timer hataya: woh
+       race tha (page band/navigation par timer mar jata tha). Ab
+       save_abandoned_cart khud items ke landing_slug ko server par verify
+       karke abandoned_carts.landing_slug + landing qeemat atomic save
+       karta hai (migration-staging-recoveryfix.sql). */
   } catch (e) {}
 }
 function acScheduleSave(){
@@ -3991,6 +3998,71 @@ const DEFAULT_HELP_HTML = $("#footerHelpLinks") ? $("#footerHelpLinks").innerHTM
 applySettings();
 renderFaq();
 boot();
+
+
+/* ===== [LANDING] Product landing pages (2026-12-31) =====
+   Admin Products tab se bante hain (SETTINGS.landingPages). Har product ka
+   aik hi page, store par list nahi, sirf direct link /<slug> ya
+   ?landing=<slug>. Customer page asal PDP hi hai (openProduct reuse),
+   sirf navigation/Add to Cart band. Qeemat snapshot ki hai lekin order
+   server create_order mein landing record se dobara parhta hai. */
+function landingList(){ return ((SETTINGS && Array.isArray(SETTINGS.landingPages)) ? SETTINGS.landingPages : []).filter(function(x){ return x && x.slug && x.active !== false; }); }
+function findLanding(slug){ slug = String(slug || "").trim().toLowerCase(); return landingList().find(function(x){ return x.slug === slug; }) || null; }
+function landingSlugFromUrl(){
+  try { var q = new URLSearchParams(location.search).get("landing"); if (q) return q.trim().toLowerCase(); } catch (e) {}
+  var seg = snRouteParts().join("/");
+  if (!seg || seg.indexOf("/") !== -1) return null;
+  if (/\.[a-z0-9]+$/i.test(seg)) return null;
+  return seg.toLowerCase();
+}
+function landingPseudoProduct(lp){
+  var parent = PRODUCTS.find(function(x){ return x.id === Number(lp.productId); });
+  if (!parent) return null;
+  var p = Object.assign({}, parent, {
+    name: lp.name || parent.name, price: Number(lp.price) || 0,
+    old: Number(lp.old) > 0 ? Number(lp.old) : null,
+    cat: lp.cat || parent.cat, img: lp.img || parent.img,
+    gallery: Array.isArray(lp.gallery) ? lp.gallery : [],
+    desc: lp.desc || "", rating: Number(lp.rating) || parent.rating,
+    reviews: Number(lp.reviews) || 0,
+    delivery_fee: Number(lp.delivery_fee) || 0,
+    discount_pct: Number(lp.discount_pct) > 0 ? Number(lp.discount_pct) : null,
+    featured: lp.featured === true, fabric: lp.fabric || null,
+    stock: parent.stock, active: true, seo_noindex: true
+  });
+  p.options = Object.assign({}, parent.options || {}, {
+    sizes: Array.isArray(lp.sizes) ? lp.sizes : [],
+    colors: Array.isArray(lp.colors) ? lp.colors : [],
+    video_url: null
+  });
+  return p;
+}
+function landingContextFromUrl(preferredSlug){
+  var slug = preferredSlug || landingSlugFromUrl();
+  if (!slug) return null;
+  var lp = findLanding(slug);
+  if (!lp) return null;
+  var p = landingPseudoProduct(lp);
+  if (!p) return null;
+  LANDING_PAGE = lp; LANDING_PRODUCT = p;
+  document.body.classList.add("landing-open");
+  return lp;
+}
+function landingRoute(){
+  var lp = landingContextFromUrl();
+  if (!lp) return false;
+  openProduct(LANDING_PRODUCT.id, false);
+  return true;
+}
+function openLandingWhatsApp(){
+  if (!LANDING_PAGE || !LANDING_PRODUCT) return;
+  var wa = waDigits();
+  if (!wa){ toast("WhatsApp number set nahi hai"); return; }
+  var variant = variantText(pdpVariant);
+  var text = "Assalam o alaikum, mujhe " + LANDING_PRODUCT.name + " order karna hai (" + fmt(LANDING_PRODUCT.price) + ")"
+    + (variant ? " — " + variant : "") + ", quantity " + pdpQty + ".";
+  window.open("https://wa.me/" + wa + "?text=" + encodeURIComponent(text), "_blank", "noopener");
+}
 
 /* ===== [FUNNEL] Campaign landing pages (2026-12-19) =====
    Admin Content tab se bante hain (SETTINGS.funnelPages). Sirf link se
