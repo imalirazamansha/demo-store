@@ -2222,6 +2222,14 @@ function pdpBackToShop(){ showHome(); }
 try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
 window.addEventListener("popstate", function(e){
   var st = null; try { st = (e && e.state) || history.state; } catch (err) {}
+  /* [LANDING-BACK] Landing active ho to back kabhi store home par nahi:
+     checkout entry aage jaane par waisa hi khule, baaki har back landing
+     par hi wapas (trap entry dobara push). Normal store par guard band. */
+  if (typeof LANDING_PAGE !== "undefined" && LANDING_PAGE && !(st && st.view === "checkout")){
+    landingBackTrap();
+    if (LANDING_PRODUCT) openProduct(LANDING_PRODUCT.id, false);
+    return;
+  }
   /* 1) State-first: cart/checkout entries. */
   if (st && st.view === "checkout"){
     if ((!checkoutState || !checkoutState.entries || !checkoutState.entries.length) && st.entries && st.entries.length) checkoutState = { source: st.source || "cart", entries: st.entries };
@@ -2296,6 +2304,8 @@ function __saveHomeScroll(){
   } catch (e) {}
 }
 function showHomeRestore(){
+  /* [LANDING-BACK] Back se home restore landing par kabhi nahi. */
+  if (typeof LANDING_PAGE !== "undefined" && LANDING_PAGE && LANDING_PRODUCT){ landingBackTrap(); openProduct(LANDING_PRODUCT.id, false); return; }
   resetStoreTitle();
   var y = 0;
   try { var st = history.state; if (st && typeof st.scroll === "number" && isFinite(st.scroll)) y = Math.max(0, st.scroll); } catch (e) {}
@@ -4048,10 +4058,24 @@ function landingContextFromUrl(preferredSlug){
   document.body.classList.add("landing-open");
   return lp;
 }
+var __landingBackGuard = false;
+function landingBackTrap(){
+  /* Landing URL par hi trap entry: back press is entry par aata hai aur
+     popstate guard isay dobara push kar deta hai, is liye home kabhi
+     nahi khulta aur customer landing par hi rehta hai. */
+  try { history.pushState({ view: "landing", landingSlug: LANDING_PAGE ? LANDING_PAGE.slug : null }, "", location.pathname + location.search); } catch (e) {}
+}
+function landingInstallBackGuard(){
+  if (__landingBackGuard || !LANDING_PAGE) return;
+  __landingBackGuard = true;
+  try { history.replaceState({ view: "landing", landingSlug: LANDING_PAGE.slug }, "", location.pathname + location.search); } catch (e) {}
+  landingBackTrap();
+}
 function landingRoute(){
   var lp = landingContextFromUrl();
   if (!lp) return false;
   openProduct(LANDING_PRODUCT.id, false);
+  landingInstallBackGuard();
   return true;
 }
 function openLandingWhatsApp(){
